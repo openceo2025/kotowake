@@ -1,0 +1,152 @@
+"""JIR 正準テキスト形式のパーサ。
+
+文法の正式定義は docs/jir-format.md。実装と文書が食い違ったらこの実装が正であり、
+文書を直すこと。
+
+行指向。全角記号（（）＝、：？＞　）は半角へ正規化して受理する。
+日本語キーワード「もし」「ならば」「かつ」は予約語であり、述語名・値に使えない。
+"""
+
+from __future__ import annotations
+
+import re
+
+from ..logic.atoms import MODALITIES, Atom
+from ..logic.truth_values import TruthValue
+from .schema import (
+    FactStatement,
+    JirDocument,
+    PriorityStatement,
+    QueryStatement,
+    RuleStatement,
+)
+from ..logic.engine import Condition
+
+
+class JirParseError(Exception):
+    def __init__(self, message: str, line_no: int | None = None, line: str = ""):
+        self.line_no = line_no
+        self.line = line
+        loc = f"{line_no}行目: " if line_no is not None else ""
+        src = f"  → {line}" if line else ""
+        super().__init__(f"{loc}{message}{src}")
+
+
+_ZEN2HAN = str.maketrans(
+    {
+        "（": "(",
+        "）": ")",
+        "＝": "=",
+        "，": ",",
+        "、": ",",
+        "：": ":",
+        "？": "?",
+        "＞": ">",
+        "　": " ",
+    }
+)
+
+_FACT_RE = re.compile(r"^事実\s+(\S+)\s*:\s*(.+)$")
+_RULE_RE = re.compile(r"^(規則|例外)\s+(\S+)\s*:\s*(.+)$")
+_RULE_BODY_RE = re.compile(r"^もし\s*(.+?)\s*ならば\s*(.+)$")
+_PRIORITY_RE = re.compile(r"^優先\s*:\s*(\S+)\s*>\s*(\S+)$")
+_QUERY_RE = re.compile(r"^質問\s+(\S+)\s*:\s*(.+?)\s*=\s*\?$")
+_LITERAL_RE = re.compile(r"^([^()=\s,]+)\s*\((.*)\)\s*(?:=\s*(\S+))?$")
+
+
+def _parse_literal(text: str, line_no: int, line: str) -> tuple[Atom, TruthValue]:
+    m = _LITERAL_RE.match(text.strip())
+    if m is None:
+        raise JirParseError(
+            f"リテラルとして解釈できません: {text.strip()!r}（形式: 述語(役割=値, ...) = 真理値）",
+            line_no,
+            line,
+        )
+    predicate, arg_str, truth_str = m.group(1), m.group(2), m.group(3)
+    args: dict[str, str] = {}
+    modality: str | None = None
+    for part in (p.strip() for p in arg_str.split(",")):
+        if not part:
+            continue
+        if "=" in part:
+            role, _, value = part.partition("=")
+            role, value = role.strip(), value.strip()
+            if not role or not value:
+                raise JirParseError(f"引数の形式が不正です: {part!r}", line_no, line)
+            if role in args:
+                raise JirParseError(f"役割 {role!r} が重複しています", line_no, line)
+            args[role] = value
+        elif part in MODALITIES:
+            if modality is not None:
+                raise JirParseError("様相は1つだけ指定できます", line_no, line)
+            modality = part
+        else:
+            raise JirParseError(
+                f"引数 {part!r} は 役割=値 でも様相({'/'.join(MODALITIES)})でもありません",
+                line_no,
+                line,
+            )
+    if truth_str is None:
+        value = TruthValue.TRUE
+    else:
+        try:
+            value = TruthValue.from_text(truth_str)
+        except ValueError as e:
+            raise JirParseError(str(e), line_no, line) from e
+    return Atom.make(predicate, args, modality), value
+
+
+def _parse_conditions(text: str, line_no: int, line: str) -> tuple[Condition, ...]:
+    conditions = []
+    for part in (p.strip() for p in text.split("かつ")):
+        if not part:
+            raise JirParseError("空の条件があります", line_no, line)
+        atom, value = _parse_literal(part, line_no, line)
+        conditions.append(Condition(atom, value))
+    return tuple(conditions)
+
+
+def parse_document(text: str) -> JirDocument:
+    """JIR テキストを文書へ変換する。構文エラーは行番号つきの JirParseError。"""
+    facts: list[FactStatement] = []
+    rules: list[RuleStatement] = []
+    priorities: list[PriorityStatement] = []
+    queries: list[QueryStatement] = []
+
+    for line_no, raw in enumerate(text.splitlines(), start=1):
+        line = raw.translate(_ZEN2HAN).strip()
+        if not line or line.startswith("#"):
+            continue
+
+        if m := _FACT_RE.match(line):
+            atom, value = _parse_literal(m.group(2), line_no, raw)
+            facts.append(FactStatement(m.group(1), atom, value, raw.strip()))
+        elif m := _RULE_RE.match(line):
+            kind, stmt_id, body = m.group(1), m.group(2), m.group(3)
+            bm = _RULE_BODY_RE.match(body)
+            if bm is None:
+                raise JirParseError(
+                    "規則の形式が不正です（形式: もし 条件 [かつ 条件 ...] ならば 結論）",
+                    line_no,
+                    raw,
+                )
+            conditions = _parse_conditions(bm.group(1), line_no, raw)
+            conclusion, value = _parse_literal(bm.group(2), line_no, raw)
+            rules.append(
+                RuleStatement(stmt_id, kind, conditions, conclusion, value, raw.strip())
+            )
+        elif m := _PRIORITY_RE.match(line):
+            priorities.append(PriorityStatement(m.group(1), m.group(2), raw.strip()))
+        elif m := _QUERY_RE.match(line):
+            atom, value = _parse_literal(m.group(2) + "()" if "(" not in m.group(2) else m.group(2), line_no, raw)
+            if value is not TruthValue.TRUE:
+                raise JirParseError("質問に真理値は指定できません（= ? のみ）", line_no, raw)
+            queries.append(QueryStatement(m.group(1), atom, raw.strip()))
+        else:
+            raise JirParseError(
+                "解釈できない行です（事実/規則/例外/優先/質問/# のいずれかで始めてください）",
+                line_no,
+                raw,
+            )
+
+    return JirDocument(tuple(facts), tuple(rules), tuple(priorities), tuple(queries))

@@ -1,0 +1,207 @@
+"""推論エンジンのテスト。衝突解決の各段階・推定の伝播・不足前提を固定する。"""
+
+import pytest
+
+from kotowake.logic.atoms import Atom
+from kotowake.logic.engine import (
+    Condition,
+    EngineError,
+    Fact,
+    Rule,
+    infer,
+)
+from kotowake.logic.trace import ConflictResolution, RuleFiring
+from kotowake.logic.truth_values import TruthValue as TV
+
+雨 = Atom.make("雨が降る")
+中止 = Atom.make("中止", {"対象": "試合"})
+仕様変更 = Atom.make("仕様変更")
+遅延 = Atom.make("遅延", {"対象": "部品納入"})
+短縮可能 = Atom.make("納期短縮", modality="可能")
+
+
+def 規則(rule_id, cond_atom, cond_value, concl_atom, concl_value, kind="規則"):
+    return Rule(rule_id, kind, (Condition(cond_atom, cond_value),), concl_atom, concl_value)
+
+
+class TestForwardChaining:
+    def test_simple_firing(self):
+        result = infer(
+            [Fact("F1", 雨, TV.TRUE)],
+            [規則("R1", 雨, TV.TRUE, 中止, TV.TRUE)],
+        )
+        assert result.value_of(中止) is TV.TRUE
+        assert any(isinstance(s, RuleFiring) and s.rule_id == "R1" for s in result.trace)
+
+    def test_chaining(self):
+        帰宅 = Atom.make("帰宅", {"主体": "観客"})
+        result = infer(
+            [Fact("F1", 雨, TV.TRUE)],
+            [
+                規則("R1", 雨, TV.TRUE, 中止, TV.TRUE),
+                規則("R2", 中止, TV.TRUE, 帰宅, TV.TRUE),
+            ],
+        )
+        assert result.value_of(帰宅) is TV.TRUE
+
+    def test_negative_condition(self):
+        result = infer(
+            [Fact("F1", 仕様変更, TV.FALSE)],
+            [規則("R1", 仕様変更, TV.FALSE, 短縮可能, TV.TRUE)],
+        )
+        assert result.value_of(短縮可能) is TV.TRUE
+
+    def test_unfired_rule(self):
+        result = infer(
+            [Fact("F1", 仕様変更, TV.TRUE)],
+            [規則("R1", 仕様変更, TV.FALSE, 短縮可能, TV.TRUE)],
+        )
+        assert result.value_of(短縮可能) is TV.UNKNOWN
+
+    def test_unknown_fact_does_not_fire_rule(self):
+        # 不明 は条件を満たさない（不明を偽に潰さない）
+        result = infer(
+            [Fact("F1", 仕様変更, TV.UNKNOWN)],
+            [規則("R1", 仕様変更, TV.FALSE, 短縮可能, TV.TRUE)],
+        )
+        assert result.value_of(短縮可能) is TV.UNKNOWN
+
+
+class TestConflictResolution:
+    def _rules(self):
+        return [
+            規則("R1", 仕様変更, TV.FALSE, 短縮可能, TV.TRUE),
+            規則("R2", 遅延, TV.TRUE, 短縮可能, TV.FALSE, kind="例外"),
+        ]
+
+    def _facts(self):
+        return [Fact("F1", 仕様変更, TV.FALSE), Fact("F2", 遅延, TV.TRUE)]
+
+    def test_exception_beats_rule(self):
+        result = infer(self._facts(), self._rules())
+        assert result.value_of(短縮可能) is TV.FALSE
+        conflicts = [s for s in result.trace if isinstance(s, ConflictResolution)]
+        assert conflicts and conflicts[0].reason == "例外規則の優先"
+        assert conflicts[0].winners == ("R2",)
+
+    def test_explicit_priority_overrides_exception_default(self):
+        # 明示的優先宣言は例外の既定優先より強い
+        result = infer(self._facts(), self._rules(), priorities={("R1", "R2")})
+        assert result.value_of(短縮可能) is TV.TRUE
+        conflicts = [s for s in result.trace if isinstance(s, ConflictResolution)]
+        assert conflicts[0].reason == "明示的優先"
+
+    def test_two_plain_rules_conflict_is_contradiction(self):
+        rules = [
+            規則("R1", 仕様変更, TV.FALSE, 短縮可能, TV.TRUE),
+            規則("R2", 遅延, TV.TRUE, 短縮可能, TV.FALSE),
+        ]
+        result = infer(self._facts(), rules)
+        assert result.value_of(短縮可能) is TV.CONTRADICTION
+
+    def test_fact_beats_derived(self):
+        facts = self._facts() + [Fact("F3", 短縮可能, TV.TRUE)]
+        result = infer(facts, self._rules())
+        assert result.value_of(短縮可能) is TV.TRUE
+        conflicts = [s for s in result.trace if isinstance(s, ConflictResolution)]
+        assert conflicts[0].reason == "事実の優先"
+
+    def test_conflicting_facts_are_contradiction(self):
+        result = infer(
+            [Fact("F1", 雨, TV.TRUE), Fact("F2", 雨, TV.FALSE)], []
+        )
+        assert result.value_of(雨) is TV.CONTRADICTION
+
+    def test_definite_beats_presumed(self):
+        result = infer(
+            [Fact("F1", 雨, TV.TRUE), Fact("F2", 雨, TV.PRESUMED_FALSE)], []
+        )
+        assert result.value_of(雨) is TV.TRUE
+
+    def test_conflicting_presumptions_are_suspended(self):
+        # 推定同士の衝突は 保留 であって 矛盾 ではない
+        result = infer(
+            [Fact("F1", 雨, TV.PRESUMED_TRUE), Fact("F2", 雨, TV.PRESUMED_FALSE)], []
+        )
+        assert result.value_of(雨) is TV.SUSPENDED
+
+
+class TestPresumptionPropagation:
+    def test_presumed_condition_weakens_conclusion(self):
+        # 「雨が降るかもしれない」→ 中止も推定どまり
+        result = infer(
+            [Fact("F1", 雨, TV.PRESUMED_TRUE)],
+            [規則("R1", 雨, TV.TRUE, 中止, TV.TRUE)],
+        )
+        assert result.value_of(中止) is TV.PRESUMED_TRUE
+        firing = next(s for s in result.trace if isinstance(s, RuleFiring))
+        assert firing.weakened
+
+    def test_presumption_propagates_through_chain(self):
+        帰宅 = Atom.make("帰宅", {"主体": "観客"})
+        result = infer(
+            [Fact("F1", 雨, TV.PRESUMED_TRUE)],
+            [
+                規則("R1", 雨, TV.TRUE, 中止, TV.TRUE),
+                規則("R2", 中止, TV.TRUE, 帰宅, TV.TRUE),
+            ],
+        )
+        assert result.value_of(帰宅) is TV.PRESUMED_TRUE
+
+
+class TestMissingPremises:
+    def test_missing_premises_collected(self):
+        result = infer([], [
+            規則("R1", 仕様変更, TV.FALSE, 短縮可能, TV.TRUE),
+            規則("R2", 遅延, TV.TRUE, 短縮可能, TV.FALSE, kind="例外"),
+        ])
+        qr = result.query(短縮可能)
+        assert qr.value is TV.UNKNOWN
+        assert {m.atom for m in qr.missing} == {仕様変更, 遅延}
+
+    def test_missing_premises_recurse_through_rules(self):
+        承認 = Atom.make("承認", {"主体": "部長"})
+        result = infer([], [
+            規則("R1", 仕様変更, TV.FALSE, 短縮可能, TV.TRUE),
+            規則("R2", 承認, TV.TRUE, 仕様変更, TV.FALSE),
+        ])
+        qr = result.query(短縮可能)
+        assert {m.atom for m in qr.missing} == {仕様変更, 承認}
+
+    def test_determined_goal_has_no_missing(self):
+        result = infer(
+            [Fact("F1", 仕様変更, TV.FALSE)],
+            [規則("R1", 仕様変更, TV.FALSE, 短縮可能, TV.TRUE)],
+        )
+        assert result.query(短縮可能).missing == ()
+
+
+class TestTraceRelevance:
+    def test_irrelevant_facts_excluded_from_query_trace(self):
+        result = infer(
+            [Fact("F1", 雨, TV.TRUE), Fact("F2", Atom.make("無関係"), TV.TRUE)],
+            [規則("R1", 雨, TV.TRUE, 中止, TV.TRUE)],
+        )
+        qr = result.query(中止)
+        atoms = {s.atom for s in qr.trace}
+        assert Atom.make("無関係") not in atoms
+        assert 雨 in atoms and 中止 in atoms
+
+
+class TestDivergence:
+    def test_self_defeating_fact_converges_because_facts_win(self):
+        # 「もし雨なら雨でない」: 事実が導出に優先するため矛盾せず収束する
+        rule = 規則("R1", 雨, TV.TRUE, 雨, TV.FALSE)
+        result = infer([Fact("F1", 雨, TV.TRUE)], [rule])
+        assert result.value_of(雨) is TV.TRUE
+
+    def test_oscillating_rules_raise(self):
+        # R1 が A=真 を導き、例外 R2 が A=真 から A=偽 を導く → A の値が振動する
+        準備 = Atom.make("準備")
+        A = Atom.make("A")
+        rules = [
+            規則("R1", 準備, TV.TRUE, A, TV.TRUE),
+            規則("R2", A, TV.TRUE, A, TV.FALSE, kind="例外"),
+        ]
+        with pytest.raises(EngineError):
+            infer([Fact("F1", 準備, TV.TRUE)], rules)
