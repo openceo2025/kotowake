@@ -28,10 +28,10 @@ DONE  V2-070  small golden smoke set
 ## Phase 1: Thin Vertical Slice
 
 ```text
-TODO  V2-100  JIR input -> AST -> logic -> Trace -> rendered answer smoke CLI
-TODO  V2-110  v2 evaluator CLI over JSONL examples
-TODO  V2-120  AST slot metrics in CI tests
-TODO  V2-130  Trace-grounded renderer contract tests
+DONE  V2-100  JIR input -> AST -> logic -> Trace -> rendered answer smoke CLI
+DONE  V2-110  v2 evaluator CLI over JSONL examples
+DONE  V2-120  AST slot metrics in CI tests
+DONE  V2-130  Trace-grounded renderer contract tests
 ```
 
 ## Phase 2: Heavy Areas

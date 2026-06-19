@@ -7,12 +7,16 @@ logical equivalence is achieved.
 
 from __future__ import annotations
 
+import argparse
+import json
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Iterable
 
 from ..jir.ast import AstAtom, AstDocument, AstLiteral
 from ..jir.parser import JirParseError
 from ..jir.validator import ERROR, validate
+from ..v2.dataset import V2Example, load_jsonl
 
 
 @dataclass(frozen=True)
@@ -41,6 +45,56 @@ class AstSlotScores:
         }
 
 
+@dataclass(frozen=True)
+class EvaluationSummary:
+    total: int
+    parse_ok: int
+    valid_ok: int
+    content_match: int
+    predicate_accuracy: float
+    role_f1: float
+    truth_value_accuracy: float
+
+    def to_dict(self) -> dict[str, float | int]:
+        return {
+            "total": self.total,
+            "parse_ok": self.parse_ok,
+            "valid_ok": self.valid_ok,
+            "content_match": self.content_match,
+            "predicate_accuracy": self.predicate_accuracy,
+            "role_f1": self.role_f1,
+            "truth_value_accuracy": self.truth_value_accuracy,
+        }
+
+    def render(self) -> str:
+        total = max(self.total, 1)
+        return "\n".join(
+            [
+                f"total: {self.total}",
+                f"parse_ok: {self.parse_ok}/{self.total} ({self.parse_ok / total:.1%})",
+                f"valid_ok: {self.valid_ok}/{self.total} ({self.valid_ok / total:.1%})",
+                f"content_match: {self.content_match}/{self.total} ({self.content_match / total:.1%})",
+                f"predicate_accuracy: {self.predicate_accuracy:.3f}",
+                f"role_f1: {self.role_f1:.3f}",
+                f"truth_value_accuracy: {self.truth_value_accuracy:.3f}",
+            ]
+        )
+
+
+@dataclass(frozen=True)
+class ExampleEvaluation:
+    example_id: str
+    input: str
+    scores: AstSlotScores
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "id": self.example_id,
+            "input": self.input,
+            "scores": self.scores.to_dict(),
+        }
+
+
 def evaluate_jir_prediction(expected_jir: str, predicted_jir: str) -> AstSlotScores:
     try:
         expected = AstDocument.from_jir_text(expected_jir)
@@ -61,10 +115,67 @@ def evaluate_jir_prediction(expected_jir: str, predicted_jir: str) -> AstSlotSco
     return _scores_against_expected(expected, predicted, True, valid_ok, error)
 
 
+def evaluate_examples(
+    examples: Iterable[V2Example],
+    predictions: dict[str, str] | None = None,
+) -> tuple[EvaluationSummary, tuple[ExampleEvaluation, ...]]:
+    items: list[ExampleEvaluation] = []
+    for index, example in enumerate(examples, start=1):
+        example_id = example.example_id or str(index)
+        predicted_jir = (
+            predictions.get(example_id, "") if predictions is not None else example.target_jir
+        )
+        if not predicted_jir:
+            scores = _scores_against_expected(
+                example.target_ast,
+                None,
+                False,
+                False,
+                "missing prediction",
+            )
+        else:
+            scores = evaluate_jir_prediction(example.target_jir, predicted_jir)
+        items.append(ExampleEvaluation(example_id, example.input, scores))
+
+    summary = _summarize(items)
+    return summary, tuple(items)
+
+
+def load_predictions(path: str | Path) -> dict[str, str]:
+    predictions: dict[str, str] = {}
+    with Path(path).open("r", encoding="utf-8") as f:
+        for line_no, line in enumerate(f, start=1):
+            if not line.strip():
+                continue
+            obj = json.loads(line)
+            example_id = str(obj.get("id", ""))
+            predicted_jir = str(obj.get("predicted_jir", obj.get("jir", "")))
+            if not example_id:
+                raise ValueError(f"{path}:{line_no}: prediction row has no id")
+            predictions[example_id] = predicted_jir
+    return predictions
+
+
 def _parse_doc_for_validation(text: str):
     from ..jir.parser import parse_document
 
     return parse_document(text)
+
+
+def _summarize(items: list[ExampleEvaluation]) -> EvaluationSummary:
+    total = len(items)
+    if total == 0:
+        return EvaluationSummary(0, 0, 0, 0, 0.0, 0.0, 0.0)
+
+    return EvaluationSummary(
+        total=total,
+        parse_ok=sum(item.scores.parse_ok for item in items),
+        valid_ok=sum(item.scores.valid_ok for item in items),
+        content_match=sum(item.scores.content_match for item in items),
+        predicate_accuracy=sum(item.scores.predicate_accuracy for item in items) / total,
+        role_f1=sum(item.scores.role_f1 for item in items) / total,
+        truth_value_accuracy=sum(item.scores.truth_value_accuracy for item in items) / total,
+    )
 
 
 def _scores_against_expected(
@@ -172,3 +283,54 @@ def _role_items(atoms: tuple[AstAtom, ...]) -> set[tuple[int, str, str]]:
         for role, value in atom.roles:
             items.add((index, role, value))
     return items
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Evaluate KOTOWAKE v2 JIR predictions")
+    parser.add_argument("--data", required=True, help="v2 JSONL data path")
+    parser.add_argument("--predictions", help="JSONL with id and predicted_jir")
+    parser.add_argument("--format", choices=("text", "json"), default="text")
+    parser.add_argument("--show", type=int, default=5)
+    parser.add_argument("--fail-under-content", type=float, default=None)
+    parser.add_argument("--fail-under-role-f1", type=float, default=None)
+    args = parser.parse_args(argv)
+
+    examples = load_jsonl(args.data)
+    predictions = load_predictions(args.predictions) if args.predictions else None
+    summary, items = evaluate_examples(examples, predictions)
+
+    if args.format == "json":
+        print(
+            json.dumps(
+                {
+                    "summary": summary.to_dict(),
+                    "items": [item.to_dict() for item in items],
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+    else:
+        print(summary.render())
+        shown = 0
+        for item in items:
+            if item.scores.content_match:
+                continue
+            if shown >= args.show:
+                break
+            shown += 1
+            print()
+            print(f"--- {item.example_id} ---")
+            print(f"INPUT: {item.input}")
+            print(f"SCORES: {item.scores.to_dict()}")
+
+    content_rate = summary.content_match / max(summary.total, 1)
+    if args.fail_under_content is not None and content_rate < args.fail_under_content:
+        return 1
+    if args.fail_under_role_f1 is not None and summary.role_f1 < args.fail_under_role_f1:
+        return 1
+    return 0
+
+
+if __name__ == "__main__":  # pragma: no cover - CLI entry
+    raise SystemExit(main())
