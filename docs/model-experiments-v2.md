@@ -46,6 +46,42 @@ The relevant metrics are parse validity, validator cleanliness, AST content
 match, role F1, and downstream Trace-grounding. A model that lowers loss but
 does not produce valid JIR is not improving KOTOWAKE.
 
+For candidate-based parsing, do not trust the first neural output blindly.
+Write multiple candidates per input and rank them through the deterministic
+v2 gate:
+
+```bash
+python3 -m kotowake.v2.ranker \
+  --candidates nn_candidates.jsonl \
+  --data accepted.jsonl \
+  --output ranked.jsonl \
+  --fail-under-top1-content 0.8
+```
+
+Nested candidate rows:
+
+```json
+{
+  "id": "case-001",
+  "input": "太郎が出発するか？",
+  "expected_jir": "事実 F1: ...",
+  "candidates": [
+    {"id": "beam-1", "jir": "質問 Q1: ...", "model_score": -1.2},
+    {"id": "beam-2", "jir": "事実 F1: ...", "model_score": -2.0}
+  ]
+}
+```
+
+Flat candidate rows are also accepted and grouped by `id`:
+
+```json
+{"id":"case-001","candidate_id":"beam-1","predicted_jir":"質問 Q1: ...","model_score":-1.2}
+```
+
+With `--data`, expected JIR is joined from the v2 example JSONL.  Without
+expected JIR, the ranker still prefers candidates that parse, validate, run
+through the logic pipeline, and remain Trace-grounded.
+
 Current model scaffold:
 
 ```text
