@@ -18,6 +18,11 @@ checkpoints/
 *.ckpt
 *.pt
 
+# Generated datasets / local experiment artifacts
+/data/
+/data_*/
+/artifacts/
+
 # OS / editor
 .DS_Store
 Thumbs.db

@@ -17,22 +17,27 @@ This project is not intended to build a general-purpose Japanese chatbot.
 The goal is to build a compact Japanese-centered reasoning system that:
 
 1. Reads natural Japanese text.
-2. Converts it into a human-readable logical intermediate representation.
-3. Passes that representation into a classical symbolic logic layer.
+2. Converts it into JIR and canonical logic AST candidates.
+3. Validates and normalizes those candidates before they enter the symbolic core.
 4. Performs explicit logical inference, contradiction detection, condition evaluation, and missing-premise discovery.
-5. Returns the result as Japanese logical IR or concise Japanese explanation.
+5. Emits a proof trace that records how the result was obtained.
+6. Returns a concise Japanese answer grounded in that trace.
 
 In short:
 
 ```text
 自然日本語
-→ 日本語命題IR
+→ JIR / AST 候補
+→ validator / normalizer
 → 論理エンジン
 → 証明列 / 矛盾 / 不足前提 / 結論
-→ 日本語IRとして返答
+→ Trace-grounded Japanese answer
 ```
 
 The intended system is a **Japanese-readable Prolog / Datalog / SMT-style reasoning assistant**, not a fluent emotional conversational model.
+Direct question-answer generation that bypasses JIR, AST, or proof trace is out of scope.
+
+The current v2 architecture is defined in [docs/architecture-v2.md](docs/architecture-v2.md).
 
 ---
 
@@ -153,12 +158,19 @@ The intended architecture is:
 ```text
 [User Input]
   ↓
-Japanese Parser LLM, approx. 0.1B-0.3B
-  - natural Japanese → JIR
+Input layer: rule-based NLP + compact neural parser
+  - natural Japanese → JIR / AST candidates
   - omitted subject/object recovery
   - particle-based role extraction
   - predicate normalization
   - negation / modality / condition / exception extraction
+  - uncertainty and holes must be explicit
+  ↓
+Normalizer / Validator
+  - JIR syntax validation
+  - AST canonicalization
+  - type and role checking
+  - repair candidate ranking
   ↓
 Dialogue State / Knowledge Base
   - facts
@@ -177,25 +189,28 @@ Logic Engine
   ↓
 Proof Trace / Result
   ↓
-Japanese Response Renderer
-  - trace → human-readable Japanese IR
+Output layer
+  - deterministic renderer first
+  - trace-grounded neural verbalizer later
+  - trace → concise Japanese answer
 ```
 
 Important separation:
 
 ```text
-LLM:
-  reads Japanese and converts it into typed logical IR.
+Input NN / parser:
+  reads Japanese and converts it into typed logical candidates.
 
 Logic core:
   performs inference.
 
-Renderer:
-  explains the result in Japanese IR.
+Output layer:
+  explains the result in Japanese, but only from the trace.
 ```
 
 The LLM must not be treated as the primary reasoner.  
 It is an input/output layer around the symbolic reasoning core.
+The final answer must be grounded in JIR, AST, and proof trace.
 
 ---
 
@@ -565,23 +580,28 @@ Dialogue is driven by logical insufficiency, not by vague conversational guessin
 
 ## 12. Training Data Strategy
 
-The training data should be four-part examples:
+The training data must be richer than plain question-answer pairs.
+Use at least six-part examples:
 
 ```text
 1. Natural Japanese input
 2. Correct JIR
-3. Logic execution result
-4. Final Japanese IR response
+3. Canonical AST
+4. Logic execution result
+5. Proof trace
+6. Final Japanese answer grounded in the trace
 ```
 
-The 0.3B LLM primarily learns:
+The compact neural layers primarily learn:
 
 ```text
-自然文 → JIR
-Trace → 日本語IR返答
+自然文 → JIR/AST candidates
+Trace → grounded Japanese answer
 ```
 
 The model should not learn to replace the logic engine.
+It may learn to propose, rank, and repair logical candidates, but the symbolic
+core remains the authority.
 
 Recommended training tasks:
 
@@ -595,10 +615,16 @@ Recommended training tasks:
 7. 主語・目的語省略の復元
 8. 二文間の含意・矛盾・同義判定
 9. 自然文 → JIR
-10. JIR → 自然文または日本語IR
+10. 自然文 → ASTスロット
 11. Trace → 結論説明
 12. 論理コアの型エラー修正
+13. AST候補 ranking / repair
+14. 回答文のTrace忠実性判定
 ```
+
+LLM-generated data may be used as candidate data, but never as the final
+authority.  Candidate data must pass parser, validator, logic execution, and
+trace-answer consistency checks before entering the training set.
 
 ---
 
@@ -609,18 +635,18 @@ Do not begin with full LLM training.
 Build in this order:
 
 ```text
-1. Define JIR schema.
+1. Define and test JIR schema.
 2. Implement JIR parser / validator.
 3. Implement minimal logic engine.
-4. Create hand-written sample dataset.
-5. Implement rule-based natural Japanese → JIR prototypes.
-6. Implement JIR → logic AST conversion.
-7. Implement proof trace output.
-8. Implement dialogue state memory.
-9. Build synthetic data generator.
-10. Train tiny model, e.g. 10M-50M, on natural Japanese → JIR.
-11. Scale to 100M.
-12. Scale to 300M only after the pipeline is stable.
+4. Implement canonical AST and JIR <-> AST conversion.
+5. Implement proof trace output and persistence format.
+6. Implement dialogue state memory.
+7. Create hand-written v2 datasets with input/JIR/AST/result/trace/answer.
+8. Implement rule-based natural Japanese → JIR/AST prototypes.
+9. Build synthetic and LLM-assisted data generators with validation filters.
+10. Train tiny input parser/ranker models on AST slots, not only JIR text.
+11. Implement trace-grounded renderer and answer-faithfulness checks.
+12. Scale model size only after AST/logic-result metrics are stable.
 ```
 
 Initial symbolic engine can be simple Python.
@@ -679,11 +705,13 @@ Avoid these directions in early development:
 Do not build a general Japanese chatbot.
 Do not prioritize fluent chat over logical correctness.
 Do not make the 0.3B model responsible for all reasoning.
+Do not let the model answer directly without JIR/AST/Trace.
 Do not train several-billion-parameter models from scratch on this GPU.
 Do not start with MoE.
 Do not hide logic results inside opaque natural language.
 Do not discard proof traces.
 Do not collapse unknown, negation, and contradiction into one label.
+Do not judge model progress by token loss alone.
 ```
 
 ---
@@ -705,6 +733,8 @@ project/
       parser.py
       validator.py
       renderer.py
+      ast.py
+      normalize.py
     logic/
       atoms.py
       engine.py
@@ -714,12 +744,15 @@ project/
       state.py
       manager.py
     data/
+      schema.py
       synthetic.py
       examples.py
     models/
       tokenizer.py
       train.py
       infer.py
+      rank.py
+      evaluate.py
   tests/
     test_jir_schema.py
     test_logic_engine.py
@@ -841,10 +874,10 @@ This project should be understood as:
 
 ```text
 Japanese natural language
-→ Japanese-readable logical IR
+→ JIR / canonical AST
 → symbolic reasoning
 → proof trace
-→ Japanese-readable answer
+→ trace-grounded Japanese answer
 ```
 
 The intended personality of the system:
@@ -860,4 +893,3 @@ The intended personality of the system:
 
 The strongest value of this project is not that it speaks Japanese naturally.  
 The value is that it uses Japanese linguistic structure to extract propositions and reason over them explicitly.
-
