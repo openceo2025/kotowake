@@ -137,6 +137,7 @@ Status: implemented
 - 制約 evaluator は基礎化済みアトムだけを評価する。
 - 変数を含む制約条件は、通常条件で束縛された後に評価される。
 - Trace に `制約評価` として solver 名、入力、出力、理由を残す。
+- 制約 predicate は typed registry で kind/value type/roles を管理する。
 - 論理エンジン側は solver 結果を opaque な自然文で受け取らない。
 
 JIR examples:
@@ -172,8 +173,8 @@ Supported first-slice predicates:
 Current semantic boundary:
 
 - 外部 Z3 などはまだ必須依存にしない。初期 L6 は標準ライブラリの専用 evaluator。
-- 数値は単純な十進数と単位一致だけを扱う。単位換算は未対応。
-- 日付は `YYYY-MM-DD`, `YYYY/MM/DD`, `YYYY年M月D日` を扱う。
+- 数値は単純な十進数、全角数字、カンマ、`円/千円/万円` の正規化を扱う。
+- 日付は `YYYY-MM-DD`, `YYYY/MM/DD`, `YYYY年M月D日` と全角数字を扱う。
 - 集合値は `太郎|花子|次郎` のように `|` 区切りで書く。
 - 制約は値を検査するだけで、新しい変数束縛や探索空間生成はしない。
 

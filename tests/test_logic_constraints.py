@@ -1,4 +1,5 @@
 from kotowake.logic.atoms import Atom, Variable
+from kotowake.logic.constraints import CONSTRAINT_REGISTRY
 from kotowake.logic.engine import Condition, Fact, Rule, infer
 from kotowake.logic.trace import RuleFiring, SolverEvaluation
 from kotowake.logic.trace_schema import trace_to_records
@@ -86,3 +87,19 @@ def test_constraint_with_unknown_unit_is_unknown():
     result = infer([], [])
 
     assert result.query(Atom.make("以下", {"左": "80円", "右": "100個"})).value is TV.UNKNOWN
+
+
+def test_constraint_registry_exposes_types_and_roles():
+    assert CONSTRAINT_REGISTRY["以下"].kind == "ordering"
+    assert CONSTRAINT_REGISTRY["日数以内"].value_type == "date_range"
+    assert CONSTRAINT_REGISTRY["含む"].roles == ("集合", "要素", "個数")
+
+
+def test_numeric_unit_and_fullwidth_date_normalization():
+    result = infer([], [])
+
+    assert result.query(Atom.make("以下", {"左": "１万円", "右": "10,000円"})).value is TV.TRUE
+    assert result.query(Atom.make("以下", {"左": "１万円", "右": "9000円"})).value is TV.FALSE
+    assert result.query(
+        Atom.make("以前", {"左": "２０２６年６月１９日", "右": "2026-06-20"})
+    ).value is TV.TRUE

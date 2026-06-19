@@ -16,6 +16,22 @@ from decimal import Decimal, InvalidOperation
 from .atoms import Atom, Variable
 from .truth_values import TruthValue
 
+
+@dataclass(frozen=True)
+class ConstraintSpec:
+    predicate: str
+    kind: str
+    value_type: str
+    roles: tuple[str, ...]
+
+    def to_jsonable(self) -> dict[str, object]:
+        return {
+            "predicate": self.predicate,
+            "kind": self.kind,
+            "value_type": self.value_type,
+            "roles": list(self.roles),
+        }
+
 _EQUALITY = frozenset({"同一", "等しい", "異なる"})
 _ORDERING = frozenset(
     {
@@ -36,12 +52,39 @@ _DURATION = frozenset({"日数以内", "期間以内"})
 _SET = frozenset({"含む", "含まれる", "部分集合", "交差あり", "重複なし", "少なくとも", "高々", "ちょうど"})
 _CONSTRAINT_PREDICATES = _EQUALITY | _ORDERING | _DURATION | _SET
 
+CONSTRAINT_REGISTRY: dict[str, ConstraintSpec] = {
+    **{
+        predicate: ConstraintSpec(predicate, "equality", "scalar", ("左", "右"))
+        for predicate in _EQUALITY
+    },
+    **{
+        predicate: ConstraintSpec(predicate, "ordering", "number_or_date", ("左", "右"))
+        for predicate in _ORDERING
+    },
+    **{
+        predicate: ConstraintSpec(predicate, "duration", "date_range", ("開始", "終了", "日数"))
+        for predicate in _DURATION
+    },
+    **{
+        predicate: ConstraintSpec(predicate, "set", "set_or_cardinality", ("集合", "要素", "個数"))
+        for predicate in _SET
+    },
+}
+
 _NUMBER_RE = re.compile(r"^\s*([+-]?\d+(?:\.\d+)?)\s*([^\d\s.]*)\s*$")
 _DATE_PATTERNS = (
     re.compile(r"^\s*(\d{4})-(\d{1,2})-(\d{1,2})\s*$"),
     re.compile(r"^\s*(\d{4})/(\d{1,2})/(\d{1,2})\s*$"),
     re.compile(r"^\s*(\d{4})年(\d{1,2})月(\d{1,2})日\s*$"),
 )
+_NORMALIZE_TRANS = str.maketrans(
+    "０１２３４５６７８９，．－／",
+    "0123456789,.-/",
+)
+_UNIT_MULTIPLIERS: dict[str, tuple[str, Decimal]] = {
+    "万円": ("円", Decimal("10000")),
+    "千円": ("円", Decimal("1000")),
+}
 
 
 @dataclass(frozen=True)
@@ -60,7 +103,7 @@ class _Number:
 
 
 def is_constraint_atom(atom: Atom) -> bool:
-    return atom.predicate in _CONSTRAINT_PREDICATES
+    return atom.predicate in CONSTRAINT_REGISTRY
 
 
 def evaluate_constraint(atom: Atom) -> ConstraintEvaluation | None:
@@ -190,16 +233,24 @@ def _compare_values(left: str, right: str) -> int | None:
 
 
 def _parse_number(text: str) -> _Number | None:
+    text = _normalize_text(text).replace(",", "")
     match = _NUMBER_RE.match(text)
     if match is None:
         return None
     try:
-        return _Number(Decimal(match.group(1)), match.group(2))
+        number = Decimal(match.group(1))
+        unit = match.group(2)
+        if unit in _UNIT_MULTIPLIERS:
+            normalized_unit, multiplier = _UNIT_MULTIPLIERS[unit]
+            number *= multiplier
+            unit = normalized_unit
+        return _Number(number, unit)
     except InvalidOperation:
         return None
 
 
 def _parse_date(text: str) -> date | None:
+    text = _normalize_text(text)
     for pattern in _DATE_PATTERNS:
         match = pattern.match(text)
         if match is None:
@@ -213,6 +264,10 @@ def _parse_date(text: str) -> date | None:
 
 def _parse_set(text: str) -> tuple[str, ...]:
     return tuple(item.strip() for item in re.split(r"[|/・]", text) if item.strip())
+
+
+def _normalize_text(text: str) -> str:
+    return text.translate(_NORMALIZE_TRANS).strip()
 
 
 def _left_right(atom: Atom) -> tuple[str | None, str | None]:
