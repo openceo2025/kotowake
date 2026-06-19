@@ -113,7 +113,7 @@ def natural_to_jir(text: str, start_id: int = 1) -> str:
             lines.append(warning)
 
         # JIR リテラル生成
-        atom_str = _build_literal(predicate, args)
+        atom_str = _build_literal(predicate, args, operator.modality)
         if operator.truth_result is TruthValue.TRUE:
             lines.append(f"事実 F{fact_id}: {atom_str}")
         else:
@@ -297,10 +297,16 @@ def _normalize_cleft_if_needed(tokens: list[Token]) -> list[Token]:
     return new_tokens
 
 
-def _build_literal(predicate: str, args: dict[str, str]) -> str:
+def _build_literal(
+    predicate: str,
+    args: dict[str, str],
+    modality: str | None = None,
+) -> str:
     """JIR リテラル文字列を生成する。"""
     sorted_args = sorted(args.items())
     arg_strs = [f"{role}={value}" for role, value in sorted_args]
+    if modality is not None:
+        arg_strs.append(modality)
     if not arg_strs:
         return f"{predicate}()"
     return f"{predicate}({', '.join(arg_strs)})"

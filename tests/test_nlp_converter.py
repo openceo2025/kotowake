@@ -160,3 +160,40 @@ class TestCoreParticleExpansion:
             "作業する",
             {"主体": "太郎", "共同": "花子", "場所": "第一会議室"},
         )
+
+
+class TestSentenceFinalModalityNormalizer:
+    """V2-331: sentence-final modality normalization."""
+
+    def test_obligation_becomes_atom_modality(self):
+        jir = natural_to_jir("太郎が書類を提出すべきだ。")
+        doc = parse_document(jir)
+
+        assert doc.facts[0].atom == Atom.make(
+            "提出する",
+            {"主体": "太郎", "対象": "書類"},
+            modality="義務",
+        )
+        assert doc.facts[0].value is TV.TRUE
+
+    def test_prohibition_becomes_atom_modality(self):
+        jir = natural_to_jir("太郎が書類を提出してはいけない。")
+        doc = parse_document(jir)
+
+        assert doc.facts[0].atom == Atom.make(
+            "提出する",
+            {"主体": "太郎", "対象": "書類"},
+            modality="禁止",
+        )
+        assert doc.facts[0].value is TV.TRUE
+
+    def test_unknown_presumed_true_and_presumed_false_patterns(self):
+        unknown = parse_document(natural_to_jir("太郎が書類を提出するとは断言できない。"))
+        presumed_true = parse_document(natural_to_jir("太郎が書類を提出するはずだ。"))
+        presumed_false = parse_document(natural_to_jir("太郎が書類を提出するとは考えにくい。"))
+        false_doc = parse_document(natural_to_jir("太郎が書類を提出することはない。"))
+
+        assert unknown.facts[0].value is TV.UNKNOWN
+        assert presumed_true.facts[0].value is TV.PRESUMED_TRUE
+        assert presumed_false.facts[0].value is TV.PRESUMED_FALSE
+        assert false_doc.facts[0].value is TV.FALSE
