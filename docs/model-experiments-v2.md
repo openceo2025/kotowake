@@ -82,6 +82,16 @@ python3 -m kotowake.v2.ranker \
 The merge step adds a `rule-bridge` candidate from the deterministic Japanese
 parser and preserves omission `holes` in candidate metadata.
 
+Reviewed candidate ranker evaluation can be written as a report:
+
+```bash
+python3 -m kotowake.v2.ranker_eval \
+  --data accepted.jsonl \
+  --candidates nn_candidates.jsonl \
+  --output-report ranker_eval.md \
+  --output-ranked ranked.jsonl
+```
+
 Nested candidate rows:
 
 ```json

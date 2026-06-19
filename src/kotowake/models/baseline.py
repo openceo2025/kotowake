@@ -36,6 +36,7 @@ class BaselinePrediction:
     def to_jsonable(self) -> dict[str, Any]:
         return {
             "id": self.example_id,
+            "candidate_id": self.source,
             "input": self.input,
             "predicted_jir": self.predicted_jir,
             "source": self.source,
