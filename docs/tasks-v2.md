@@ -86,7 +86,7 @@ DONE  V2-350  multi-turn dialogue state add/query/update flow
 DONE  V2-351  missing-premise question generation from logic holes
 DONE  V2-352  contradiction-driven clarification flow
 
-TODO  V2-360  tiny natural-to-JIR baseline training run and report
+DONE  V2-360  tiny natural-to-JIR baseline training run and report
 TODO  V2-361  NN candidate ranker evaluation on reviewed candidates
 TODO  V2-362  Trace-grounded verbalizer baseline evaluation report
 

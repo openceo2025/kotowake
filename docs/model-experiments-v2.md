@@ -12,6 +12,20 @@ pip install -e '.[nlp,ml]'
 Recommended flow:
 
 ```bash
+python3 -m kotowake.models.baseline \
+  --data examples/v2_golden_phase3_200.jsonl \
+  --train-ratio 0.2 \
+  --output-report docs/reports/v2-360-tiny-natural-to-jir-baseline.md \
+  --output-predictions docs/reports/v2-360-tiny-natural-to-jir-predictions.jsonl
+```
+
+This CPU-only tiny baseline memorizes training inputs and falls back to the
+rule-based bridge for unseen inputs.  It is the floor for later NN parser work:
+improvements should beat this report on AST slots and logic-facing validity.
+
+Then prepare train/validation pairs:
+
+```bash
 python3 -m kotowake.v2.authoring \
   --input candidates.jsonl \
   --output accepted.jsonl \
