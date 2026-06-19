@@ -76,6 +76,19 @@ seed
 The preset is not the final golden set. It is a smoke corpus for checking that
 the authoring gate works before expanding to 50-100 curated examples.
 
+Experimental template generation can be used to produce candidate pairs before
+the authoring gate:
+
+```python
+from kotowake.data.generator import generate_jir_natural_pairs
+
+pairs = generate_jir_natural_pairs(1000, seed=42)
+```
+
+Generated pairs are candidates, not accepted training examples. Convert or wrap
+them as authoring candidates and pass them through `kotowake.v2.authoring`
+before using them as v2 data.
+
 Export accepted v2 examples to natural Japanese -> JIR training pairs:
 
 ```bash
