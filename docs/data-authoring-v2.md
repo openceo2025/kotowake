@@ -49,6 +49,52 @@ logic execution
 Trace-grounded rendering
 ```
 
+LLM-assisted candidate generation is available through an OpenAI-compatible
+chat API wrapper.  The LLM is only a candidate generator; accepted examples are
+still produced by the deterministic authoring gate.
+
+DeepSeek V4 Pro example:
+
+```bash
+export DEEPSEEK_API_KEY=...
+
+python3 -m kotowake.v2.llm_candidates \
+  --model deepseek-v4-pro \
+  --base-url https://api.deepseek.com \
+  --count 20 \
+  --capability L5 \
+  --focus "閉世界と未証明条件" \
+  --output candidates_llm.jsonl \
+  --accepted-output accepted_llm.jsonl \
+  --report-output report_llm.json \
+  --fail-on-reject
+```
+
+For offline testing or manually saved model output, use `--response-file`:
+
+```bash
+python3 -m kotowake.v2.llm_candidates \
+  --response-file llm_response.json \
+  --output candidates_llm.jsonl \
+  --accepted-output accepted_llm.jsonl \
+  --report-output report_llm.json
+```
+
+The LLM response must be JSON with this shape:
+
+```json
+{
+  "candidates": [
+    {
+      "id": "llm-001",
+      "input": "自然日本語入力",
+      "target_jir": "事実 F1: ...",
+      "metadata": {"capability": "L4"}
+    }
+  ]
+}
+```
+
 This is the expected entrypoint for heavy data work:
 
 ```text
