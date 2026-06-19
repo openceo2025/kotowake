@@ -17,6 +17,7 @@ from ..jir.parser import JirParseError, parse_document
 from ..jir.renderer import render_acknowledgement, render_query_result
 from ..jir.validator import JirValidationError, assert_valid
 from ..logic.truth_values import TruthValue
+from .questions import render_hole_questions
 from .state import DialogueState
 
 # 自然文判定: 先頭行が JIR キーワードか
@@ -89,14 +90,16 @@ class DialogueManager:
             start_id: 自動生成する事実IDの開始番号。None の場合は
                       現在の状態に基づいて自動計算。
         """
-        from ..nlp.converter import NlpConversionError, natural_to_jir
+        from ..nlp.converter import NlpConversionError, natural_to_jir_result
         from ..nlp.tokenizer import TokenizeError
 
         if start_id is None:
             start_id = len(self.state.facts) + 1
 
         try:
-            jir_text = natural_to_jir(text, start_id=start_id)
+            result = natural_to_jir_result(text, start_id=start_id)
         except (NlpConversionError, TokenizeError) as e:
             return f"入力エラー:\n自然文をJIRへ変換できません: {e}"
-        return self.process(jir_text)
+        if result.holes:
+            return render_hole_questions(result.holes)
+        return self.process(result.jir)

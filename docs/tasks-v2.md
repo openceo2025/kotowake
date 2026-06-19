@@ -83,7 +83,7 @@ DONE  V2-342  L6 typed constraint registry and unit/date normalization
 DONE  V2-343  constraint-backed rule diagnostics for unknown solver results
 
 DONE  V2-350  multi-turn dialogue state add/query/update flow
-TODO  V2-351  missing-premise question generation from logic holes
+DONE  V2-351  missing-premise question generation from logic holes
 TODO  V2-352  contradiction-driven clarification flow
 
 TODO  V2-360  tiny natural-to-JIR baseline training run and report
