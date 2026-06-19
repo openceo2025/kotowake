@@ -66,7 +66,7 @@ DONE  V2-310  capability-split evaluation report CLI
 DONE  V2-311  regression snapshot command for golden/pipeline/model metrics
 DONE  V2-312  failure bucket reporter for parse/validate/logic/grounding errors
 
-TODO  V2-320  JIR coverage taxonomy for Japanese logical expressions
+DONE  V2-320  JIR coverage taxonomy for Japanese logical expressions
 TODO  V2-321  curated L0-L6 golden expansion to 200 examples
 TODO  V2-322  LLM candidate prompt packs by capability and operator
 TODO  V2-323  candidate review queue with accept/reject/rewrite records
