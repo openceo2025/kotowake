@@ -17,7 +17,7 @@ from ..jir.parser import JirParseError, parse_document
 from ..jir.renderer import render_acknowledgement, render_query_result
 from ..jir.validator import JirValidationError, assert_valid
 from ..logic.truth_values import TruthValue
-from .questions import render_hole_questions
+from .questions import render_contradiction_clarification, render_hole_questions
 from .state import DialogueState
 
 # 自然文判定: 先頭行が JIR キーワードか
@@ -75,8 +75,12 @@ class DialogueManager:
         responses: list[str] = []
         for query in list(self.state.pending_queries):
             qr = result.query(query.atom)
-            responses.append(f"{query.stmt_id} への回答:\n{render_query_result(qr)}")
-            if qr.value is not TruthValue.UNKNOWN:
+            response = f"{query.stmt_id} への回答:\n{render_query_result(qr)}"
+            clarification = render_contradiction_clarification(qr)
+            if clarification:
+                response = f"{response}\n\n{clarification}"
+            responses.append(response)
+            if qr.value not in {TruthValue.UNKNOWN, TruthValue.CONTRADICTION}:
                 self.state.resolve_query(query)
         return "\n\n".join(responses)
 
