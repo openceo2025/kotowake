@@ -4,12 +4,18 @@ M1 では JIR レベルで検証する。M2 で規則ベース 自然文→JIR �
 同じケースを自然文入力で検証するテストをここに追加する（このファイルは消さない）。
 """
 
+import pytest
+
 from kotowake.dialogue.manager import DialogueManager
 from kotowake.jir.parser import parse_document
 from kotowake.logic.atoms import Atom
 from kotowake.logic.truth_values import TruthValue as TV
 
 渡す_太郎花子本 = Atom.make("渡す", {"主体": "太郎", "相手": "花子", "対象": "本"})
+
+
+def require_nlp():
+    pytest.importorskip("fugashi")
 
 
 class TestCase1SimpleFact:
@@ -19,12 +25,24 @@ class TestCase1SimpleFact:
         assert doc.facts[0].atom == 渡す_太郎花子本
         assert doc.facts[0].value is TV.TRUE
 
+    def test_natural_language(self):
+        require_nlp()
+        response = DialogueManager().process("太郎が花子に本を渡した。")
+        assert "事実1件" in response
+
 
 class TestCase2WordOrderVariation:
     # 自然文: 本を花子に渡したのは太郎だ。 → Case 1 と同一の JIR に正規化される
     def test_same_atom_regardless_of_arg_order(self):
         doc = parse_document("事実 F1: 渡す(対象=本, 相手=花子, 主体=太郎)")
         assert doc.facts[0].atom == 渡す_太郎花子本
+
+    def test_natural_language(self):
+        require_nlp()
+        dm = DialogueManager()
+        dm.process("本を花子に渡したのは太郎だ。")
+        response = dm.process("質問 Q1: 渡す(主体=太郎, 相手=花子, 対象=本) = ?")
+        assert "= 真" in response
 
 
 class TestCase3Negation:
@@ -33,6 +51,13 @@ class TestCase3Negation:
         doc = parse_document("事実 F1: 渡す(主体=太郎, 相手=花子, 対象=本) = 偽")
         assert doc.facts[0].value is TV.FALSE
 
+    def test_natural_language(self):
+        require_nlp()
+        dm = DialogueManager()
+        dm.process("太郎が花子に本を渡したわけではない。")
+        response = dm.process("質問 Q1: 渡す(主体=太郎, 相手=花子, 対象=本) = ?")
+        assert "= 偽" in response
+
 
 class TestCase4NotNecessarily:
     # 自然文: 太郎が花子に本を渡したとは限らない。 → 偽ではなく不明
@@ -40,6 +65,15 @@ class TestCase4NotNecessarily:
         doc = parse_document("事実 P1: 渡す(主体=太郎, 相手=花子, 対象=本) = 不明")
         assert doc.facts[0].value is TV.UNKNOWN
         assert doc.facts[0].value is not TV.FALSE
+
+    def test_natural_language(self):
+        require_nlp()
+        dm = DialogueManager()
+        dm.process("太郎が花子に本を渡したとは限らない。")
+        response = dm.process("質問 Q1: 渡す(主体=太郎, 相手=花子, 対象=本) = ?")
+        assert "不明" in response
+        # 最重要: 偽 ではないこと
+        assert "= 偽" not in response
 
 
 class TestCase5RuleAndException:

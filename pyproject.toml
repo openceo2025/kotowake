@@ -16,6 +16,8 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
+nlp = ["fugashi", "unidic-lite"]
+ml = ["torch>=2.0", "sentencepiece", "numpy<2"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

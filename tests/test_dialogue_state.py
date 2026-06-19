@@ -69,3 +69,13 @@ class TestDialogueManager:
             "質問 Q1: 納期短縮(可能) = ?"
         )
         assert "納期短縮(可能) = 偽" in response
+
+    def test_unsupported_natural_sentence_returns_input_error(self):
+        m = DialogueManager()
+        response = m.process(
+            "仕様変更がなければ納期短縮は可能。"
+            "ただし部品納入が遅れた場合は不可能。"
+            "じゃあ今回は可能？"
+        )
+        assert response.startswith("入力エラー:")
+        assert "自然文をJIRへ変換できません" in response
