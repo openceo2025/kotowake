@@ -4,6 +4,7 @@ from kotowake.evaluation.v2 import evaluate_examples
 from kotowake.v2.authoring import build_examples, load_cases_jsonl
 from kotowake.v2.dataset import load_jsonl, validate_example
 from kotowake.v2.export_pairs import natural_to_jir_pairs
+from kotowake.v2.phase3_cases import phase3_curated_cases
 
 
 def test_expanded_candidates_all_pass_authoring_gate():
@@ -97,3 +98,28 @@ def test_l6_golden_loads_and_self_evaluates():
         for example in examples
         for record in example.trace
     )
+
+
+def test_phase3_curated_cases_generate_200_authoring_examples():
+    cases = phase3_curated_cases()
+    result = build_examples(cases)
+
+    assert len(cases) == 200
+    assert result.ok
+    assert len(result.examples) == 200
+
+
+def test_phase3_200_golden_loads_and_self_evaluates():
+    cases = load_cases_jsonl("examples/v2_candidates_phase3_200.jsonl")
+    examples = load_jsonl("examples/v2_golden_phase3_200.jsonl")
+    capabilities = Counter(example.metadata.get("capability") for example in examples)
+    summary, _items = evaluate_examples(examples)
+
+    assert len(cases) == 200
+    assert len(examples) == 200
+    assert all(not validate_example(example) for example in examples)
+    assert set(capabilities) == {"L0", "L1", "L2", "L3", "L4", "L5", "L6"}
+    assert capabilities["L0"] >= 40
+    assert capabilities["L6"] >= 25
+    assert summary.content_match == len(examples)
+    assert summary.role_f1 == 1.0

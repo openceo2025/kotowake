@@ -159,6 +159,23 @@ They cover numeric comparison, date comparison, duration checks, set membership,
 and cardinality constraints.  Accepted examples include `solver_evaluation`
 Trace records.
 
+Phase 3 curated 200-example candidates and accepted examples are:
+
+```text
+examples/v2_candidates_phase3_200.jsonl
+examples/v2_golden_phase3_200.jsonl
+```
+
+They cover L0-L6 in one file and are generated deterministically by:
+
+```bash
+python3 -m kotowake.v2.phase3_cases \
+  --limit 200 \
+  --candidates-output examples/v2_candidates_phase3_200.jsonl \
+  --golden-output examples/v2_golden_phase3_200.jsonl \
+  --fail-on-reject
+```
+
 Experimental template generation can be used to produce candidate pairs before
 the authoring gate:
 
