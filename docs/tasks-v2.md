@@ -53,6 +53,75 @@ DONE  V2-260  L5 stratified negation and closed scopes
 DONE  V2-270  L6 constraint and solver integration
 ```
 
+## Phase 3: Quality Scaling Loop
+
+Phase 3 は、v2 の骨格を実用的な開発ループへ育てる段階。
+主眼は「大量に作る」より先に、評価・データ審査・論理拡張・自然文変換を
+同じ回路で反復できるようにすること。
+
+```text
+DONE  V2-300  Phase 3 task board and acceptance gates
+
+TODO  V2-310  capability-split evaluation report CLI
+TODO  V2-311  regression snapshot command for golden/pipeline/model metrics
+TODO  V2-312  failure bucket reporter for parse/validate/logic/grounding errors
+
+TODO  V2-320  JIR coverage taxonomy for Japanese logical expressions
+TODO  V2-321  curated L0-L6 golden expansion to 200 examples
+TODO  V2-322  LLM candidate prompt packs by capability and operator
+TODO  V2-323  candidate review queue with accept/reject/rewrite records
+TODO  V2-324  natural-to-JIR pair export with split/version metadata
+
+TODO  V2-330  rule-based Japanese-to-JIR bridge expansion for core particles
+TODO  V2-331  sentence-final modality normalizer for negation/unknown/presumption/obligation
+TODO  V2-332  omission and hole proposal format for missing subject/object recovery
+TODO  V2-333  parser candidate merging between rule bridge and NN ranker
+
+TODO  V2-340  backward missing-premise search for rule conclusions
+TODO  V2-341  contradiction explanation with competing derivation traces
+TODO  V2-342  L6 typed constraint registry and unit/date normalization
+TODO  V2-343  constraint-backed rule diagnostics for unknown solver results
+
+TODO  V2-350  multi-turn dialogue state add/query/update flow
+TODO  V2-351  missing-premise question generation from logic holes
+TODO  V2-352  contradiction-driven clarification flow
+
+TODO  V2-360  tiny natural-to-JIR baseline training run and report
+TODO  V2-361  NN candidate ranker evaluation on reviewed candidates
+TODO  V2-362  Trace-grounded verbalizer baseline evaluation report
+
+TODO  V2-370  end-to-end natural input CLI through candidates/validator/logic/renderer
+TODO  V2-371  example notebook or script for full QA-to-trace workflow
+TODO  V2-372  Phase 3 documentation refresh and next-phase proposal
+```
+
+## Phase 3 Acceptance Gates
+
+Phase 3 tasks should improve at least one of these measurable gates:
+
+```text
+Data:
+  accepted golden examples increase without lowering validation quality.
+
+Parser:
+  natural Japanese inputs produce valid JIR/AST candidates with explicit holes
+  instead of silent wrong certainty.
+
+Logic:
+  every new inference behavior has deterministic tests and trace records.
+
+Dialogue:
+  unresolved facts, contradictions, and missing premises become explicit user-facing
+  questions or explanations.
+
+Model:
+  NN experiments are evaluated by AST slots, logic result, and Trace faithfulness,
+  not only token loss.
+
+End-to-end:
+  natural input must pass through JIR/AST and Trace before an answer is accepted.
+```
+
 ## Commit Rule
 
 Each implementation turn should state which task IDs it advances.
