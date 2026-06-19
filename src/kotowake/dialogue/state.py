@@ -48,6 +48,24 @@ class DialogueState:
         self.priorities.update(priorities)
         self.pending_queries.extend(doc.queries)
 
+    def update_document(self, doc: JirDocument) -> None:
+        """同じIDの事実・規則・質問を置換する。存在しないIDは追加する。"""
+        facts, rules, priorities = doc.to_logic()
+        fact_ids = {fact.fact_id for fact in facts}
+        rule_ids = {rule.rule_id for rule in rules}
+        query_ids = {query.stmt_id for query in doc.queries}
+
+        self.facts = [fact for fact in self.facts if fact.fact_id not in fact_ids]
+        self.rules = [rule for rule in self.rules if rule.rule_id not in rule_ids]
+        self.pending_queries = [
+            query for query in self.pending_queries if query.stmt_id not in query_ids
+        ]
+
+        self.facts.extend(facts)
+        self.rules.extend(rules)
+        self.priorities.update(priorities)
+        self.pending_queries.extend(doc.queries)
+
     def infer(self) -> InferenceResult:
         return infer(self.facts, self.rules, self.priorities)
 

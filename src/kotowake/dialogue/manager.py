@@ -27,6 +27,18 @@ class DialogueManager:
     def __init__(self) -> None:
         self.state = DialogueState()
 
+    def add(self, jir_text: str) -> str:
+        """JIR facts/rules/prioritiesを状態に追加する。"""
+        return self._process_jir(jir_text, update=False)
+
+    def query(self, jir_text: str) -> str:
+        """JIR queryを状態に追加し、現在の状態で評価する。"""
+        return self._process_jir(jir_text, update=False)
+
+    def update(self, jir_text: str) -> str:
+        """同じIDのJIR statementsを置換してから再評価する。"""
+        return self._process_jir(jir_text, update=True)
+
     def process(self, text: str) -> str:
         """1ターン分の入力を処理し、日本語IR応答を返す。
 
@@ -38,13 +50,22 @@ class DialogueManager:
         if not _JIR_KEYWORD_RE.match(text):
             return self.process_natural(text)
 
+        return self._process_jir(text, update=False)
+
+    def _process_jir(self, text: str, *, update: bool) -> str:
         try:
             doc = parse_document(text)
-            assert_valid(doc, self.state.known_ids, self.state.known_rule_ids)
+            if update:
+                assert_valid(doc, known_rule_ids=self.state.known_rule_ids)
+            else:
+                assert_valid(doc, self.state.known_ids, self.state.known_rule_ids)
         except (JirParseError, JirValidationError) as e:
             return f"入力エラー:\n{e}"
 
-        self.state.add_document(doc)
+        if update:
+            self.state.update_document(doc)
+        else:
+            self.state.add_document(doc)
 
         if not self.state.pending_queries:
             return render_acknowledgement(doc)

@@ -14,6 +14,14 @@ class TestDialogueState:
         assert len(state.facts) == 1
         assert state.known_ids == {"R1", "F1"}
 
+    def test_update_document_replaces_fact_by_id(self):
+        state = DialogueState()
+        state.add_document(parse_document("事実 F1: 雨が降る() = 真"))
+        state.update_document(parse_document("事実 F1: 雨が降る() = 偽"))
+
+        assert len(state.facts) == 1
+        assert str(state.facts[0].value) == "偽"
+
 
 class TestDialogueManager:
     def test_acknowledgement_without_query(self):
@@ -69,6 +77,19 @@ class TestDialogueManager:
             "質問 Q1: 納期短縮(可能) = ?"
         )
         assert "納期短縮(可能) = 偽" in response
+
+    def test_explicit_add_query_update_flow(self):
+        m = DialogueManager()
+
+        add_response = m.add("事実 F1: 雨が降る() = 真")
+        query_response = m.query("質問 Q1: 雨が降る() = ?")
+        update_response = m.update("事実 F1: 雨が降る() = 偽")
+        second_query = m.query("質問 Q2: 雨が降る() = ?")
+
+        assert "事実1件" in add_response
+        assert "雨が降る() = 真" in query_response
+        assert "登録: 事実1件" in update_response
+        assert "雨が降る() = 偽" in second_query
 
     def test_unsupported_natural_sentence_returns_input_error(self):
         m = DialogueManager()

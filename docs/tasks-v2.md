@@ -82,7 +82,7 @@ DONE  V2-341  contradiction explanation with competing derivation traces
 DONE  V2-342  L6 typed constraint registry and unit/date normalization
 DONE  V2-343  constraint-backed rule diagnostics for unknown solver results
 
-TODO  V2-350  multi-turn dialogue state add/query/update flow
+DONE  V2-350  multi-turn dialogue state add/query/update flow
 TODO  V2-351  missing-premise question generation from logic holes
 TODO  V2-352  contradiction-driven clarification flow
 
