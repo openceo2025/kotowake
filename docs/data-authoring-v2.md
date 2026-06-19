@@ -1,0 +1,62 @@
+# V2 Data Authoring
+
+KOTOWAKE v2 の学習・評価データは、自然文と JIR を人間または LLM が候補として作り、
+必ず deterministic pipeline の品質ゲートを通してから JSONL に落とす。
+
+Accepted examples contain:
+
+```text
+natural input
+target JIR
+canonical AST
+logic result
+proof trace
+trace-grounded answer
+metadata
+```
+
+Use the authoring CLI:
+
+```bash
+python3 -m kotowake.v2.authoring \
+  --preset seed \
+  --output /tmp/kotowake_seed.jsonl \
+  --fail-on-reject
+```
+
+The CLI rejects examples that fail any of:
+
+```text
+JIR parse
+JIR validation
+AST conversion
+logic execution
+Trace-grounded rendering
+```
+
+This is the expected entrypoint for heavy data work:
+
+```text
+hand-written cases
+LLM-generated candidates
+template-generated candidates
+        ↓
+authoring gate
+        ↓
+v2 JSONL
+        ↓
+evaluation / training / regression tests
+```
+
+Current preset:
+
+```text
+seed
+  L0 fact / negation / unknown
+  L1 rule / missing premise
+  L2 exception / priority
+  L3 variable rule
+```
+
+The preset is not the final golden set. It is a smoke corpus for checking that
+the authoring gate works before expanding to 50-100 curated examples.

@@ -17,7 +17,7 @@ def render_query_result(result: QueryResult) -> str:
 
     if result.value is TruthValue.UNKNOWN:
         lines.append("結論:")
-        lines.append("  未確定")
+        lines.append(f"  {result.atom} = 不明（未確定）")
         if result.missing:
             lines.append("")
             lines.append(f"判定に必要な未確定情報は{len(result.missing)}つ。")
