@@ -189,6 +189,25 @@ Generated pairs are candidates, not accepted training examples. Convert or wrap
 them as authoring candidates and pass them through `kotowake.v2.authoring`
 before using them as v2 data.
 
+Review LLM or generated candidates with explicit accept/reject/rewrite records:
+
+```bash
+python3 -m kotowake.v2.review_queue \
+  --candidates candidates.jsonl \
+  --decisions review_decisions.jsonl \
+  --accepted-output accepted.jsonl \
+  --report-output review_report.json \
+  --fail-on-pending
+```
+
+Decision rows:
+
+```json
+{"id":"case-001","action":"accept","reason":"clean"}
+{"id":"case-002","action":"reject","reason":"wrong predicate"}
+{"id":"case-003","action":"rewrite","target_jir":"事実 F1: ...","reason":"fixed role"}
+```
+
 Export accepted v2 examples to natural Japanese -> JIR training pairs:
 
 ```bash

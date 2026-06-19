@@ -69,7 +69,7 @@ DONE  V2-312  failure bucket reporter for parse/validate/logic/grounding errors
 DONE  V2-320  JIR coverage taxonomy for Japanese logical expressions
 DONE  V2-321  curated L0-L6 golden expansion to 200 examples
 DONE  V2-322  LLM candidate prompt packs by capability and operator
-TODO  V2-323  candidate review queue with accept/reject/rewrite records
+DONE  V2-323  candidate review queue with accept/reject/rewrite records
 TODO  V2-324  natural-to-JIR pair export with split/version metadata
 
 TODO  V2-330  rule-based Japanese-to-JIR bridge expansion for core particles
