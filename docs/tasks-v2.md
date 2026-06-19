@@ -64,7 +64,7 @@ DONE  V2-300  Phase 3 task board and acceptance gates
 
 DONE  V2-310  capability-split evaluation report CLI
 DONE  V2-311  regression snapshot command for golden/pipeline/model metrics
-TODO  V2-312  failure bucket reporter for parse/validate/logic/grounding errors
+DONE  V2-312  failure bucket reporter for parse/validate/logic/grounding errors
 
 TODO  V2-320  JIR coverage taxonomy for Japanese logical expressions
 TODO  V2-321  curated L0-L6 golden expansion to 200 examples
