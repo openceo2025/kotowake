@@ -299,7 +299,17 @@ def _resolve(
 
     if trace_out is not None and _has_polarity_conflict(survivors):
         trace_out.append(
-            ConflictResolution(atom, (), (), "併合（優先関係なし）", value)
+            ConflictResolution(
+                atom,
+                (),
+                (),
+                "併合（優先関係なし）",
+                value,
+                tuple(
+                    (c.source_id, c.source_kind, c.value)
+                    for c in survivors
+                ),
+            )
         )
     return value
 

@@ -12,6 +12,7 @@ from kotowake.logic.engine import (
     infer,
 )
 from kotowake.logic.trace import ConflictResolution, RuleFiring
+from kotowake.logic.trace_schema import trace_to_records
 from kotowake.logic.truth_values import TruthValue as TV
 
 雨 = Atom.make("雨が降る")
@@ -99,6 +100,27 @@ class TestConflictResolution:
         ]
         result = infer(self._facts(), rules)
         assert result.value_of(短縮可能) is TV.CONTRADICTION
+        conflict = next(s for s in result.trace if isinstance(s, ConflictResolution))
+        assert "競合" in conflict.describe()
+        assert conflict.competing == (
+            ("R1", "規則", TV.TRUE),
+            ("R2", "規則", TV.FALSE),
+        )
+
+    def test_contradiction_trace_record_keeps_competing_claims(self):
+        rules = [
+            規則("R1", 仕様変更, TV.FALSE, 短縮可能, TV.TRUE),
+            規則("R2", 遅延, TV.TRUE, 短縮可能, TV.FALSE),
+        ]
+        result = infer(self._facts(), rules)
+        records = trace_to_records(result.query(短縮可能).trace)
+        conflict = next(record for record in records if record.kind == "conflict_resolution")
+
+        assert conflict.competing == (
+            ("R1", "規則", "真"),
+            ("R2", "規則", "偽"),
+        )
+        assert "競合" in conflict.message
 
     def test_fact_beats_derived(self):
         facts = self._facts() + [Fact("F3", 短縮可能, TV.TRUE)]

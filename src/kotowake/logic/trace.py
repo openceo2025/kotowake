@@ -83,6 +83,7 @@ class ConflictResolution(TraceStep):
     losers: tuple[str, ...]  # 退けられた主張の出所ID
     reason: str  # 明示的優先 / 事実の優先 / 例外規則の優先 / 確定の優先 / 併合
     value: TruthValue
+    competing: tuple[tuple[str, str, TruthValue], ...] = ()
 
     @property
     def atom(self) -> Atom:
@@ -93,5 +94,14 @@ class ConflictResolution(TraceStep):
             return (
                 f"衝突解決: {self._atom} について {'/'.join(self.winners)} が "
                 f"{'/'.join(self.losers)} に優先（{self.reason}） → {self.value}"
+            )
+        if self.competing:
+            claims = " / ".join(
+                f"{source_id}({source_kind})={value}"
+                for source_id, source_kind, value in self.competing
+            )
+            return (
+                f"衝突: {self._atom} は解決不能（{self.reason}） → {self.value}。"
+                f"競合: {claims}"
             )
         return f"衝突: {self._atom} は解決不能（{self.reason}） → {self.value}"

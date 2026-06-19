@@ -78,7 +78,7 @@ DONE  V2-332  omission and hole proposal format for missing subject/object recov
 DONE  V2-333  parser candidate merging between rule bridge and NN ranker
 
 DONE  V2-340  backward missing-premise search for rule conclusions
-TODO  V2-341  contradiction explanation with competing derivation traces
+DONE  V2-341  contradiction explanation with competing derivation traces
 TODO  V2-342  L6 typed constraint registry and unit/date normalization
 TODO  V2-343  constraint-backed rule diagnostics for unknown solver results
 
