@@ -474,7 +474,12 @@ class InferenceResult:
         missing: tuple[MissingPremise, ...] = ()
         if value is TruthValue.UNKNOWN:
             missing = _missing_premises(atom, self.rules, self.state)
-        return QueryResult(atom, value, _relevant_trace(atom, self.trace), missing)
+        trace = list(_relevant_trace(atom, self.trace))
+        for item in missing:
+            step = _constraint_trace(item.atom)
+            if step is not None and step not in trace:
+                trace.append(step)
+        return QueryResult(atom, value, tuple(trace), missing)
 
     def query_exists(self, atom: Atom) -> QueryResult:
         values = [
@@ -690,23 +695,56 @@ def _missing_premises(
             else:
                 continue
 
-            for cond in rule.conditions:
-                ground_cond = cond.atom.substitute(b) if b else cond.atom
-                if not ground_cond.is_ground:
-                    if not is_constraint_atom(ground_cond) and ground_cond not in found:
-                        found[ground_cond] = MissingPremise(ground_cond, rule.rule_id)
-                    continue
-                v = state.get(ground_cond)
-                if v is None:
-                    v = _constraint_value(ground_cond) or TruthValue.UNKNOWN
-                if v is not TruthValue.UNKNOWN:
-                    continue
-                if ground_cond not in found:
-                    found[ground_cond] = MissingPremise(ground_cond, rule.rule_id)
-                walk(ground_cond, remaining - 1)
+            for missing_atom in _missing_conditions_for_rule(rule, state, b or {}):
+                if missing_atom not in found:
+                    found[missing_atom] = MissingPremise(missing_atom, rule.rule_id)
+                if missing_atom.is_ground:
+                    walk(missing_atom, remaining - 1)
 
     walk(goal, depth)
     return tuple(found.values())
+
+
+def _missing_conditions_for_rule(
+    rule: Rule,
+    state: dict[Atom, TruthValue],
+    initial_bindings: dict[Variable, str],
+) -> tuple[Atom, ...]:
+    partials: list[dict[Variable, str]] = [dict(initial_bindings)]
+    missing: list[Atom] = []
+
+    for cond in _ordered_conditions(rule.conditions):
+        next_partials: list[dict[Variable, str]] = []
+        for bindings in partials:
+            pattern = cond.atom.substitute(bindings) if cond.atom.variables else cond.atom
+            matches = _match_condition(cond, state, bindings)
+            if matches:
+                next_partials.extend(new_bindings for new_bindings, _used in matches)
+                continue
+            missing_atom = _missing_atom_for_condition(cond, pattern, state)
+            if missing_atom is not None and missing_atom not in missing:
+                missing.append(missing_atom)
+        if next_partials:
+            partials = next_partials
+    return tuple(missing)
+
+
+def _missing_atom_for_condition(
+    cond: Condition,
+    pattern: Atom,
+    state: dict[Atom, TruthValue],
+) -> Atom | None:
+    if cond.is_naf:
+        return None
+    if is_constraint_atom(pattern):
+        if not pattern.is_ground:
+            return None
+        value = _constraint_value(pattern)
+        return pattern if value is TruthValue.UNKNOWN else None
+    if not pattern.is_ground:
+        return pattern
+    value = state.get(pattern, TruthValue.UNKNOWN)
+    return pattern if value is TruthValue.UNKNOWN else None
 
 
 def _domain_values(

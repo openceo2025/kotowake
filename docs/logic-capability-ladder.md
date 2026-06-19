@@ -138,6 +138,8 @@ Status: implemented
 - 変数を含む制約条件は、通常条件で束縛された後に評価される。
 - Trace に `制約評価` として solver 名、入力、出力、理由を残す。
 - 制約 predicate は typed registry で kind/value type/roles を管理する。
+- 制約条件が `不明` のため規則が発火しない場合、その制約を不足前提とし、
+  query trace に solver diagnostic を残す。
 - 論理エンジン側は solver 結果を opaque な自然文で受け取らない。
 
 JIR examples:

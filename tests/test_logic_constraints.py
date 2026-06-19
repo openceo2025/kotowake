@@ -103,3 +103,39 @@ def test_numeric_unit_and_fullwidth_date_normalization():
     assert result.query(
         Atom.make("以前", {"左": "２０２６年６月１９日", "右": "2026-06-20"})
     ).value is TV.TRUE
+
+
+def test_unknown_constraint_condition_becomes_missing_diagnostic():
+    X = Variable("X")
+    P = Variable("P")
+    B = Variable("B")
+    result = infer(
+        [
+            Fact("F1", Atom.make("価格", {"対象": "商品A", "値": "80円"}), TV.TRUE),
+            Fact("F2", Atom.make("予算", {"対象": "商品A", "値": "100個"}), TV.TRUE),
+        ],
+        [
+            Rule(
+                "R1",
+                "規則",
+                (
+                    Condition(Atom.make("価格", {"対象": X, "値": P}), TV.TRUE),
+                    Condition(Atom.make("予算", {"対象": X, "値": B}), TV.TRUE),
+                    Condition(Atom.make("以下", {"左": P, "右": B}), TV.TRUE),
+                ),
+                Atom.make("購入可能", {"対象": X}),
+                TV.TRUE,
+            )
+        ],
+    )
+
+    query = result.query(Atom.make("購入可能", {"対象": "商品A"}))
+
+    assert query.value is TV.UNKNOWN
+    assert [missing.atom for missing in query.missing] == [
+        Atom.make("以下", {"左": "80円", "右": "100個"})
+    ]
+    assert any(
+        isinstance(step, SolverEvaluation) and step.value is TV.UNKNOWN
+        for step in query.trace
+    )
