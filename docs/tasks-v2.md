@@ -74,7 +74,7 @@ DONE  V2-324  natural-to-JIR pair export with split/version metadata
 
 DONE  V2-330  rule-based Japanese-to-JIR bridge expansion for core particles
 DONE  V2-331  sentence-final modality normalizer for negation/unknown/presumption/obligation
-TODO  V2-332  omission and hole proposal format for missing subject/object recovery
+DONE  V2-332  omission and hole proposal format for missing subject/object recovery
 TODO  V2-333  parser candidate merging between rule bridge and NN ranker
 
 TODO  V2-340  backward missing-premise search for rule conclusions

@@ -28,6 +28,8 @@ M2 で扱えない（明示的にエラーまたはスキップ）:
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
+from typing import Any
 
 from ..logic.truth_values import TruthValue
 from .operator_stack import (
@@ -54,6 +56,31 @@ _ARGUMENT_PARTICLE_SURFACES = frozenset({"まで"})
 class NlpConversionError(Exception):
     """自然文→JIR 変換が構造的に不可能な場合。"""
     pass
+
+
+@dataclass(frozen=True)
+class ConversionResult:
+    jir: str
+    holes: tuple[Any, ...] = ()
+
+    def to_jsonable(self) -> dict[str, Any]:
+        return {
+            "jir": self.jir,
+            "holes": [
+                hole.to_jsonable() if hasattr(hole, "to_jsonable") else hole
+                for hole in self.holes
+            ],
+        }
+
+
+def natural_to_jir_result(text: str, start_id: int = 1) -> ConversionResult:
+    """自然日本語を JIR と省略 hole proposal に変換する。"""
+    jir = natural_to_jir(text, start_id=start_id)
+    if not jir:
+        return ConversionResult(jir)
+    from .holes import propose_holes_from_jir
+
+    return ConversionResult(jir, propose_holes_from_jir(jir))
 
 
 def natural_to_jir(text: str, start_id: int = 1) -> str:
