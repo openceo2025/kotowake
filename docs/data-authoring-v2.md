@@ -76,6 +76,22 @@ seed
 The preset is not the final golden set. It is a smoke corpus for checking that
 the authoring gate works before expanding to 50-100 curated examples.
 
+The first expanded hand-written candidate set is:
+
+```text
+examples/v2_candidates_l0_l3.jsonl
+```
+
+The accepted, fully materialized v2 golden set is:
+
+```text
+examples/v2_golden_expanded.jsonl
+```
+
+It covers L0-L3 with facts, word-order variation, negation, unknown,
+presumption, modality, rules, chaining, missing premises, exceptions,
+priority, conflicts, and Datalog-style variable rules.
+
 Experimental template generation can be used to produce candidate pairs before
 the authoring gate:
 

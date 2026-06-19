@@ -37,7 +37,7 @@ DONE  V2-130  Trace-grounded renderer contract tests
 ## Phase 2: Heavy Areas
 
 ```text
-TODO  V2-200  golden set expansion to 50-100 high-quality examples
+DONE  V2-200  golden set expansion to 50-100 high-quality examples
 DONE  V2-201  v2 authoring gate CLI for parse/validate/logic/Trace-grounding
 DONE  V2-202  experimental template candidate generator
 DONE  V2-210  logic capability ladder L0-L6 definition

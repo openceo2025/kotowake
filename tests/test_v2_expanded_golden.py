@@ -1,0 +1,41 @@
+from collections import Counter
+
+from kotowake.evaluation.v2 import evaluate_examples
+from kotowake.v2.authoring import build_examples, load_cases_jsonl
+from kotowake.v2.dataset import load_jsonl, validate_example
+from kotowake.v2.export_pairs import natural_to_jir_pairs
+
+
+def test_expanded_candidates_all_pass_authoring_gate():
+    cases = load_cases_jsonl("examples/v2_candidates_l0_l3.jsonl")
+    result = build_examples(cases)
+
+    assert len(cases) >= 50
+    assert result.ok
+    assert len(result.examples) == len(cases)
+
+
+def test_expanded_golden_loads_and_covers_l0_l3():
+    examples = load_jsonl("examples/v2_golden_expanded.jsonl")
+    capabilities = Counter(example.metadata.get("capability") for example in examples)
+
+    assert len(examples) >= 50
+    assert all(not validate_example(example) for example in examples)
+    assert capabilities["L0"] >= 15
+    assert capabilities["L1"] >= 10
+    assert capabilities["L2"] >= 8
+    assert capabilities["L3"] >= 8
+    assert any(example.logic_result.queries for example in examples)
+    assert any(example.trace for example in examples)
+
+
+def test_expanded_golden_self_evaluates_exactly_and_exports_pairs():
+    examples = load_jsonl("examples/v2_golden_expanded.jsonl")
+    summary, _items = evaluate_examples(examples)
+    pairs = natural_to_jir_pairs(examples)
+
+    assert summary.total == len(examples)
+    assert summary.content_match == len(examples)
+    assert summary.role_f1 == 1.0
+    assert len(pairs) == len(examples)
+    assert all(row["natural"] and row["jir"] for row in pairs)
