@@ -24,6 +24,21 @@ python3 -m kotowake.v2.authoring \
   --fail-on-reject
 ```
 
+Candidate files from a human authoring pass or an LLM pass can be filtered with:
+
+```bash
+python3 -m kotowake.v2.authoring \
+  --input candidates.jsonl \
+  --output accepted.jsonl
+```
+
+Candidate JSONL rows may use either shape:
+
+```json
+{"id":"case-001","input":"自然文","target_jir":"事実 F1: ...","metadata":{}}
+{"example_id":"case-002","natural":"自然文","jir":"事実 F1: ..."}
+```
+
 The CLI rejects examples that fail any of:
 
 ```text

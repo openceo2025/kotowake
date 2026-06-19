@@ -42,6 +42,7 @@ DONE  V2-201  v2 authoring gate CLI for parse/validate/logic/Trace-grounding
 DONE  V2-210  logic capability ladder L0-L6 definition
 DONE  V2-211  L3 Datalog-style variables and unification
 TODO  V2-220  LLM-assisted candidate generation with validation filters
+DONE  V2-221  external candidate JSONL validation filters
 TODO  V2-230  NN candidate parser/ranker
 TODO  V2-240  Trace-grounded neural verbalizer
 TODO  V2-250  L4 quantifiers and focus operators

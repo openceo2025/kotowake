@@ -194,6 +194,30 @@ def build_examples(cases: Iterable[AuthoringCase]) -> AuthoringResult:
     return AuthoringResult(tuple(examples), tuple(reports))
 
 
+def load_cases_jsonl(path: str | Path) -> tuple[AuthoringCase, ...]:
+    cases: list[AuthoringCase] = []
+    with Path(path).open("r", encoding="utf-8") as f:
+        for line_no, line in enumerate(f, start=1):
+            if not line.strip():
+                continue
+            obj = json.loads(line)
+            try:
+                example_id = str(obj.get("id") or obj["example_id"])
+                natural = str(obj.get("input") or obj["natural"])
+                target_jir = str(obj.get("target_jir") or obj["jir"])
+            except KeyError as e:
+                raise ValueError(f"{path}:{line_no}: missing field: {e}") from e
+            cases.append(
+                AuthoringCase(
+                    example_id=example_id,
+                    input=natural,
+                    target_jir=target_jir,
+                    metadata=dict(obj.get("metadata", {})),
+                )
+            )
+    return tuple(cases)
+
+
 def preset_cases(name: str) -> tuple[AuthoringCase, ...]:
     if name == "seed":
         return SEED_CASES
@@ -203,13 +227,17 @@ def preset_cases(name: str) -> tuple[AuthoringCase, ...]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build vetted KOTOWAKE v2 JSONL examples")
     parser.add_argument("--preset", default="seed", choices=("seed",))
+    parser.add_argument(
+        "--input",
+        help="Candidate JSONL with id/input/target_jir or example_id/natural/jir",
+    )
     parser.add_argument("--output", help="Path to write accepted examples as JSONL")
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--format", choices=("text", "json"), default="text")
     parser.add_argument("--fail-on-reject", action="store_true")
     args = parser.parse_args(argv)
 
-    cases = preset_cases(args.preset)
+    cases = load_cases_jsonl(args.input) if args.input else preset_cases(args.preset)
     if args.limit is not None:
         cases = cases[: args.limit]
     result = build_examples(cases)
