@@ -1,29 +1,35 @@
-"""前向き連鎖推論エンジン（M1: 基礎項のみ・変数なし）。
+"""前向き連鎖推論エンジン。
 
 設計は CLAUDE.md §2.3-§2.4 に従う:
 
-- 素朴な飽和ループ（M1 の規模では十分。M3 の変数導入時に半ナイーブ化する）
-- 衝突解決の優先順位:
-    1. 明示的優先宣言（優先: R2 > R1）
+- M1: 基礎アトム、明示的な真/偽、例外規則、優先度、証明列、不足前提。
+- M3: 規則条件・結論に Datalog 変数を許す。ただしここで扱う「偽条件」は
+  negation-as-failure ではなく、状態内に明示的な 偽/推定偽 があることを要求する。
+
+M3 の初期実装では半ナイーブ評価や層化否定を急がない。リポジトリの規模では、
+全規則を各ラウンドで評価し、状態が固定点に達するまで回す方が単純で検証しやすい。
+最適化は意味論が固まってから追加する。
+
+- 衝突解決の優先順位（M1 と同じ）:
+    1. 明示的優先宣言
     2. 明示事実 > 導出結果
     3. 例外規則 > 通常規則
     4. 確定 > 推定
-    5. どれでも解決しなければ併合表（真⊕偽=矛盾、推定真⊕推定偽=保留）
-- 推定の伝播: 結論の強度 = min(全条件の強度)。推定条件から発火した結論は推定どまり
-- 不足前提発見: ゴールを結論しうる規則を遡り、不明な葉条件を収集して返す
-- すべての導出・衝突解決を Trace に記録する。Trace を捨てる変更は禁止
+    5. 併合表
 """
 
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import dataclass
 from typing import Iterable, Sequence
 
-from .atoms import Atom
+from .atoms import Atom, Variable
 from .trace import ConflictResolution, FactAssertion, RuleFiring, TraceStep
 from .truth_values import (
     NEGATIVE,
     POSITIVE,
+    PRESUMED,
     TruthValue,
     merge,
     strength,
@@ -34,7 +40,7 @@ KIND_FACT = "事実"
 KIND_RULE = "規則"
 KIND_EXCEPTION = "例外"
 
-_MAX_ROUNDS = 100
+_MAX_ROUNDS = 200
 _MISSING_DEPTH = 5
 
 
@@ -44,12 +50,6 @@ class EngineError(Exception):
 
 @dataclass(frozen=True)
 class Condition:
-    """規則の条件。expected は 真 または 偽（validator が保証する）。
-
-    expected=真 は状態値 真/推定真 で満たされ、expected=偽 は 偽/推定偽 で満たされる。
-    推定で満たされた場合、結論は推定に弱化される。
-    """
-
     atom: Atom
     expected: TruthValue
 
@@ -67,27 +67,50 @@ class Fact:
 @dataclass(frozen=True)
 class Rule:
     rule_id: str
-    kind: str  # 規則 | 例外
+    kind: str
     conditions: tuple[Condition, ...]
     conclusion: Atom
     value: TruthValue
 
+    @property
+    def has_variables(self) -> bool:
+        """変数を含む規則か。"""
+        return any(
+            c.atom.variables for c in self.conditions
+        ) or bool(self.conclusion.variables)
+
+    @property
+    def negated_predicates(self) -> frozenset[str]:
+        return frozenset(
+            c.atom.predicate for c in self.conditions
+            if c.expected is TruthValue.FALSE
+        )
+
 
 @dataclass(frozen=True)
 class Claim:
-    """あるアトムの真理値に対する1つの主張（事実または規則発火）。"""
+    """あるアトムの真理値に対する1つの主張。"""
 
     source_id: str
-    source_kind: str  # 事実 | 規則 | 例外
+    source_kind: str
     value: TruthValue
     used: tuple[tuple[Atom, TruthValue], ...] = ()
     weakened: bool = False
 
 
 @dataclass(frozen=True)
+class Firing:
+    """規則の1回の発火。変数規則では異なる束縛で複数回発火しうる。"""
+
+    rule_id: str
+    conclusion_atom: Atom  # 基礎化済みの結論アトム
+    claim: Claim
+
+
+@dataclass(frozen=True)
 class MissingPremise:
     atom: Atom
-    via_rule: str  # この前提を必要としている規則ID
+    via_rule: str
 
 
 @dataclass(frozen=True)
@@ -102,17 +125,43 @@ class QueryResult:
         return self.value is not TruthValue.UNKNOWN
 
 
-def _condition_strength(state_value: TruthValue | None, expected: TruthValue) -> int | None:
-    """条件が満たされるならその強度（2=確定, 1=推定）、満たされないなら None。"""
-    if state_value is None:
-        return None
-    if expected is TruthValue.TRUE:
-        return strength(state_value) if state_value in POSITIVE else None
-    if expected is TruthValue.FALSE:
-        return strength(state_value) if state_value in NEGATIVE else None
-    # 真/偽以外の expected は完全一致のみ（validator はここに来る前に弾く）
-    return strength(state_value) if state_value is expected else None
+# ---------------------------------------------------------------------------
+# 単一化
+# ---------------------------------------------------------------------------
 
+def unify(pattern: Atom, ground: Atom) -> dict[Variable, str] | None:
+    """pattern（変数を含みうる）を ground（基礎アトム）に単一化する。"""
+    if not ground.is_ground:
+        return None
+    if pattern.predicate != ground.predicate:
+        return None
+    if pattern.modality != ground.modality:
+        return None
+
+    bindings: dict[Variable, str] = {}
+    pattern_args = dict(pattern.args)
+    ground_args = dict(ground.args)
+
+    if set(pattern_args) != set(ground_args):
+        return None
+
+    for role, pat_val in pattern_args.items():
+        g_val = ground_args[role]
+        if isinstance(pat_val, Variable):
+            if pat_val in bindings:
+                if bindings[pat_val] != g_val:
+                    return None
+            else:
+                bindings[pat_val] = g_val
+        elif pat_val != g_val:
+            return None
+
+    return bindings
+
+
+# ---------------------------------------------------------------------------
+# 条件充足と衝突解決
+# ---------------------------------------------------------------------------
 
 def _opposed(a: TruthValue, b: TruthValue) -> bool:
     return (a in POSITIVE and b in NEGATIVE) or (a in NEGATIVE and b in POSITIVE)
@@ -130,11 +179,6 @@ def _resolve(
     priorities: frozenset[tuple[str, str]],
     trace_out: list[TraceStep] | None,
 ) -> TruthValue:
-    """1アトムへの全主張を衝突解決し最終真理値を返す。
-
-    trace_out が与えられたときのみ衝突解決ステップを記録する
-    （飽和ループ中は記録せず、収束後の最終パスでのみ記録するため）。
-    """
     survivors = list(claims)
 
     def drop(loser_pred, reason: str) -> None:
@@ -162,7 +206,6 @@ def _resolve(
             value = merge(value, c.value)
         return value
 
-    # 段階1: 明示的優先宣言。相反する主張のうち、優先宣言で負ける側を落とす。
     if _has_polarity_conflict(survivors):
         drop(
             lambda c: any(
@@ -173,7 +216,6 @@ def _resolve(
             "明示的優先",
         )
 
-    # 段階2: 明示事実 > 導出結果
     if _has_polarity_conflict(survivors):
         facts = [c for c in survivors if c.source_kind == KIND_FACT]
         drop(
@@ -182,7 +224,6 @@ def _resolve(
             "事実の優先",
         )
 
-    # 段階3: 例外規則 > 通常規則
     if _has_polarity_conflict(survivors):
         exceptions = [c for c in survivors if c.source_kind == KIND_EXCEPTION]
         drop(
@@ -191,50 +232,132 @@ def _resolve(
             "例外規則の優先",
         )
 
-    # 段階4: 確定 > 推定
     if _has_polarity_conflict(survivors):
         drop(
             lambda c: strength(c.value) == 1
-            and any(_opposed(c.value, o.value) and strength(o.value) == 2 for o in survivors),
+            and any(
+                _opposed(c.value, o.value) and strength(o.value) == 2
+                for o in survivors
+            ),
             "確定の優先",
         )
 
     value = _fold(survivors)
 
-    # ここまでで解決できなかった相反は併合表の結果（矛盾/保留）として記録する。
     if trace_out is not None and _has_polarity_conflict(survivors):
         trace_out.append(
-            ConflictResolution(
-                atom,
-                (),
-                (),
-                "併合（優先関係なし）",
-                value,
-            )
+            ConflictResolution(atom, (), (), "併合（優先関係なし）", value)
         )
     return value
 
 
-def _firings(rules: Sequence[Rule], state: dict[Atom, TruthValue]) -> dict[str, Claim]:
-    """現在の状態で発火する規則の主張を (規則ID → Claim) で返す。"""
-    out: dict[str, Claim] = {}
-    for rule in rules:
-        strengths: list[int] = []
-        used: list[tuple[Atom, TruthValue]] = []
-        for cond in rule.conditions:
-            s = _condition_strength(state.get(cond.atom), cond.expected)
-            if s is None:
-                break
-            strengths.append(s)
-            used.append((cond.atom, state[cond.atom]))
-        else:
-            weakened = min(strengths) == 1 if strengths else False
-            value = weaken(rule.value) if weakened else rule.value
-            out[rule.rule_id] = Claim(
-                rule.rule_id, rule.kind, value, tuple(used), weakened
-            )
-    return out
+# ---------------------------------------------------------------------------
+# 変数束縛の探索
+# ---------------------------------------------------------------------------
 
+def _condition_satisfied(value: TruthValue | None, expected: TruthValue) -> bool:
+    if value is None:
+        return False
+    if expected is TruthValue.TRUE:
+        return value in POSITIVE
+    if expected is TruthValue.FALSE:
+        return value in NEGATIVE
+    return value is expected
+
+
+def _match_condition(
+    cond: Condition,
+    state: dict[Atom, TruthValue],
+    bindings: dict[Variable, str],
+) -> list[tuple[dict[Variable, str], tuple[Atom, TruthValue]]]:
+    """既存束縛を前提に、条件を満たす追加束縛と使用事実を返す。"""
+    pattern = cond.atom.substitute(bindings) if cond.atom.variables else cond.atom
+
+    if pattern.is_ground:
+        value = state.get(pattern)
+        if _condition_satisfied(value, cond.expected):
+            return [(bindings, (pattern, value))]  # type: ignore[arg-type]
+        return []
+
+    matches: list[tuple[dict[Variable, str], tuple[Atom, TruthValue]]] = []
+    for ground_atom, value in state.items():
+        if not _condition_satisfied(value, cond.expected):
+            continue
+        extra = unify(pattern, ground_atom)
+        if extra is None:
+            continue
+        merged = _merge_bindings(bindings, extra)
+        if merged is not None:
+            matches.append((merged, (ground_atom, value)))
+    return matches
+
+
+def _match_rule(
+    rule: Rule,
+    state: dict[Atom, TruthValue],
+) -> list[tuple[dict[Variable, str], tuple[tuple[Atom, TruthValue], ...]]]:
+    """規則の全条件を満たす束縛と使用事実列を返す。"""
+    partials: list[tuple[dict[Variable, str], tuple[tuple[Atom, TruthValue], ...]]] = [
+        ({}, ())
+    ]
+    for cond in rule.conditions:
+        next_partials: list[
+            tuple[dict[Variable, str], tuple[tuple[Atom, TruthValue], ...]]
+        ] = []
+        for bindings, used in partials:
+            for next_bindings, used_fact in _match_condition(cond, state, bindings):
+                next_partials.append((next_bindings, (*used, used_fact)))
+        partials = next_partials
+        if not partials:
+            break
+    return partials
+
+
+def _merge_bindings(
+    a: dict[Variable, str], b: dict[Variable, str]
+) -> dict[Variable, str] | None:
+    merged = dict(a)
+    for var, val in b.items():
+        if var in merged:
+            if merged[var] != val:
+                return None
+        else:
+            merged[var] = val
+    return merged
+
+
+# ---------------------------------------------------------------------------
+# 規則発火（変数対応）
+# ---------------------------------------------------------------------------
+
+def _evaluate_rules(
+    rules: Sequence[Rule],
+    state: dict[Atom, TruthValue],
+) -> list[Firing]:
+    """規則を評価し、全発火を Firing のリストで返す。"""
+    firings: list[Firing] = []
+
+    for rule in rules:
+        for bindings, used in _match_rule(rule, state):
+            ground_conclusion = (
+                rule.conclusion.substitute(bindings)
+                if rule.conclusion.variables
+                else rule.conclusion
+            )
+            if not ground_conclusion.is_ground:
+                continue
+
+            weakened = any(value in PRESUMED for _, value in used)
+            value = weaken(rule.value) if weakened else rule.value
+            claim = Claim(rule.rule_id, rule.kind, value, used, weakened)
+            firings.append(Firing(rule.rule_id, ground_conclusion, claim))
+
+    return firings
+
+
+# ---------------------------------------------------------------------------
+# 推論メイン
+# ---------------------------------------------------------------------------
 
 @dataclass(frozen=True)
 class InferenceResult:
@@ -258,72 +381,78 @@ def infer(
     rules: Iterable[Rule],
     priorities: Iterable[tuple[str, str]] = (),
 ) -> InferenceResult:
-    """事実集合を規則で飽和させ、最終状態と証明列を返す。
-
-    priorities は (優先する規則ID, 劣後する規則ID) の集合。
-    収束しない場合（規則が自身の条件を覆す等の病的構成）は EngineError。
-    """
     facts = tuple(facts)
     rules = tuple(rules)
     prio = frozenset(priorities)
 
-    fact_claims: dict[Atom, list[Claim]] = {}
+    # 事実 → 初期状態
+    claims: dict[Atom, list[Claim]] = defaultdict(list)
     for f in facts:
-        fact_claims.setdefault(f.atom, []).append(
-            Claim(f.fact_id, KIND_FACT, f.value)
-        )
+        claims[f.atom].append(Claim(f.fact_id, KIND_FACT, f.value))
 
-    # 飽和ループ: state_{n+1} = resolve(事実 + state_n で発火する規則の主張)
     state: dict[Atom, TruthValue] = {
-        atom: _resolve(atom, cs, prio, None) for atom, cs in fact_claims.items()
+        atom: _resolve(atom, cs, prio, None)
+        for atom, cs in claims.items()
     }
-    firing_order: list[str] = []  # 規則IDの初出順（証明列の提示順に使う）
-    firings: dict[str, Claim] = {}
-    for _ in range(_MAX_ROUNDS):
-        firings = _firings(rules, state)
-        for rule_id in firings:
-            if rule_id not in firing_order:
-                firing_order.append(rule_id)
-        all_claims: dict[Atom, list[Claim]] = {
-            atom: list(cs) for atom, cs in fact_claims.items()
-        }
-        rule_by_id = {r.rule_id: r for r in rules}
-        for rule_id, claim in firings.items():
-            all_claims.setdefault(rule_by_id[rule_id].conclusion, []).append(claim)
+
+    # 証明列用の記録
+    seen_firings: set[Firing] = set()
+    firing_order: list[Firing] = []
+
+    for _round in range(_MAX_ROUNDS):
+        prev_state = state.copy()
+        added = False
+
+        for firing in _evaluate_rules(rules, state):
+            if firing in seen_firings:
+                continue
+            seen_firings.add(firing)
+            firing_order.append(firing)
+            claims[firing.conclusion_atom].append(firing.claim)
+            added = True
+
         new_state = {
-            atom: _resolve(atom, cs, prio, None) for atom, cs in all_claims.items()
+            atom: _resolve(atom, cs, prio, None)
+            for atom, cs in claims.items()
         }
-        if new_state == state:
-            break
         state = new_state
+
+        if not added and new_state == prev_state:
+            break
     else:
         raise EngineError(
-            "推論が収束しません。規則が自身の条件を覆す構成になっていないか確認してください。"
+            "推論が収束しません。規則が無限に新しい基礎アトムを生成していないか確認してください。"
         )
 
-    # 最終パス: 安定状態に対して証明列を構築する。
+    # 証明列を構築
     trace: list[TraceStep] = []
     for f in facts:
         trace.append(FactAssertion(f.fact_id, f.atom, f.value))
+
     rule_by_id = {r.rule_id: r for r in rules}
-    final_firings = _firings(rules, state)
-    final_claims: dict[Atom, list[Claim]] = {
-        atom: list(cs) for atom, cs in fact_claims.items()
-    }
-    for rule_id in firing_order:
-        claim = final_firings.get(rule_id)
-        if claim is None:
-            continue  # 途中ラウンドで発火したが最終状態では成立しない
-        rule = rule_by_id[rule_id]
+    for firing in firing_order:
+        rule = rule_by_id[firing.rule_id]
         trace.append(
-            RuleFiring(rule_id, rule.kind, rule.conclusion, claim.value, claim.used, claim.weakened)
+            RuleFiring(
+                firing.rule_id,
+                rule.kind,
+                firing.conclusion_atom,
+                firing.claim.value,
+                firing.claim.used,
+                firing.claim.weakened,
+            )
         )
-        final_claims.setdefault(rule.conclusion, []).append(claim)
-    for atom in sorted(final_claims, key=str):
-        _resolve(atom, final_claims[atom], prio, trace)
+
+    # 最終状態で全アトムの衝突解決を記録
+    for atom in sorted(claims, key=str):
+        _resolve(atom, claims[atom], prio, trace)
 
     return InferenceResult(dict(state), tuple(trace), rules)
 
+
+# ---------------------------------------------------------------------------
+# 不足前提発見
+# ---------------------------------------------------------------------------
 
 def _missing_premises(
     goal: Atom,
@@ -331,7 +460,6 @@ def _missing_premises(
     state: dict[Atom, TruthValue],
     depth: int = _MISSING_DEPTH,
 ) -> tuple[MissingPremise, ...]:
-    """ゴールを結論しうる規則を遡り、不明な条件アトムを収集する（軽量アブダクション）。"""
     found: dict[Atom, MissingPremise] = {}
     visited: set[Atom] = set()
 
@@ -340,15 +468,27 @@ def _missing_premises(
             return
         visited.add(atom)
         for rule in rules:
-            if rule.conclusion != atom:
+            b: dict[Variable, str] | None = None
+            if rule.conclusion.variables and atom.is_ground:
+                b = unify(rule.conclusion, atom)
+                if b is None:
+                    continue
+            elif not rule.conclusion.variables and not atom.variables:
+                if rule.conclusion != atom:
+                    continue
+            else:
                 continue
+
             for cond in rule.conditions:
-                v = state.get(cond.atom, TruthValue.UNKNOWN)
+                ground_cond = cond.atom.substitute(b) if b else cond.atom
+                if not ground_cond.is_ground:
+                    continue
+                v = state.get(ground_cond, TruthValue.UNKNOWN)
                 if v is not TruthValue.UNKNOWN:
                     continue
-                if cond.atom not in found:
-                    found[cond.atom] = MissingPremise(cond.atom, rule.rule_id)
-                walk(cond.atom, remaining - 1)
+                if ground_cond not in found:
+                    found[ground_cond] = MissingPremise(ground_cond, rule.rule_id)
+                walk(ground_cond, remaining - 1)
 
     walk(goal, depth)
     return tuple(found.values())
@@ -357,7 +497,6 @@ def _missing_premises(
 def _relevant_trace(
     goal: Atom, trace: Sequence[TraceStep]
 ) -> tuple[TraceStep, ...]:
-    """ゴールの導出に寄与したステップだけを抽出する（提示用。全証明列は捨てない）。"""
     relevant: set[Atom] = {goal}
     changed = True
     while changed:

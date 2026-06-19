@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable
 
-from ..logic.atoms import ROLES
+from ..logic.atoms import ROLES, ArgValue
 from ..logic.truth_values import TruthValue
 from .schema import JirDocument
 
@@ -94,12 +94,31 @@ def validate(
                     f.stmt_id,
                 )
             )
+        if not f.atom.is_ground:
+            issues.append(
+                ValidationIssue(
+                    ERROR,
+                    f"事実の引数に変数を含めることはできません",
+                    f.stmt_id,
+                )
+            )
         issues.extend(_check_roles(f.atom.args, f.stmt_id))
 
     for r in doc.rules:
         if r.value not in _CONCLUDABLE:
             issues.append(
                 ValidationIssue(ERROR, f"真理値 {r.value} は結論にできません", r.stmt_id)
+            )
+        condition_vars = frozenset().union(*(c.atom.variables for c in r.conditions))
+        unbound_conclusion_vars = r.conclusion.variables - condition_vars
+        if unbound_conclusion_vars:
+            vars_text = ", ".join(sorted(str(v) for v in unbound_conclusion_vars))
+            issues.append(
+                ValidationIssue(
+                    ERROR,
+                    f"結論の変数 {vars_text} は条件で束縛されていません",
+                    r.stmt_id,
+                )
             )
         for c in r.conditions:
             if c.expected not in _EXPECTABLE:
@@ -117,7 +136,7 @@ def validate(
 
 
 def _check_roles(
-    args: tuple[tuple[str, str], ...], stmt_id: str
+    args: tuple[tuple[str, ArgValue], ...], stmt_id: str
 ) -> list[ValidationIssue]:
     return [
         ValidationIssue(WARNING, f"役割 {role!r} は推奨語彙にありません", stmt_id)

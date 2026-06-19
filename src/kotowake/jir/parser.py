@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 
-from ..logic.atoms import MODALITIES, Atom
+from ..logic.atoms import MODALITIES, Atom, Variable
 from ..logic.truth_values import TruthValue
 from .schema import (
     FactStatement,
@@ -63,7 +63,7 @@ def _parse_literal(text: str, line_no: int, line: str) -> tuple[Atom, TruthValue
             line,
         )
     predicate, arg_str, truth_str = m.group(1), m.group(2), m.group(3)
-    args: dict[str, str] = {}
+    args: dict[str, str | Variable] = {}
     modality: str | None = None
     for part in (p.strip() for p in arg_str.split(",")):
         if not part:
@@ -75,7 +75,13 @@ def _parse_literal(text: str, line_no: int, line: str) -> tuple[Atom, TruthValue
                 raise JirParseError(f"引数の形式が不正です: {part!r}", line_no, line)
             if role in args:
                 raise JirParseError(f"役割 {role!r} が重複しています", line_no, line)
-            args[role] = value
+            # M3: ? で始まる値は変数
+            if value.startswith("?"):
+                if len(value) == 1:
+                    raise JirParseError(f"変数名が空です: {part!r}", line_no, line)
+                args[role] = Variable(value[1:])
+            else:
+                args[role] = value
         elif part in MODALITIES:
             if modality is not None:
                 raise JirParseError("様相は1つだけ指定できます", line_no, line)

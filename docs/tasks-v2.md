@@ -38,10 +38,14 @@ DONE  V2-130  Trace-grounded renderer contract tests
 
 ```text
 TODO  V2-200  golden set expansion to 50-100 high-quality examples
-TODO  V2-210  logic capability ladder L0-L6
+DONE  V2-210  logic capability ladder L0-L6 definition
+DONE  V2-211  L3 Datalog-style variables and unification
 TODO  V2-220  LLM-assisted candidate generation with validation filters
 TODO  V2-230  NN candidate parser/ranker
 TODO  V2-240  Trace-grounded neural verbalizer
+TODO  V2-250  L4 quantifiers and focus operators
+TODO  V2-260  L5 stratified negation and closed scopes
+TODO  V2-270  L6 constraint and solver integration
 ```
 
 ## Commit Rule

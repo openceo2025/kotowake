@@ -114,3 +114,16 @@ class TestValidator:
     def test_presumed_condition_is_error(self):
         doc = parse_document("規則 R1: もし 雨が降る()=推定真 ならば 中止()=真")
         assert any(i.level == ERROR for i in validate(doc))
+
+    def test_rule_conclusion_variable_must_be_bound_by_condition(self):
+        doc = parse_document(
+            "規則 R1: もし 人間(主体=?X)=真 ならば 死ぬ(主体=?Y)=真"
+        )
+        issues = validate(doc)
+        assert any("条件で束縛されていません" in i.message for i in issues)
+
+    def test_rule_conclusion_variable_bound_by_condition_is_valid(self):
+        doc = parse_document(
+            "規則 R1: もし 人間(主体=?X)=真 ならば 死ぬ(主体=?X)=真"
+        )
+        assert [i for i in validate(doc) if i.level == ERROR] == []

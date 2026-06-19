@@ -188,6 +188,107 @@ class TestTraceRelevance:
         assert 雨 in atoms and 中止 in atoms
 
 
+class TestVariableRules:
+    """M3: 変数を含む全称規則のテスト。"""
+
+    def test_universal_rule_fires_for_all_matches(self):
+        from kotowake.logic.atoms import Variable
+        X = Variable("X")
+        human_pat = Atom("人間", (("主体", X),))
+        die_pat = Atom("死ぬ", (("主体", X),))
+
+        soc = Atom.make("人間", {"主体": "ソクラテス"})
+        plato = Atom.make("人間", {"主体": "プラトン"})
+
+        rules = [Rule("R1", "規則",
+                       (Condition(human_pat, TV.TRUE),),
+                       die_pat, TV.TRUE)]
+        facts = [Fact("F1", soc, TV.TRUE),
+                 Fact("F2", plato, TV.TRUE)]
+
+        result = infer(facts, rules)
+        assert result.value_of(Atom.make("死ぬ", {"主体": "ソクラテス"})) is TV.TRUE
+        assert result.value_of(Atom.make("死ぬ", {"主体": "プラトン"})) is TV.TRUE
+
+    def test_join_rule_with_shared_variable(self):
+        from kotowake.logic.atoms import Variable
+        X = Variable("X")
+        Y = Variable("Y")
+        Z = Variable("Z")
+        parent_xy = Atom("親", (("主体", X), ("対象", Y)))
+        parent_yz = Atom("親", (("主体", Y), ("対象", Z)))
+        grand_xy = Atom("祖父母", (("主体", X), ("対象", Z)))
+
+        rules = [Rule("R1", "規則",
+                       (Condition(parent_xy, TV.TRUE),
+                        Condition(parent_yz, TV.TRUE)),
+                       grand_xy, TV.TRUE)]
+        facts = [Fact("F1", Atom.make("親", {"主体": "太郎", "対象": "花子"}), TV.TRUE),
+                 Fact("F2", Atom.make("親", {"主体": "花子", "対象": "一郎"}), TV.TRUE)]
+
+        result = infer(facts, rules)
+        assert result.value_of(Atom.make("祖父母", {"主体": "太郎", "対象": "一郎"})) is TV.TRUE
+
+    def test_variable_rule_can_chain_through_derived_fact(self):
+        from kotowake.logic.atoms import Variable
+        X = Variable("X")
+        a_pat = Atom("A", (("主体", X),))
+        b_pat = Atom("B", (("主体", X),))
+        c_pat = Atom("C", (("主体", X),))
+
+        rules = [
+            Rule("R1", "規則", (Condition(a_pat, TV.TRUE),), b_pat, TV.TRUE),
+            Rule("R2", "規則", (Condition(a_pat, TV.TRUE), Condition(b_pat, TV.TRUE)), c_pat, TV.TRUE),
+        ]
+        result = infer([Fact("F1", Atom.make("A", {"主体": "t"}), TV.TRUE)], rules)
+
+        assert result.value_of(Atom.make("B", {"主体": "t"})) is TV.TRUE
+        assert result.value_of(Atom.make("C", {"主体": "t"})) is TV.TRUE
+
+    def test_modality_is_part_of_variable_rule_match(self):
+        from kotowake.logic.atoms import Variable
+        X = Variable("X")
+        need_pat = Atom("必要", (("主体", X),))
+        action_pat = Atom("行動", (("主体", X),))
+        modal_fact = Atom.make("必要", {"主体": "太郎"}, modality="可能")
+
+        result = infer(
+            [Fact("F1", modal_fact, TV.TRUE)],
+            [Rule("R1", "規則", (Condition(need_pat, TV.TRUE),), action_pat, TV.TRUE)],
+        )
+
+        assert result.value_of(Atom.make("行動", {"主体": "太郎"})) is TV.UNKNOWN
+
+    def test_variable_rule_requires_exact_role_signature(self):
+        from kotowake.logic.atoms import Variable
+        X = Variable("X")
+        receive_pat = Atom("受領", (("主体", X),))
+        action_pat = Atom("行動", (("主体", X),))
+        richer_fact = Atom.make("受領", {"主体": "太郎", "対象": "本"})
+
+        result = infer(
+            [Fact("F1", richer_fact, TV.TRUE)],
+            [Rule("R1", "規則", (Condition(receive_pat, TV.TRUE),), action_pat, TV.TRUE)],
+        )
+
+        assert result.value_of(Atom.make("行動", {"主体": "太郎"})) is TV.UNKNOWN
+
+    def test_derived_fact_survives_negative_dependency(self):
+        # 以前のM3実装では、否定条件を持つ後続規則があると前段で導出したBが消えた。
+        A = Atom.make("A")
+        B = Atom.make("B")
+        D = Atom.make("D")
+        rules = [
+            Rule("R1", "規則", (Condition(A, TV.TRUE),), B, TV.TRUE),
+            Rule("R2", "規則", (Condition(B, TV.FALSE),), D, TV.TRUE),
+        ]
+
+        result = infer([Fact("F1", A, TV.TRUE)], rules)
+
+        assert result.value_of(B) is TV.TRUE
+        assert result.value_of(D) is TV.UNKNOWN
+
+
 class TestDivergence:
     def test_self_defeating_fact_converges_because_facts_win(self):
         # 「もし雨なら雨でない」: 事実が導出に優先するため矛盾せず収束する
@@ -195,13 +296,15 @@ class TestDivergence:
         result = infer([Fact("F1", 雨, TV.TRUE)], [rule])
         assert result.value_of(雨) is TV.TRUE
 
-    def test_oscillating_rules_raise(self):
-        # R1 が A=真 を導き、例外 R2 が A=真 から A=偽 を導く → A の値が振動する
+    def test_oscillating_rules_converge_with_accumulation(self):
+        # R1 が A=真 を導き、例外 R2 が A=真 から A=偽 を導く。
+        # M3 の累積方式では例外が規則に勝ち A=偽 に収束する（振動しない）
         準備 = Atom.make("準備")
         A = Atom.make("A")
         rules = [
             規則("R1", 準備, TV.TRUE, A, TV.TRUE),
             規則("R2", A, TV.TRUE, A, TV.FALSE, kind="例外"),
         ]
-        with pytest.raises(EngineError):
-            infer([Fact("F1", 準備, TV.TRUE)], rules)
+        result = infer([Fact("F1", 準備, TV.TRUE)], rules)
+        # 例外 R2 が規則 R1 に優先 → A=偽
+        assert result.value_of(A) is TV.FALSE
