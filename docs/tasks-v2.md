@@ -63,7 +63,7 @@ Phase 3 は、v2 の骨格を実用的な開発ループへ育てる段階。
 DONE  V2-300  Phase 3 task board and acceptance gates
 
 DONE  V2-310  capability-split evaluation report CLI
-TODO  V2-311  regression snapshot command for golden/pipeline/model metrics
+DONE  V2-311  regression snapshot command for golden/pipeline/model metrics
 TODO  V2-312  failure bucket reporter for parse/validate/logic/grounding errors
 
 TODO  V2-320  JIR coverage taxonomy for Japanese logical expressions
