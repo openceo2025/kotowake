@@ -17,6 +17,7 @@
 - 要求仕様・プロジェクト思想: [AGENTS.md](AGENTS.md)
 - 設計思想・実装方針: [CLAUDE.md](CLAUDE.md)
 - v2 アーキテクチャ: [docs/architecture-v2.md](docs/architecture-v2.md)
+- v2 Phase 3 総括: [docs/phase3-summary-v2.md](docs/phase3-summary-v2.md)
 - Git運用: [docs/git-workflow.md](docs/git-workflow.md)
 - JIRテキスト形式の文法: [docs/jir-format.md](docs/jir-format.md)
 
@@ -45,6 +46,8 @@ Trace忠実性、回答の接地性で判断する。
 
 M4 の合成データ生成と旧 M5 の小型モデル学習コードは実験的な足場。
 新規開発は JIR/AST/Trace を通す v2 パイプラインを主線とする。
+Phase 3 では、L0-L6 の 200件 golden、評価レポート、候補 ranker、
+Trace verbalizer baseline、自然入力 E2E CLI、QA-to-Trace 実例まで整備した。
 
 ## 使い方
 
