@@ -51,12 +51,22 @@ Write multiple candidates per input and rank them through the deterministic
 v2 gate:
 
 ```bash
+python3 -m kotowake.v2.candidate_merge \
+  --data accepted.jsonl \
+  --model-candidates nn_candidates.jsonl \
+  --output merged_candidates.jsonl
+```
+
+```bash
 python3 -m kotowake.v2.ranker \
-  --candidates nn_candidates.jsonl \
+  --candidates merged_candidates.jsonl \
   --data accepted.jsonl \
   --output ranked.jsonl \
   --fail-under-top1-content 0.8
 ```
+
+The merge step adds a `rule-bridge` candidate from the deterministic Japanese
+parser and preserves omission `holes` in candidate metadata.
 
 Nested candidate rows:
 
