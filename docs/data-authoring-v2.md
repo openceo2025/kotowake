@@ -75,3 +75,14 @@ seed
 
 The preset is not the final golden set. It is a smoke corpus for checking that
 the authoring gate works before expanding to 50-100 curated examples.
+
+Export accepted v2 examples to natural Japanese -> JIR training pairs:
+
+```bash
+python3 -m kotowake.v2.export_pairs \
+  --data accepted.jsonl \
+  --output train_pairs.jsonl
+```
+
+The exporter canonicalizes statement IDs by default so model training does not
+learn arbitrary example-local IDs as semantic content.
