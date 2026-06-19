@@ -241,6 +241,12 @@ def _flatten_literals(doc: AstDocument | None) -> tuple[AstLiteral, ...]:
         items.extend(rule.conditions)
         items.append(rule.conclusion)
     items.extend(AstLiteral(q.atom, _QUERY_VALUE) for q in doc.queries)
+    items.extend(
+        AstLiteral(q.atom, q.expected)
+        for q in doc.quantified_queries
+    )
+    items.extend(f.literal for f in doc.focuses)
+    items.extend(AstLiteral(c.atom, _QUERY_VALUE) for c in doc.closed_worlds)
     return tuple(items)
 
 

@@ -12,9 +12,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable
 
-from ..logic.atoms import ROLES, ArgValue
+from ..logic.atoms import ROLES, ArgValue, Variable
+from ..logic.engine import QUANTIFIER_EXISTS, QUANTIFIER_FORALL
 from ..logic.truth_values import TruthValue
-from .schema import JirDocument
+from .schema import FocusStatement, JirDocument
 
 ERROR = "エラー"
 WARNING = "警告"
@@ -109,14 +110,16 @@ def validate(
             issues.append(
                 ValidationIssue(ERROR, f"真理値 {r.value} は結論にできません", r.stmt_id)
             )
-        condition_vars = frozenset().union(*(c.atom.variables for c in r.conditions))
-        unbound_conclusion_vars = r.conclusion.variables - condition_vars
+        positive_condition_vars = frozenset().union(
+            *(c.atom.variables for c in r.conditions if not c.is_naf)
+        )
+        unbound_conclusion_vars = r.conclusion.variables - positive_condition_vars
         if unbound_conclusion_vars:
             vars_text = ", ".join(sorted(str(v) for v in unbound_conclusion_vars))
             issues.append(
                 ValidationIssue(
                     ERROR,
-                    f"結論の変数 {vars_text} は条件で束縛されていません",
+                    f"結論の変数 {vars_text} は通常条件で束縛されていません",
                     r.stmt_id,
                 )
             )
@@ -129,9 +132,110 @@ def validate(
                         r.stmt_id,
                     )
                 )
+            if c.is_naf:
+                unbound_naf_vars = c.atom.variables - positive_condition_vars
+                if unbound_naf_vars:
+                    vars_text = ", ".join(sorted(str(v) for v in unbound_naf_vars))
+                    issues.append(
+                        ValidationIssue(
+                            ERROR,
+                            f"未証明条件の変数 {vars_text} は通常条件で束縛されていません",
+                            r.stmt_id,
+                        )
+                    )
             issues.extend(_check_roles(c.atom.args, r.stmt_id))
         issues.extend(_check_roles(r.conclusion.args, r.stmt_id))
 
+    for q in doc.quantified_queries:
+        if q.quantifier not in {QUANTIFIER_EXISTS, QUANTIFIER_FORALL}:
+            issues.append(
+                ValidationIssue(ERROR, f"未知の量化子 {q.quantifier!r} です", q.stmt_id)
+            )
+        if q.expected not in _EXPECTABLE:
+            issues.append(
+                ValidationIssue(
+                    ERROR,
+                    f"量化質問の期待値は 真/偽 のみです（{q.expected} が指定されました）",
+                    q.stmt_id,
+                )
+            )
+        if q.variable not in q.atom.variables:
+            issues.append(
+                ValidationIssue(
+                    ERROR,
+                    f"量化変数 {q.variable} が命題内に出現していません",
+                    q.stmt_id,
+                )
+            )
+        if not q.domain_predicate:
+            issues.append(ValidationIssue(ERROR, "量化範囲が空です", q.stmt_id))
+        issues.extend(_check_roles(q.atom.args, q.stmt_id))
+        issues.extend(_check_roles(((q.domain_role, q.variable),), q.stmt_id))
+
+    for focus in doc.focuses:
+        issues.extend(_validate_focus(focus))
+
+    for closed in doc.closed_worlds:
+        if closed.variable not in closed.atom.variables:
+            issues.append(
+                ValidationIssue(
+                    ERROR,
+                    f"閉世界変数 {closed.variable} が命題内に出現していません",
+                    closed.stmt_id,
+                )
+            )
+        extra_vars = closed.atom.variables - {closed.variable}
+        if extra_vars:
+            vars_text = ", ".join(sorted(str(v) for v in extra_vars))
+            issues.append(
+                ValidationIssue(
+                    ERROR,
+                    f"閉世界宣言は複数変数に未対応です（追加変数: {vars_text}）",
+                    closed.stmt_id,
+                )
+            )
+        if not closed.domain_predicate:
+            issues.append(ValidationIssue(ERROR, "閉世界範囲が空です", closed.stmt_id))
+        issues.extend(_check_roles(closed.atom.args, closed.stmt_id))
+        issues.extend(_check_roles(((closed.domain_role, closed.variable),), closed.stmt_id))
+
+    return issues
+
+
+def _validate_focus(focus: FocusStatement) -> list[ValidationIssue]:
+    issues: list[ValidationIssue] = []
+    if focus.value not in _ASSERTABLE:
+        issues.append(
+            ValidationIssue(
+                ERROR,
+                f"真理値 {focus.value} は限定・焦点として主張できません",
+                focus.stmt_id,
+            )
+        )
+    if not focus.atom.is_ground:
+        issues.append(
+            ValidationIssue(ERROR, "限定・焦点の命題に変数は使えません", focus.stmt_id)
+        )
+    if focus.operator in {"only", "のみ", "だけ", "しか"}:
+        if not focus.role or not focus.domain_predicate:
+            issues.append(
+                ValidationIssue(
+                    ERROR,
+                    "排他的限定には「役割 in 範囲」が必要です",
+                    focus.stmt_id,
+                )
+            )
+        elif focus.atom.role(focus.role) is None:
+            issues.append(
+                ValidationIssue(
+                    ERROR,
+                    f"限定対象の役割 {focus.role!r} が命題内にありません",
+                    focus.stmt_id,
+                )
+            )
+    issues.extend(_check_roles(focus.atom.args, focus.stmt_id))
+    if focus.role:
+        issues.extend(_check_roles(((focus.role, Variable("_")),), focus.stmt_id))
     return issues
 
 

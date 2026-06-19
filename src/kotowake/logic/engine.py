@@ -5,8 +5,10 @@
 - M1: 基礎アトム、明示的な真/偽、例外規則、優先度、証明列、不足前提。
 - M3: 規則条件・結論に Datalog 変数を許す。ただしここで扱う「偽条件」は
   negation-as-failure ではなく、状態内に明示的な 偽/推定偽 があることを要求する。
+- L4/L5: 有限ドメイン上の存在/全称質問、排他的限定、明示スコープでの
+  negation-as-failure と閉世界宣言を扱う。
 
-M3 の初期実装では半ナイーブ評価や層化否定を急がない。リポジトリの規模では、
+初期実装では半ナイーブ評価や完全な再帰的層化否定を急がない。リポジトリの規模では、
 全規則を各ラウンドで評価し、状態が固定点に達するまで回す方が単純で検証しやすい。
 最適化は意味論が固まってから追加する。
 
@@ -39,6 +41,13 @@ from .truth_values import (
 KIND_FACT = "事実"
 KIND_RULE = "規則"
 KIND_EXCEPTION = "例外"
+KIND_CLOSED_WORLD = "閉世界"
+KIND_FOCUS = "限定"
+
+MODE_ASSERTED = "asserted"
+MODE_NAF = "naf"
+QUANTIFIER_EXISTS = "存在"
+QUANTIFIER_FORALL = "全称"
 
 _MAX_ROUNDS = 200
 _MISSING_DEPTH = 5
@@ -52,6 +61,38 @@ class EngineError(Exception):
 class Condition:
     atom: Atom
     expected: TruthValue
+    mode: str = MODE_ASSERTED
+
+    def __str__(self) -> str:
+        prefix = "未証明 " if self.mode == MODE_NAF else ""
+        return f"{prefix}{self.atom} = {self.expected}"
+
+    @property
+    def is_naf(self) -> bool:
+        return self.mode == MODE_NAF
+
+
+@dataclass(frozen=True)
+class QuantifiedQuery:
+    query_id: str
+    quantifier: str
+    variable: Variable
+    domain_predicate: str
+    atom: Atom
+    expected: TruthValue = TruthValue.TRUE
+    domain_role: str = "主体"
+
+    @property
+    def display_atom(self) -> Atom:
+        return Atom.make(
+            self.quantifier,
+            {
+                "変数": str(self.variable),
+                "範囲": self.domain_predicate,
+                "命題": str(self.atom),
+                "期待": str(self.expected),
+            },
+        )
 
     def __str__(self) -> str:
         return f"{self.atom} = {self.expected}"
@@ -85,6 +126,10 @@ class Rule:
             c.atom.predicate for c in self.conditions
             if c.expected is TruthValue.FALSE
         )
+
+    @property
+    def has_naf(self) -> bool:
+        return any(c.is_naf for c in self.conditions)
 
 
 @dataclass(frozen=True)
@@ -217,9 +262,9 @@ def _resolve(
         )
 
     if _has_polarity_conflict(survivors):
-        facts = [c for c in survivors if c.source_kind == KIND_FACT]
+        facts = [c for c in survivors if c.source_kind in {KIND_FACT, KIND_FOCUS}]
         drop(
-            lambda c: c.source_kind != KIND_FACT
+            lambda c: c.source_kind not in {KIND_FACT, KIND_FOCUS}
             and any(_opposed(c.value, f.value) for f in facts),
             "事実の優先",
         )
@@ -265,6 +310,23 @@ def _condition_satisfied(value: TruthValue | None, expected: TruthValue) -> bool
     return value is expected
 
 
+def _builtin_condition_value(atom: Atom) -> TruthValue | None:
+    if atom.predicate not in {"同一", "等しい", "異なる"}:
+        return None
+    if not atom.is_ground:
+        return None
+
+    left = atom.role("左")
+    right = atom.role("右")
+    if left is None or right is None:
+        return None
+
+    same = str(left) == str(right)
+    if atom.predicate == "異なる":
+        same = not same
+    return TruthValue.TRUE if same else TruthValue.FALSE
+
+
 def _match_condition(
     cond: Condition,
     state: dict[Atom, TruthValue],
@@ -274,9 +336,18 @@ def _match_condition(
     pattern = cond.atom.substitute(bindings) if cond.atom.variables else cond.atom
 
     if pattern.is_ground:
-        value = state.get(pattern)
+        value = _builtin_condition_value(pattern)
+        if value is None:
+            value = state.get(pattern)
+        if cond.is_naf:
+            if not _condition_satisfied(value, cond.expected):
+                return [(bindings, (pattern, value or TruthValue.UNKNOWN))]
+            return []
         if _condition_satisfied(value, cond.expected):
             return [(bindings, (pattern, value))]  # type: ignore[arg-type]
+        return []
+
+    if cond.is_naf:
         return []
 
     matches: list[tuple[dict[Variable, str], tuple[Atom, TruthValue]]] = []
@@ -369,11 +440,56 @@ class InferenceResult:
         return self.state.get(atom, TruthValue.UNKNOWN)
 
     def query(self, atom: Atom) -> QueryResult:
+        if atom.variables:
+            return self.query_exists(atom)
         value = self.value_of(atom)
         missing: tuple[MissingPremise, ...] = ()
         if value is TruthValue.UNKNOWN:
             missing = _missing_premises(atom, self.rules, self.state)
         return QueryResult(atom, value, _relevant_trace(atom, self.trace), missing)
+
+    def query_exists(self, atom: Atom) -> QueryResult:
+        values = [
+            (ground_atom, value)
+            for ground_atom, value in self.state.items()
+            if unify(atom, ground_atom) is not None
+        ]
+        query_atom = Atom.make("存在", {"命題": str(atom), "期待": "真"})
+        if any(value is TruthValue.TRUE for _atom, value in values):
+            return QueryResult(query_atom, TruthValue.TRUE, _traces_for_atoms(values, self.trace), ())
+        if any(value is TruthValue.PRESUMED_TRUE for _atom, value in values):
+            return QueryResult(query_atom, TruthValue.PRESUMED_TRUE, _traces_for_atoms(values, self.trace), ())
+        if values and all(value in NEGATIVE for _atom, value in values):
+            return QueryResult(query_atom, TruthValue.FALSE, _traces_for_atoms(values, self.trace), ())
+        return QueryResult(query_atom, TruthValue.UNKNOWN, _traces_for_atoms(values, self.trace), ())
+
+    def query_quantified(self, query: QuantifiedQuery) -> QueryResult:
+        display_atom = query.display_atom
+        domain_values = _domain_values(self.state, query.domain_predicate, query.domain_role)
+        if not domain_values:
+            missing = (
+                MissingPremise(
+                    Atom.make(query.domain_predicate, {query.domain_role: query.variable}),
+                    query.query_id,
+                ),
+            )
+            return QueryResult(display_atom, TruthValue.UNKNOWN, (), missing)
+
+        evaluated: list[tuple[Atom, TruthValue]] = []
+        for value in domain_values:
+            atom = query.atom.substitute({query.variable: value})
+            evaluated.append((atom, self.value_of(atom)))
+
+        result_value = _evaluate_quantifier(query.quantifier, query.expected, evaluated)
+        trace = _traces_for_atoms(evaluated, self.trace)
+        missing = tuple(
+            MissingPremise(atom, query.query_id)
+            for atom, value in evaluated
+            if value is TruthValue.UNKNOWN
+        )
+        if result_value is not TruthValue.UNKNOWN:
+            missing = ()
+        return QueryResult(display_atom, result_value, trace, missing)
 
 
 def infer(
@@ -395,33 +511,38 @@ def infer(
         for atom, cs in claims.items()
     }
 
-    # 証明列用の記録
     seen_firings: set[Firing] = set()
     firing_order: list[Firing] = []
 
-    for _round in range(_MAX_ROUNDS):
-        prev_state = state.copy()
-        added = False
+    positive_rules = tuple(rule for rule in rules if not rule.has_naf)
+    naf_rules = tuple(rule for rule in rules if rule.has_naf)
 
-        for firing in _evaluate_rules(rules, state):
-            if firing in seen_firings:
-                continue
-            seen_firings.add(firing)
-            firing_order.append(firing)
-            claims[firing.conclusion_atom].append(firing.claim)
-            added = True
-
-        new_state = {
-            atom: _resolve(atom, cs, prio, None)
-            for atom, cs in claims.items()
-        }
-        state = new_state
-
-        if not added and new_state == prev_state:
-            break
-    else:
-        raise EngineError(
-            "推論が収束しません。規則が無限に新しい基礎アトムを生成していないか確認してください。"
+    state = _saturate_rules(
+        positive_rules,
+        claims,
+        state,
+        seen_firings,
+        firing_order,
+        prio,
+    )
+    if naf_rules:
+        state = _saturate_rules(
+            naf_rules,
+            claims,
+            state,
+            seen_firings,
+            firing_order,
+            prio,
+            max_rounds=1,
+            require_convergence=False,
+        )
+        state = _saturate_rules(
+            positive_rules,
+            claims,
+            state,
+            seen_firings,
+            firing_order,
+            prio,
         )
 
     # 証明列を構築
@@ -448,6 +569,45 @@ def infer(
         _resolve(atom, claims[atom], prio, trace)
 
     return InferenceResult(dict(state), tuple(trace), rules)
+
+
+def _saturate_rules(
+    rules: Sequence[Rule],
+    claims: dict[Atom, list[Claim]],
+    state: dict[Atom, TruthValue],
+    seen_firings: set[Firing],
+    firing_order: list[Firing],
+    priorities: frozenset[tuple[str, str]],
+    max_rounds: int = _MAX_ROUNDS,
+    require_convergence: bool = True,
+) -> dict[Atom, TruthValue]:
+    for _round in range(max_rounds):
+        prev_state = state.copy()
+        added = False
+
+        for firing in _evaluate_rules(rules, state):
+            if firing in seen_firings:
+                continue
+            seen_firings.add(firing)
+            firing_order.append(firing)
+            claims[firing.conclusion_atom].append(firing.claim)
+            added = True
+
+        new_state = {
+            atom: _resolve(atom, cs, priorities, None)
+            for atom, cs in claims.items()
+        }
+        state = new_state
+
+        if not added and new_state == prev_state:
+            break
+    else:
+        if not require_convergence:
+            return state
+        raise EngineError(
+            "推論が収束しません。規則が無限に新しい基礎アトムを生成していないか確認してください。"
+        )
+    return state
 
 
 # ---------------------------------------------------------------------------
@@ -492,6 +652,99 @@ def _missing_premises(
 
     walk(goal, depth)
     return tuple(found.values())
+
+
+def _domain_values(
+    state: dict[Atom, TruthValue],
+    domain_predicate: str,
+    domain_role: str,
+) -> tuple[str, ...]:
+    values: set[str] = set()
+    for atom, value in state.items():
+        if atom.predicate != domain_predicate or value not in POSITIVE:
+            continue
+        role_value = atom.role(domain_role)
+        if role_value is not None and not isinstance(role_value, Variable):
+            values.add(str(role_value))
+    return tuple(sorted(values))
+
+
+def _evaluate_quantifier(
+    quantifier: str,
+    expected: TruthValue,
+    evaluated: Sequence[tuple[Atom, TruthValue]],
+) -> TruthValue:
+    values = tuple(value for _atom, value in evaluated)
+    if not values:
+        return TruthValue.UNKNOWN
+
+    satisfied = tuple(_condition_satisfied(value, expected) for value in values)
+    presumed_satisfied = tuple(_presumed_satisfies(value, expected) for value in values)
+    opposed = tuple(_known_opposes(value, expected) for value in values)
+
+    if quantifier == QUANTIFIER_EXISTS:
+        if any(_definite_satisfies(value, expected) for value in values):
+            return TruthValue.TRUE
+        if any(presumed_satisfied):
+            return TruthValue.PRESUMED_TRUE
+        if any(value in {TruthValue.UNKNOWN, TruthValue.SUSPENDED, TruthValue.CONTRADICTION} for value in values):
+            return TruthValue.UNKNOWN
+        return TruthValue.FALSE
+
+    if quantifier == QUANTIFIER_FORALL:
+        if any(_definite_opposes(value, expected) for value in values):
+            return TruthValue.FALSE
+        if any(opposed):
+            return TruthValue.PRESUMED_FALSE
+        if any(value in {TruthValue.UNKNOWN, TruthValue.SUSPENDED, TruthValue.CONTRADICTION} for value in values):
+            return TruthValue.UNKNOWN
+        if all(satisfied):
+            if any(presumed_satisfied):
+                return TruthValue.PRESUMED_TRUE
+            return TruthValue.TRUE
+        return TruthValue.UNKNOWN
+
+    raise EngineError(f"未知の量化子: {quantifier}")
+
+
+def _definite_satisfies(value: TruthValue, expected: TruthValue) -> bool:
+    return (expected is TruthValue.TRUE and value is TruthValue.TRUE) or (
+        expected is TruthValue.FALSE and value is TruthValue.FALSE
+    )
+
+
+def _presumed_satisfies(value: TruthValue, expected: TruthValue) -> bool:
+    return (expected is TruthValue.TRUE and value is TruthValue.PRESUMED_TRUE) or (
+        expected is TruthValue.FALSE and value is TruthValue.PRESUMED_FALSE
+    )
+
+
+def _definite_opposes(value: TruthValue, expected: TruthValue) -> bool:
+    return (expected is TruthValue.TRUE and value is TruthValue.FALSE) or (
+        expected is TruthValue.FALSE and value is TruthValue.TRUE
+    )
+
+
+def _known_opposes(value: TruthValue, expected: TruthValue) -> bool:
+    return _definite_opposes(value, expected) or (
+        expected is TruthValue.TRUE and value is TruthValue.PRESUMED_FALSE
+    ) or (
+        expected is TruthValue.FALSE and value is TruthValue.PRESUMED_TRUE
+    )
+
+
+def _traces_for_atoms(
+    atom_values: Sequence[tuple[Atom, TruthValue]],
+    trace: Sequence[TraceStep],
+) -> tuple[TraceStep, ...]:
+    relevant: list[TraceStep] = []
+    seen: set[TraceStep] = set()
+    for atom, _value in atom_values:
+        for step in _relevant_trace(atom, trace):
+            if step not in seen:
+                seen.add(step)
+                relevant.append(step)
+    return tuple(relevant)
 
 
 def _relevant_trace(

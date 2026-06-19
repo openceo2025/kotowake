@@ -7,6 +7,7 @@ from kotowake.logic.engine import (
     Condition,
     EngineError,
     Fact,
+    QuantifiedQuery,
     Rule,
     infer,
 )
@@ -258,6 +259,141 @@ class TestVariableRules:
         )
 
         assert result.value_of(Atom.make("行動", {"主体": "太郎"})) is TV.UNKNOWN
+
+
+class TestQuantifiersClosedWorldAndFocus:
+    """L4/L5: 量化、閉世界、未証明条件、排他的限定。"""
+
+    def test_existential_query_is_true_when_one_ground_match_is_true(self):
+        from kotowake.logic.atoms import Variable
+
+        X = Variable("X")
+        result = infer(
+            [
+                Fact("F1", Atom.make("提出する", {"主体": "太郎"}), TV.TRUE),
+                Fact("F2", Atom.make("提出する", {"主体": "花子"}), TV.FALSE),
+            ],
+            [],
+        )
+
+        query = result.query(Atom.make("提出する", {"主体": X}))
+
+        assert query.value is TV.TRUE
+        assert query.atom.predicate == "存在"
+
+    def test_quantified_exists_uses_declared_domain(self):
+        from kotowake.logic.atoms import Variable
+
+        X = Variable("X")
+        result = infer(
+            [
+                Fact("D1", Atom.make("人", {"主体": "太郎"}), TV.TRUE),
+                Fact("D2", Atom.make("人", {"主体": "花子"}), TV.TRUE),
+                Fact("F1", Atom.make("提出する", {"主体": "太郎"}), TV.TRUE),
+                Fact("F2", Atom.make("提出する", {"主体": "花子"}), TV.FALSE),
+            ],
+            [],
+        )
+        query = QuantifiedQuery(
+            "Q1",
+            "存在",
+            X,
+            "人",
+            Atom.make("提出する", {"主体": X}),
+            TV.TRUE,
+        )
+
+        assert result.query_quantified(query).value is TV.TRUE
+
+    def test_quantified_forall_is_false_when_one_domain_member_opposes(self):
+        from kotowake.logic.atoms import Variable
+
+        X = Variable("X")
+        result = infer(
+            [
+                Fact("D1", Atom.make("人", {"主体": "太郎"}), TV.TRUE),
+                Fact("D2", Atom.make("人", {"主体": "花子"}), TV.TRUE),
+                Fact("F1", Atom.make("提出する", {"主体": "太郎"}), TV.TRUE),
+                Fact("F2", Atom.make("提出する", {"主体": "花子"}), TV.FALSE),
+            ],
+            [],
+        )
+        query = QuantifiedQuery(
+            "Q1",
+            "全称",
+            X,
+            "人",
+            Atom.make("提出する", {"主体": X}),
+            TV.TRUE,
+        )
+
+        assert result.query_quantified(query).value is TV.FALSE
+
+    def test_closed_world_rule_derives_false_from_not_proven_true(self):
+        from kotowake.logic.atoms import Variable
+
+        X = Variable("X")
+        human = Atom.make("人", {"主体": X})
+        submitted = Atom.make("提出する", {"主体": X})
+
+        result = infer(
+            [
+                Fact("D1", Atom.make("人", {"主体": "太郎"}), TV.TRUE),
+                Fact("D2", Atom.make("人", {"主体": "花子"}), TV.TRUE),
+                Fact("F1", Atom.make("提出する", {"主体": "太郎"}), TV.TRUE),
+            ],
+            [
+                Rule(
+                    "C1",
+                    "閉世界",
+                    (
+                        Condition(human, TV.TRUE),
+                        Condition(submitted, TV.TRUE, mode="naf"),
+                    ),
+                    submitted,
+                    TV.FALSE,
+                )
+            ],
+        )
+
+        assert result.value_of(Atom.make("提出する", {"主体": "太郎"})) is TV.TRUE
+        assert result.value_of(Atom.make("提出する", {"主体": "花子"})) is TV.FALSE
+
+    def test_focus_only_rule_excludes_other_domain_members(self):
+        from kotowake.jir.parser import parse_document
+
+        doc = parse_document(
+            "\n".join(
+                [
+                    "事実 D1: 人(主体=太郎)",
+                    "事実 D2: 人(主体=花子)",
+                    "限定 F1: 入室する(主体=太郎) = 真 only 主体 in 人",
+                ]
+            )
+        )
+        facts, rules, priorities = doc.to_logic()
+        result = infer(facts, rules, priorities)
+
+        assert result.value_of(Atom.make("入室する", {"主体": "太郎"})) is TV.TRUE
+        assert result.value_of(Atom.make("入室する", {"主体": "花子"})) is TV.FALSE
+
+    def test_focus_only_beats_plain_derived_rule(self):
+        from kotowake.jir.parser import parse_document
+
+        doc = parse_document(
+            "\n".join(
+                [
+                    "事実 D1: 人(主体=太郎)",
+                    "事実 D2: 人(主体=花子)",
+                    "規則 R1: もし 人(主体=?X)=真 ならば 入室する(主体=?X)=真",
+                    "限定 F1: 入室する(主体=太郎) = 真 only 主体 in 人",
+                ]
+            )
+        )
+        facts, rules, priorities = doc.to_logic()
+        result = infer(facts, rules, priorities)
+
+        assert result.value_of(Atom.make("入室する", {"主体": "花子"})) is TV.FALSE
 
     def test_variable_rule_requires_exact_role_signature(self):
         from kotowake.logic.atoms import Variable

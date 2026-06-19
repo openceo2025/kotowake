@@ -80,6 +80,20 @@ def run_jir_pipeline(jir_text: str) -> V2PipelineResult:
             f"{query.stmt_id} への回答:\n{render_query_result(query_result)}"
         )
 
+    for query in doc.quantified_queries:
+        query_result = inference.query_quantified(query.to_logic())
+        query_records.append(
+            {
+                "query_id": query.stmt_id,
+                "atom": str(query_result.atom),
+                "value": str(query_result.value),
+            }
+        )
+        trace_records.extend(trace_to_records(query_result.trace))
+        responses.append(
+            f"{query.stmt_id} への回答:\n{render_query_result(query_result)}"
+        )
+
     answer = "\n\n".join(responses) if responses else render_acknowledgement(doc)
     logic_result = LogicResultRecord(tuple(query_records))
     grounding = check_trace_grounding(answer, logic_result, tuple(trace_records))

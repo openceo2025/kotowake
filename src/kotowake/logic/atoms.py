@@ -19,7 +19,20 @@ from typing import Mapping, Union
 MODALITIES = ("可能", "義務", "禁止")
 
 # 推奨役割語彙（AGENTS.md §6）。未知の役割も受理し、validator が警告する。
-ROLES = ("主体", "対象", "相手", "場所", "時点", "原因", "目的", "手段", "起点", "方向")
+ROLES = (
+    "主体",
+    "対象",
+    "相手",
+    "場所",
+    "時点",
+    "原因",
+    "目的",
+    "手段",
+    "起点",
+    "方向",
+    "左",
+    "右",
+)
 
 # 引数の値の型: 定数（str）または変数（Variable）
 ArgValue = Union[str, "Variable"]

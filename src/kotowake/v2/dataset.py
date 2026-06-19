@@ -70,6 +70,17 @@ class V2Example:
             )
             trace_records.extend(trace_to_records(result.trace))
 
+        for query in doc.quantified_queries:
+            result = inference.query_quantified(query.to_logic())
+            query_records.append(
+                {
+                    "query_id": query.stmt_id,
+                    "atom": str(result.atom),
+                    "value": str(result.value),
+                }
+            )
+            trace_records.extend(trace_to_records(result.trace))
+
         return cls(
             example_id=example_id,
             input=input,

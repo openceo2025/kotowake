@@ -57,7 +57,7 @@ v2 では次の三つを一級の成果物として扱う。
 AST が保持すべき最小情報:
 
 ```text
-kind: fact | rule | exception | query | priority
+kind: fact | rule | exception | query | quantified_query | focus | closed_world | priority
 predicate
 roles
 modality
@@ -123,6 +123,9 @@ JIR/AST の検証
 知識ベースへの追加
 前向き/後ろ向き推論
 例外・優先度処理
+有限ドメイン上の存在/全称質問
+排他的限定の展開
+明示スコープでの negation-as-failure / 閉世界推論
 真理値計算
 矛盾検出
 不足前提発見
@@ -271,4 +274,3 @@ teacher forcing の token loss が意味一致を保証しない
 9. Trace-grounded renderer
 10. Trace-grounded NN verbalizer
 ```
-

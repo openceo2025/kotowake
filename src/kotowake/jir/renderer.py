@@ -57,6 +57,12 @@ def render_acknowledgement(doc: JirDocument) -> str:
         parts.append(f"規則{len(doc.rules)}件")
     if doc.priorities:
         parts.append(f"優先宣言{len(doc.priorities)}件")
+    if doc.quantified_queries:
+        parts.append(f"量化質問{len(doc.quantified_queries)}件")
+    if doc.focuses:
+        parts.append(f"限定・焦点{len(doc.focuses)}件")
+    if doc.closed_worlds:
+        parts.append(f"閉世界宣言{len(doc.closed_worlds)}件")
     if not parts:
         return "登録: なし"
     return "登録: " + "、".join(parts)

@@ -92,6 +92,16 @@ It covers L0-L3 with facts, word-order variation, negation, unknown,
 presumption, modality, rules, chaining, missing premises, exceptions,
 priority, conflicts, and Datalog-style variable rules.
 
+L4/L5 logic-regression candidates and accepted examples are separated here:
+
+```text
+examples/v2_candidates_l4_l5.jsonl
+examples/v2_golden_l4_l5.jsonl
+```
+
+They cover finite-domain `存在` / `全称`, exclusive focus (`only`),
+closed-world declarations, and safe negation-as-failure (`未証明`).
+
 Experimental template generation can be used to produce candidate pairs before
 the authoring gate:
 

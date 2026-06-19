@@ -30,6 +30,28 @@ def test_v2_pipeline_runs_jir_to_ast_logic_trace_answer():
     assert "例外規則の優先" in result.answer
 
 
+def test_v2_pipeline_runs_quantified_closed_world_case():
+    result = run_jir_pipeline(
+        """
+事実 D1: 人(主体=太郎)
+事実 D2: 人(主体=花子)
+事実 F1: 提出する(主体=太郎)
+閉世界 C1: 提出する(主体=?X) in 人
+量化 Q1: 全称 ?X in 人: 提出する(主体=?X) = 真
+質問 Q2: 提出する(主体=花子) = ?
+"""
+    )
+
+    assert result.parse_ok
+    assert result.valid_ok
+    assert result.grounded
+    assert result.logic_result.queries[0]["value"] == "偽"
+    assert result.logic_result.queries[1]["value"] == "偽"
+    assert any(record.source_kind == "閉世界" for record in result.trace)
+    assert "全称" in result.answer
+    assert "提出する(主体=花子) = 偽" in result.answer
+
+
 def test_trace_grounding_rejects_missing_trace_message():
     result = run_jir_pipeline(CASE5_JIR)
     shortened_answer = "結論:\n  納期短縮(可能) = 偽"

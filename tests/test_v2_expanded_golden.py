@@ -39,3 +39,35 @@ def test_expanded_golden_self_evaluates_exactly_and_exports_pairs():
     assert summary.role_f1 == 1.0
     assert len(pairs) == len(examples)
     assert all(row["natural"] and row["jir"] for row in pairs)
+
+
+def test_l4_l5_candidates_all_pass_authoring_gate():
+    cases = load_cases_jsonl("examples/v2_candidates_l4_l5.jsonl")
+    result = build_examples(cases)
+
+    assert len(cases) >= 6
+    assert result.ok
+    assert len(result.examples) == len(cases)
+
+
+def test_l4_l5_golden_loads_and_self_evaluates():
+    examples = load_jsonl("examples/v2_golden_l4_l5.jsonl")
+    capabilities = Counter(example.metadata.get("capability") for example in examples)
+    summary, _items = evaluate_examples(examples)
+
+    assert len(examples) >= 6
+    assert all(not validate_example(example) for example in examples)
+    assert capabilities["L4"] >= 4
+    assert capabilities["L5"] >= 2
+    assert summary.content_match == len(examples)
+    assert summary.role_f1 == 1.0
+    assert any(
+        record.source_kind == "閉世界"
+        for example in examples
+        for record in example.trace
+    )
+    assert any(
+        record.source_kind == "限定"
+        for example in examples
+        for record in example.trace
+    )

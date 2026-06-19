@@ -13,6 +13,25 @@ def test_ast_canonicalizes_argument_order():
     assert a.content_key(ignore_ids=True) == b.content_key(ignore_ids=True)
 
 
+def test_ast_preserves_l4_l5_statements_in_json_roundtrip():
+    ast = AstDocument.from_jir_text(
+        "\n".join(
+            [
+                "事実 D1: 人(主体=太郎)",
+                "限定 F1: 入室する(主体=太郎) = 真 only 主体 in 人",
+                "閉世界 C1: 提出する(主体=?X) in 人",
+                "量化 Q1: 存在 ?X in 人: 提出する(主体=?X) = 真",
+            ]
+        )
+    )
+    restored = AstDocument.from_jsonable(ast.to_jsonable())
+
+    assert restored.content_key(ignore_ids=True) == ast.content_key(ignore_ids=True)
+    assert restored.focuses[0].operator == "only"
+    assert restored.closed_worlds[0].variable == "?X"
+    assert restored.quantified_queries[0].quantifier == "存在"
+
+
 def test_v2_example_derives_ast_logic_result_and_trace():
     example = V2Example.from_jir(
         example_id="x",

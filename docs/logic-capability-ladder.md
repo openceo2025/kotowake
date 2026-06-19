@@ -62,7 +62,7 @@ Current semantic boundary:
 
 - 否定条件は negation-as-failure ではない。状態内に明示的な `偽` または `推定偽` がある場合だけ満たされる。
 - 変数規則は、現時点では有限の基礎事実集合に対する前向き飽和として扱う。
-- 層化否定、存在量化、関数項生成、無限領域推論は未対応。
+- 関数項生成、無限領域推論は未対応。
 
 Verification:
 
@@ -72,19 +72,61 @@ python3 -m pytest tests/test_logic_engine.py tests/test_jir_parser.py
 
 ## L4: Quantifiers And Focus Operators
 
-Status: planned
+Status: implemented
 
-- `すべて`, `誰か`, `誰も`, `一部` を量化として扱う。
-- `だけ`, `しか`, `のみ`, `こそ`, `も` を焦点・限定・排他条件として扱う。
-- `ONLY_IF`, `FOR_ALL`, `EXISTS` を JIR/AST に明示する。
+- JIR `量化` 文で `存在` / `全称` を扱う。
+- 変数を含む通常 `質問` は存在質問として評価する。
+- 範囲は有限のドメイン事実（例: `人(主体=太郎)=真`）から作る。
+- `限定` の `only` / `のみ` / `だけ` / `しか` を排他的限定として扱う。
+- `も` / `こそ` は焦点付き事実として AST に保持する。排他導出はしない。
+- AST / JSONL / evaluator / pipeline が量化・限定を保持する。
+
+JIR examples:
+
+```text
+量化 Q1: 存在 ?X in 人: 提出する(主体=?X) = 真
+量化 Q2: 全称 ?X in 人: 提出する(主体=?X) = 真
+限定 F1: 入室する(主体=太郎) = 真 only 主体 in 人
+```
+
+Verification:
+
+```bash
+python3 -m pytest tests/test_logic_engine.py tests/test_jir_parser.py tests/test_v2_pipeline.py
+```
 
 ## L5: Stratified Negation And Closed Scopes
 
-Status: planned
+Status: implemented
 
-- negation-as-failure を使える範囲を明示する。
-- 閉世界として扱えるスコープと、不明を保持すべきスコープを分ける。
-- `Aではない`, `Aとは限らない`, `Aではないとは限らない` を混同しない。
+- 条件に `未証明 <リテラル>` を書ける。これは negation-as-failure であり、
+  明示的な `偽` 条件とは区別する。
+- NAF 条件の変数は通常条件で束縛済みでなければならない。
+- `閉世界` 宣言で、有限範囲内の未証明命題を `偽` として導く。
+- 閉世界宣言がない命題は未証明でも `不明` のまま保持する。
+- `不明` の主張、明示的 `偽`、未証明による `偽` は Trace 上で区別できる。
+
+JIR example:
+
+```text
+事実 D1: 人(主体=太郎)
+事実 D2: 人(主体=花子)
+事実 F1: 提出する(主体=太郎)
+閉世界 C1: 提出する(主体=?X) in 人
+質問 Q1: 提出する(主体=花子) = ?
+```
+
+Current semantic boundary:
+
+- NAF 規則は、正の規則を飽和させた後に単回評価し、その後に正の規則を再飽和する。
+- 一般の再帰的 negation-as-failure や無限領域の閉世界推論は対象外。
+- 制約ソルバを必要とする数値・時刻・集合制約は L6 に送る。
+
+Verification:
+
+```bash
+python3 -m pytest tests/test_logic_engine.py tests/test_jir_parser.py tests/test_v2_pipeline.py
+```
 
 ## L6: Constraint And Solver Integration
 

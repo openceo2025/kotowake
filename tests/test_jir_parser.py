@@ -76,6 +76,49 @@ class TestParser:
         with pytest.raises(JirParseError):
             parse_document("事実 F1: 渡す(太郎)")
 
+    def test_rule_condition_can_use_negation_as_failure_marker(self):
+        doc = parse_document(
+            "規則 R1: もし 人(主体=?X)=真 かつ 未証明 提出する(主体=?X)=真 ならば 提出する(主体=?X)=偽"
+        )
+
+        assert doc.rules[0].conditions[1].is_naf
+
+    def test_quantified_query(self):
+        doc = parse_document(
+            "量化 Q1: 全称 ?X in 人: 提出する(主体=?X, 対象=書類) = 真"
+        )
+        q = doc.quantified_queries[0]
+
+        assert q.stmt_id == "Q1"
+        assert q.quantifier == "全称"
+        assert str(q.variable) == "?X"
+        assert q.domain_predicate == "人"
+        assert q.expected is TV.TRUE
+
+    def test_focus_only(self):
+        doc = parse_document(
+            "限定 F1: 入室する(主体=太郎) = 真 only 主体 in 人"
+        )
+        focus = doc.focuses[0]
+
+        assert focus.operator == "only"
+        assert focus.role == "主体"
+        assert focus.domain_predicate == "人"
+
+    def test_focus_kind_is_preserved_when_rendered(self):
+        doc = parse_document("焦点 F1: 入室する(主体=太郎) = 真 こそ")
+
+        assert doc.focuses[0].kind == "焦点"
+        assert doc.render() == "焦点 F1: 入室する(主体=太郎) = 真 こそ"
+
+    def test_closed_world_declaration(self):
+        doc = parse_document("閉世界 C1: 提出する(主体=?X) in 人")
+        closed = doc.closed_worlds[0]
+
+        assert closed.stmt_id == "C1"
+        assert str(closed.variable) == "?X"
+        assert closed.domain_predicate == "人"
+
 
 class TestValidator:
     def test_duplicate_id_is_error(self):
@@ -127,3 +170,23 @@ class TestValidator:
             "規則 R1: もし 人間(主体=?X)=真 ならば 死ぬ(主体=?X)=真"
         )
         assert [i for i in validate(doc) if i.level == ERROR] == []
+
+    def test_naf_variable_must_be_bound_by_positive_condition(self):
+        doc = parse_document(
+            "規則 R1: もし 未証明 提出する(主体=?X)=真 ならば 提出する(主体=?X)=偽"
+        )
+        issues = validate(doc)
+
+        assert any("未証明条件の変数" in i.message for i in issues)
+
+    def test_quantified_variable_must_appear_in_atom(self):
+        doc = parse_document("量化 Q1: 存在 ?X in 人: 提出する(主体=太郎) = 真")
+        issues = validate(doc)
+
+        assert any("量化変数" in i.message for i in issues)
+
+    def test_exclusive_focus_requires_domain(self):
+        doc = parse_document("限定 F1: 入室する(主体=太郎) = 真 only")
+        issues = validate(doc)
+
+        assert any("排他的限定" in i.message for i in issues)
