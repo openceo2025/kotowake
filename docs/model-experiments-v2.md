@@ -191,3 +191,15 @@ Decoder constraints
 ```
 
 Do not scale parameter count before the authoring/evaluation gates are stable.
+
+End-to-end natural input must still expose the symbolic route:
+
+```bash
+python3 -m kotowake.v2.e2e \
+  --input '太郎が資料を確認した。' \
+  --format json
+```
+
+The result includes the selected JIR candidate, AST, logic result, Trace, and
+rendered answer.  If omitted-argument holes are detected, `accepted` is false
+and the output is a clarification question rather than a final answer.
