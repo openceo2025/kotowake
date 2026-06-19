@@ -133,6 +133,19 @@ The `source` field contains only the original input for context, the
 Evaluate neural answer candidates with the same Trace-grounding gate:
 
 ```bash
+python3 -m kotowake.v2.verbalizer_baseline \
+  --data accepted.jsonl \
+  --queries-only \
+  --output-candidates verbalizer_baseline_candidates.jsonl \
+  --output-ranked verbalizer_baseline_ranked.jsonl \
+  --output-report verbalizer_baseline.md
+```
+
+This deterministic baseline rebuilds answers from `logic_result` and Trace
+messages only.  A neural verbalizer should be compared against this before
+being trusted as an output layer.
+
+```bash
 python3 -m kotowake.v2.verbalizer \
   --data accepted.jsonl \
   --candidates answer_candidates.jsonl \

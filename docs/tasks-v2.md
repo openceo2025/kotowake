@@ -88,7 +88,7 @@ DONE  V2-352  contradiction-driven clarification flow
 
 DONE  V2-360  tiny natural-to-JIR baseline training run and report
 DONE  V2-361  NN candidate ranker evaluation on reviewed candidates
-TODO  V2-362  Trace-grounded verbalizer baseline evaluation report
+DONE  V2-362  Trace-grounded verbalizer baseline evaluation report
 
 TODO  V2-370  end-to-end natural input CLI through candidates/validator/logic/renderer
 TODO  V2-371  example notebook or script for full QA-to-trace workflow
