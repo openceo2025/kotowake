@@ -47,7 +47,7 @@ DONE  V2-221  external candidate JSONL validation filters
 DONE  V2-230  NN candidate parser/ranker
 DONE  V2-231  v2 JSONL -> natural-to-JIR training pair export
 DONE  V2-232  optional seq2seq model training/evaluation scaffold
-TODO  V2-240  Trace-grounded neural verbalizer
+DONE  V2-240  Trace-grounded neural verbalizer
 DONE  V2-250  L4 quantifiers and focus operators
 DONE  V2-260  L5 stratified negation and closed scopes
 TODO  V2-270  L6 constraint and solver integration

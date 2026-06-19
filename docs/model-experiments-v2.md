@@ -82,6 +82,50 @@ With `--data`, expected JIR is joined from the v2 example JSONL.  Without
 expected JIR, the ranker still prefers candidates that parse, validate, run
 through the logic pipeline, and remain Trace-grounded.
 
+For Trace-grounded answer generation, train on `Trace/logical result -> answer`
+pairs instead of `natural input -> free answer` pairs:
+
+```bash
+python3 -m kotowake.v2.verbalizer \
+  --data accepted.jsonl \
+  --output verbalizer_pairs.jsonl \
+  --source-format json
+```
+
+The `source` field contains only the original input for context, the
+`logic_result`, and serialized `trace` records.  It deliberately excludes
+`target_jir` and hidden gold reasoning.
+
+Evaluate neural answer candidates with the same Trace-grounding gate:
+
+```bash
+python3 -m kotowake.v2.verbalizer \
+  --data accepted.jsonl \
+  --candidates answer_candidates.jsonl \
+  --report-output verbalizer_report.jsonl \
+  --fail-under-grounded 1.0
+```
+
+Candidate rows can be flat:
+
+```json
+{"id":"case-001","candidate_id":"beam-1","answer":"結論:\n  ...","model_score":-1.0}
+```
+
+or nested:
+
+```json
+{
+  "id": "case-001",
+  "candidates": [
+    {"id": "beam-1", "answer": "結論:\n  ...", "model_score": -1.0}
+  ]
+}
+```
+
+The top answer is selected by grounding first, exact deterministic match second,
+and model score only after those checks.
+
 Current model scaffold:
 
 ```text
