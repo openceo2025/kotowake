@@ -91,7 +91,7 @@ DONE  V2-361  NN candidate ranker evaluation on reviewed candidates
 DONE  V2-362  Trace-grounded verbalizer baseline evaluation report
 
 DONE  V2-370  end-to-end natural input CLI through candidates/validator/logic/renderer
-TODO  V2-371  example notebook or script for full QA-to-trace workflow
+DONE  V2-371  example notebook or script for full QA-to-trace workflow
 TODO  V2-372  Phase 3 documentation refresh and next-phase proposal
 ```
 
