@@ -1,0 +1,5 @@
+{"id":"l6-numeric-001","input":"商品Aの価格は80で、予算は100である。価格が予算以下なら購入可能である。商品Aは購入可能か？","target_jir":"事実 F1: 価格(対象=商品A, 値=80)\n事実 F2: 予算(対象=商品A, 値=100)\n規則 R1: もし 価格(対象=?X, 値=?P)=真 かつ 予算(対象=?X, 値=?B)=真 かつ 以下(左=?P, 右=?B)=真 ならば 購入可能(対象=?X)=真\n質問 Q1: 購入可能(対象=商品A) = ?","metadata":{"capability":"L6","operator":"NUMERIC_CONSTRAINT"}}
+{"id":"l6-date-001","input":"提出日は2026年6月19日で締切は2026年6月20日である。提出日は締切以前か？","target_jir":"質問 Q1: 以前(左=2026年6月19日, 右=2026年6月20日) = ?","metadata":{"capability":"L6","operator":"DATE_CONSTRAINT"}}
+{"id":"l6-duration-001","input":"開始日は2026年6月19日、終了日は2026年6月21日である。この期間は3日以内か？","target_jir":"質問 Q1: 日数以内(開始=2026年6月19日, 終了=2026年6月21日, 日数=3) = ?","metadata":{"capability":"L6","operator":"DURATION_CONSTRAINT"}}
+{"id":"l6-set-001","input":"対象者は太郎と花子である。太郎は対象者に含まれるか？","target_jir":"質問 Q1: 含む(集合=太郎|花子, 要素=太郎) = ?","metadata":{"capability":"L6","operator":"SET_CONSTRAINT"}}
+{"id":"l6-cardinality-001","input":"対象者は太郎と花子である。対象者は少なくとも3人いるか？","target_jir":"質問 Q1: 少なくとも(集合=太郎|花子, 個数=3) = ?","metadata":{"capability":"L6","operator":"CARDINALITY_CONSTRAINT"}}

@@ -148,6 +148,17 @@ examples/v2_golden_l4_l5.jsonl
 They cover finite-domain `存在` / `全称`, exclusive focus (`only`),
 closed-world declarations, and safe negation-as-failure (`未証明`).
 
+L6 constraint-regression candidates and accepted examples are:
+
+```text
+examples/v2_candidates_l6.jsonl
+examples/v2_golden_l6.jsonl
+```
+
+They cover numeric comparison, date comparison, duration checks, set membership,
+and cardinality constraints.  Accepted examples include `solver_evaluation`
+Trace records.
+
 Experimental template generation can be used to produce candidate pairs before
 the authoring gate:
 

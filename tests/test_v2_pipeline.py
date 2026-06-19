@@ -52,6 +52,25 @@ def test_v2_pipeline_runs_quantified_closed_world_case():
     assert "提出する(主体=花子) = 偽" in result.answer
 
 
+def test_v2_pipeline_runs_constraint_rule_case():
+    result = run_jir_pipeline(
+        """
+事実 F1: 価格(対象=商品A, 値=80)
+事実 F2: 予算(対象=商品A, 値=100)
+規則 R1: もし 価格(対象=?X, 値=?P)=真 かつ 予算(対象=?X, 値=?B)=真 かつ 以下(左=?P, 右=?B)=真 ならば 購入可能(対象=?X)=真
+質問 Q1: 購入可能(対象=商品A) = ?
+"""
+    )
+
+    assert result.parse_ok
+    assert result.valid_ok
+    assert result.grounded
+    assert result.logic_result.queries[0]["value"] == "真"
+    assert any(record.kind == "solver_evaluation" for record in result.trace)
+    assert "制約評価" in result.answer
+    assert "購入可能(対象=商品A) = 真" in result.answer
+
+
 def test_trace_grounding_rejects_missing_trace_message():
     result = run_jir_pipeline(CASE5_JIR)
     shortened_answer = "結論:\n  納期短縮(可能) = 偽"

@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Iterable
 
 from ..logic.atoms import ROLES, ArgValue, Variable
+from ..logic.constraints import is_constraint_atom
 from ..logic.engine import QUANTIFIER_EXISTS, QUANTIFIER_FORALL
 from ..logic.truth_values import TruthValue
 from .schema import FocusStatement, JirDocument
@@ -110,10 +111,14 @@ def validate(
             issues.append(
                 ValidationIssue(ERROR, f"真理値 {r.value} は結論にできません", r.stmt_id)
             )
-        positive_condition_vars = frozenset().union(
-            *(c.atom.variables for c in r.conditions if not c.is_naf)
+        binding_condition_vars = frozenset().union(
+            *(
+                c.atom.variables
+                for c in r.conditions
+                if not c.is_naf and not is_constraint_atom(c.atom)
+            )
         )
-        unbound_conclusion_vars = r.conclusion.variables - positive_condition_vars
+        unbound_conclusion_vars = r.conclusion.variables - binding_condition_vars
         if unbound_conclusion_vars:
             vars_text = ", ".join(sorted(str(v) for v in unbound_conclusion_vars))
             issues.append(
@@ -133,13 +138,24 @@ def validate(
                     )
                 )
             if c.is_naf:
-                unbound_naf_vars = c.atom.variables - positive_condition_vars
+                unbound_naf_vars = c.atom.variables - binding_condition_vars
                 if unbound_naf_vars:
                     vars_text = ", ".join(sorted(str(v) for v in unbound_naf_vars))
                     issues.append(
                         ValidationIssue(
                             ERROR,
                             f"未証明条件の変数 {vars_text} は通常条件で束縛されていません",
+                            r.stmt_id,
+                        )
+                    )
+            if is_constraint_atom(c.atom):
+                unbound_constraint_vars = c.atom.variables - binding_condition_vars
+                if unbound_constraint_vars:
+                    vars_text = ", ".join(sorted(str(v) for v in unbound_constraint_vars))
+                    issues.append(
+                        ValidationIssue(
+                            ERROR,
+                            f"制約条件の変数 {vars_text} は通常条件で束縛されていません",
                             r.stmt_id,
                         )
                     )

@@ -60,6 +60,23 @@ class RuleFiring(TraceStep):
 
 
 @dataclass(frozen=True)
+class SolverEvaluation(TraceStep):
+    solver: str
+    _atom: Atom
+    value: TruthValue
+    inputs: tuple[tuple[str, str], ...]
+    reason: str = ""
+
+    @property
+    def atom(self) -> Atom:
+        return self._atom
+
+    def describe(self) -> str:
+        reason = f"（{self.reason}）" if self.reason else ""
+        return f"制約評価 {self.solver}: {self._atom} = {self.value}{reason}"
+
+
+@dataclass(frozen=True)
 class ConflictResolution(TraceStep):
     _atom: Atom
     winners: tuple[str, ...]  # 勝ち残った主張の出所ID

@@ -190,3 +190,18 @@ class TestValidator:
         issues = validate(doc)
 
         assert any("排他的限定" in i.message for i in issues)
+
+    def test_constraint_variables_must_be_bound_by_non_constraint_condition(self):
+        doc = parse_document(
+            "規則 R1: もし 以下(左=?P, 右=100)=真 ならば 購入可能(対象=商品A)=真"
+        )
+        issues = validate(doc)
+
+        assert any("制約条件の変数" in i.message for i in issues)
+
+    def test_bound_constraint_condition_is_valid(self):
+        doc = parse_document(
+            "規則 R1: もし 価格(対象=?X, 値=?P)=真 かつ 以下(左=?P, 右=100)=真 ならば 購入可能(対象=?X)=真"
+        )
+
+        assert [i for i in validate(doc) if i.level == ERROR] == []

@@ -71,3 +71,29 @@ def test_l4_l5_golden_loads_and_self_evaluates():
         for example in examples
         for record in example.trace
     )
+
+
+def test_l6_candidates_all_pass_authoring_gate():
+    cases = load_cases_jsonl("examples/v2_candidates_l6.jsonl")
+    result = build_examples(cases)
+
+    assert len(cases) >= 5
+    assert result.ok
+    assert len(result.examples) == len(cases)
+
+
+def test_l6_golden_loads_and_self_evaluates():
+    examples = load_jsonl("examples/v2_golden_l6.jsonl")
+    capabilities = Counter(example.metadata.get("capability") for example in examples)
+    summary, _items = evaluate_examples(examples)
+
+    assert len(examples) >= 5
+    assert all(not validate_example(example) for example in examples)
+    assert capabilities["L6"] >= 5
+    assert summary.content_match == len(examples)
+    assert summary.role_f1 == 1.0
+    assert any(
+        record.kind == "solver_evaluation"
+        for example in examples
+        for record in example.trace
+    )

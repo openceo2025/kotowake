@@ -7,6 +7,7 @@
   negation-as-failure ではなく、状態内に明示的な 偽/推定偽 があることを要求する。
 - L4/L5: 有限ドメイン上の存在/全称質問、排他的限定、明示スコープでの
   negation-as-failure と閉世界宣言を扱う。
+- L6: 数値・日付・集合制約を専用 evaluator に渡し、結果を Trace に残す。
 
 初期実装では半ナイーブ評価や完全な再帰的層化否定を急がない。リポジトリの規模では、
 全規則を各ラウンドで評価し、状態が固定点に達するまで回す方が単純で検証しやすい。
@@ -27,7 +28,14 @@ from dataclasses import dataclass
 from typing import Iterable, Sequence
 
 from .atoms import Atom, Variable
-from .trace import ConflictResolution, FactAssertion, RuleFiring, TraceStep
+from .constraints import evaluate_constraint, is_constraint_atom
+from .trace import (
+    ConflictResolution,
+    FactAssertion,
+    RuleFiring,
+    SolverEvaluation,
+    TraceStep,
+)
 from .truth_values import (
     NEGATIVE,
     POSITIVE,
@@ -310,21 +318,9 @@ def _condition_satisfied(value: TruthValue | None, expected: TruthValue) -> bool
     return value is expected
 
 
-def _builtin_condition_value(atom: Atom) -> TruthValue | None:
-    if atom.predicate not in {"同一", "等しい", "異なる"}:
-        return None
-    if not atom.is_ground:
-        return None
-
-    left = atom.role("左")
-    right = atom.role("右")
-    if left is None or right is None:
-        return None
-
-    same = str(left) == str(right)
-    if atom.predicate == "異なる":
-        same = not same
-    return TruthValue.TRUE if same else TruthValue.FALSE
+def _constraint_value(atom: Atom) -> TruthValue | None:
+    evaluation = evaluate_constraint(atom)
+    return evaluation.value if evaluation is not None else None
 
 
 def _match_condition(
@@ -336,7 +332,7 @@ def _match_condition(
     pattern = cond.atom.substitute(bindings) if cond.atom.variables else cond.atom
 
     if pattern.is_ground:
-        value = _builtin_condition_value(pattern)
+        value = _constraint_value(pattern)
         if value is None:
             value = state.get(pattern)
         if cond.is_naf:
@@ -371,7 +367,7 @@ def _match_rule(
     partials: list[tuple[dict[Variable, str], tuple[tuple[Atom, TruthValue], ...]]] = [
         ({}, ())
     ]
-    for cond in rule.conditions:
+    for cond in _ordered_conditions(rule.conditions):
         next_partials: list[
             tuple[dict[Variable, str], tuple[tuple[Atom, TruthValue], ...]]
         ] = []
@@ -382,6 +378,18 @@ def _match_rule(
         if not partials:
             break
     return partials
+
+
+def _ordered_conditions(conditions: tuple[Condition, ...]) -> tuple[Condition, ...]:
+    """Evaluate binding facts before constraints, and NAF last."""
+    return tuple(
+        sorted(
+            conditions,
+            key=lambda c: (
+                2 if c.is_naf else 1 if is_constraint_atom(c.atom) else 0
+            ),
+        )
+    )
 
 
 def _merge_bindings(
@@ -437,11 +445,21 @@ class InferenceResult:
     rules: tuple[Rule, ...]
 
     def value_of(self, atom: Atom) -> TruthValue:
-        return self.state.get(atom, TruthValue.UNKNOWN)
+        value = self.state.get(atom)
+        if value is not None:
+            return value
+        constraint_value = _constraint_value(atom)
+        if constraint_value is not None:
+            return constraint_value
+        return TruthValue.UNKNOWN
 
     def query(self, atom: Atom) -> QueryResult:
         if atom.variables:
             return self.query_exists(atom)
+        constraint_trace = _constraint_trace(atom)
+        if constraint_trace is not None and atom not in self.state:
+            step = constraint_trace
+            return QueryResult(atom, step.value, (step,), ())
         value = self.value_of(atom)
         missing: tuple[MissingPremise, ...] = ()
         if value is TruthValue.UNKNOWN:
@@ -551,8 +569,18 @@ def infer(
         trace.append(FactAssertion(f.fact_id, f.atom, f.value))
 
     rule_by_id = {r.rule_id: r for r in rules}
+    solver_traces: set[tuple[Atom, TruthValue]] = set()
     for firing in firing_order:
         rule = rule_by_id[firing.rule_id]
+        for atom, _value in firing.claim.used:
+            solver_step = _constraint_trace(atom)
+            if solver_step is None:
+                continue
+            key = (solver_step.atom, solver_step.value)
+            if key in solver_traces:
+                continue
+            solver_traces.add(key)
+            trace.append(solver_step)
         trace.append(
             RuleFiring(
                 firing.rule_id,
@@ -569,6 +597,19 @@ def infer(
         _resolve(atom, claims[atom], prio, trace)
 
     return InferenceResult(dict(state), tuple(trace), rules)
+
+
+def _constraint_trace(atom: Atom) -> SolverEvaluation | None:
+    evaluation = evaluate_constraint(atom)
+    if evaluation is None:
+        return None
+    return SolverEvaluation(
+        evaluation.solver,
+        evaluation.atom,
+        evaluation.value,
+        evaluation.inputs,
+        evaluation.reason,
+    )
 
 
 def _saturate_rules(

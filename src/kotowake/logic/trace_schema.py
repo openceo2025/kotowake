@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Sequence
 
-from .trace import ConflictResolution, FactAssertion, RuleFiring, TraceStep
+from .trace import ConflictResolution, FactAssertion, RuleFiring, SolverEvaluation, TraceStep
 
 
 @dataclass(frozen=True)
@@ -20,6 +20,7 @@ class TraceRecord:
     winners: tuple[str, ...] = ()
     losers: tuple[str, ...] = ()
     reason: str = ""
+    solver: str = ""
 
     def to_jsonable(self) -> dict[str, Any]:
         return {
@@ -33,6 +34,7 @@ class TraceRecord:
             "winners": list(self.winners),
             "losers": list(self.losers),
             "reason": self.reason,
+            "solver": self.solver,
         }
 
     @classmethod
@@ -48,6 +50,7 @@ class TraceRecord:
             winners=tuple(str(x) for x in obj.get("winners", [])),
             losers=tuple(str(x) for x in obj.get("losers", [])),
             reason=str(obj.get("reason", "")),
+            solver=str(obj.get("solver", "")),
         )
 
 
@@ -84,6 +87,17 @@ def _step_to_record(step: TraceStep) -> TraceRecord:
             winners=step.winners,
             losers=step.losers,
             reason=step.reason,
+        )
+    if isinstance(step, SolverEvaluation):
+        return TraceRecord(
+            kind="solver_evaluation",
+            atom=str(step.atom),
+            value=str(step.value),
+            message=step.describe(),
+            source_kind="制約",
+            used=step.inputs,
+            reason=step.reason,
+            solver=step.solver,
         )
     return TraceRecord(
         kind=type(step).__name__,

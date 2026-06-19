@@ -130,8 +130,55 @@ python3 -m pytest tests/test_logic_engine.py tests/test_jir_parser.py tests/test
 
 ## L6: Constraint And Solver Integration
 
-Status: planned
+Status: implemented
 
-- 数値制約、時刻制約、集合制約を外部 solver または専用 evaluator に渡す。
-- Trace に solver 入出力と根拠を残す。
+- 数値制約、日付制約、集合制約を専用 evaluator に渡す。
+- 制約は通常の JIR アトムとして質問または規則条件に書く。
+- 制約 evaluator は基礎化済みアトムだけを評価する。
+- 変数を含む制約条件は、通常条件で束縛された後に評価される。
+- Trace に `制約評価` として solver 名、入力、出力、理由を残す。
 - 論理エンジン側は solver 結果を opaque な自然文で受け取らない。
+
+JIR examples:
+
+```text
+質問 Q1: 以下(左=80, 右=100) = ?
+
+事実 F1: 価格(対象=商品A, 値=80)
+事実 F2: 予算(対象=商品A, 値=100)
+規則 R1:
+  もし 価格(対象=?X, 値=?P)=真
+  かつ 予算(対象=?X, 値=?B)=真
+  かつ 以下(左=?P, 右=?B)=真
+  ならば 購入可能(対象=?X)=真
+```
+
+Supported first-slice predicates:
+
+```text
+数値/日付:
+  以上 / 以下 / 超過 / 未満 / より大きい / より小さい
+  以前 / 以後 / 前 / 後 / 同日
+  日数以内 / 期間以内
+
+集合:
+  含む / 含まれる / 部分集合 / 交差あり
+  重複なし / 少なくとも / 高々 / ちょうど
+
+等価:
+  同一 / 等しい / 異なる
+```
+
+Current semantic boundary:
+
+- 外部 Z3 などはまだ必須依存にしない。初期 L6 は標準ライブラリの専用 evaluator。
+- 数値は単純な十進数と単位一致だけを扱う。単位換算は未対応。
+- 日付は `YYYY-MM-DD`, `YYYY/MM/DD`, `YYYY年M月D日` を扱う。
+- 集合値は `太郎|花子|次郎` のように `|` 区切りで書く。
+- 制約は値を検査するだけで、新しい変数束縛や探索空間生成はしない。
+
+Verification:
+
+```bash
+python3 -m pytest tests/test_logic_constraints.py tests/test_v2_pipeline.py
+```
