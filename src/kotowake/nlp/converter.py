@@ -47,6 +47,8 @@ _SENTENCE_BOUNDARY = re.compile(r"[。！？]")
 
 # 述語として扱う品詞
 _PREDICATE_POS = frozenset({"動詞", "形容詞"})
+_ARG_VALUE_POS = frozenset({"名詞", "代名詞", "数詞", "接頭辞", "接尾辞"})
+_ARGUMENT_PARTICLE_SURFACES = frozenset({"まで"})
 
 
 class NlpConversionError(Exception):
@@ -97,7 +99,7 @@ def natural_to_jir(text: str, start_id: int = 1) -> str:
                 f"述語が見つかりません: {sentence!r}"
             )
 
-        predicate = core_tokens[pred_index].normalized
+        predicate = _predicate_from_tokens(core_tokens, pred_index)
 
         # 引数抽出（コア領域の述語より前のトークンから）
         args = _extract_arguments(core_tokens, pred_index)
@@ -149,6 +151,22 @@ def _find_predicate_index(tokens: list[Token]) -> int | None:
     return None
 
 
+def _predicate_from_tokens(tokens: list[Token], pred_index: int) -> str:
+    """述語基本形を返す。サ変名詞 + する は一つの述語に戻す。"""
+    predicate = tokens[pred_index].normalized
+    if predicate in {"為る", "する"} and pred_index > 0:
+        prev = tokens[pred_index - 1]
+        if prev.pos == "名詞":
+            return f"{prev.surface}する"
+    return predicate
+
+
+def _is_argument_particle(token: Token) -> bool:
+    return is_case_particle(token.pos, token.pos_detail) or (
+        token.pos == "助詞" and token.surface in _ARGUMENT_PARTICLE_SURFACES
+    )
+
+
 def _extract_arguments(
     tokens: list[Token], pred_index: int
 ) -> dict[str, str]:
@@ -159,30 +177,41 @@ def _extract_arguments(
     助詞を役割に写像する。とりたて助詞（は/も 等）はスキップ。
     """
     args: dict[str, str] = {}
+    topic_values: list[str] = []
     for i in range(pred_index):
         tok = tokens[i]
-        if is_case_particle(tok.pos, tok.pos_detail):
+        if _is_argument_particle(tok):
             value = _find_value_before_particle(tokens, i)
             if value is None:
                 continue
             try:
                 role = particle_to_role(
                     tok.surface,
-                    value=value.surface,
-                    pos_detail=value.pos_detail,
+                    value=value[0],
+                    pos_detail=value[1],
                 )
             except ParticleMappingError:
                 continue
 
             if role not in args:
-                args[role] = value.surface
+                args[role] = value[0]
+        elif tok.surface in {"は", "も"} and tok.pos == "助詞":
+            value = _find_value_before_particle(tokens, i)
+            if value is not None:
+                topic_values.append(value[0])
+
+    for value in topic_values:
+        if "主体" not in args:
+            args["主体"] = value
+        elif "対象" not in args and value != args["主体"]:
+            args["対象"] = value
 
     return args
 
 
 def _find_value_before_particle(
     tokens: list[Token], particle_index: int
-) -> Token | None:
+) -> tuple[str, str] | None:
     """格助詞の直前にあり、値として適格なトークンを探す。
 
     とりたて助詞（は/も 等）が挟まっている場合はそれを飛ばしてさらに前を探す。
@@ -190,15 +219,21 @@ def _find_value_before_particle(
     if particle_index == 0:
         return None
 
-    prev = tokens[particle_index - 1]
+    end = particle_index - 1
+    prev = tokens[end]
 
     if is_topic_or_focus(prev.surface) and particle_index >= 2:
-        prev = tokens[particle_index - 2]
+        end = particle_index - 2
+        prev = tokens[end]
 
-    if prev.pos in ("名詞", "代名詞"):
-        return prev
+    if prev.pos not in _ARG_VALUE_POS:
+        return None
 
-    return None
+    start = end
+    while start > 0 and tokens[start - 1].pos in _ARG_VALUE_POS:
+        start -= 1
+
+    return "".join(token.surface for token in tokens[start : end + 1]), prev.pos_detail
 
 
 def _detect_cleft(tokens: list[Token]) -> bool:

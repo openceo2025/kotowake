@@ -125,3 +125,38 @@ class TestUnknownSuffix:
         doc = parse_document(jir)
         assert doc.facts[0].atom == 渡す_太郎花子本
         assert doc.facts[0].value is TV.TRUE  # デフォルトで真
+
+
+class TestCoreParticleExpansion:
+    """V2-330: core particles and topic extraction."""
+
+    def test_topic_ha_supplies_subject_when_ga_is_absent(self):
+        jir = natural_to_jir("太郎は会議室で資料を確認した。")
+        doc = parse_document(jir)
+
+        assert doc.facts[0].atom == Atom.make(
+            "確認する",
+            {"主体": "太郎", "場所": "会議室", "対象": "資料"},
+        )
+
+    def test_origin_direction_and_limit_particles(self):
+        jir = natural_to_jir("太郎が大阪から東京へ資料を送った。資料を明日まで保管した。")
+        doc = parse_document(jir)
+
+        assert doc.facts[0].atom == Atom.make(
+            "送る",
+            {"主体": "太郎", "起点": "大阪", "方向": "東京", "対象": "資料"},
+        )
+        assert doc.facts[1].atom == Atom.make(
+            "保管する",
+            {"対象": "資料", "限度": "明日"},
+        )
+
+    def test_joint_particle_and_compound_noun_phrase(self):
+        jir = natural_to_jir("太郎が花子と第一会議室で作業した。")
+        doc = parse_document(jir)
+
+        assert doc.facts[0].atom == Atom.make(
+            "作業する",
+            {"主体": "太郎", "共同": "花子", "場所": "第一会議室"},
+        )

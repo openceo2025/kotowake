@@ -72,7 +72,7 @@ DONE  V2-322  LLM candidate prompt packs by capability and operator
 DONE  V2-323  candidate review queue with accept/reject/rewrite records
 DONE  V2-324  natural-to-JIR pair export with split/version metadata
 
-TODO  V2-330  rule-based Japanese-to-JIR bridge expansion for core particles
+DONE  V2-330  rule-based Japanese-to-JIR bridge expansion for core particles
 TODO  V2-331  sentence-final modality normalizer for negation/unknown/presumption/obligation
 TODO  V2-332  omission and hole proposal format for missing subject/object recovery
 TODO  V2-333  parser candidate merging between rule bridge and NN ranker
