@@ -176,6 +176,36 @@ class TestMissingPremises:
         )
         assert result.query(短縮可能).missing == ()
 
+    def test_backward_missing_search_returns_partially_bound_conditions(self):
+        from kotowake.logic.atoms import Variable
+
+        X = Variable("X")
+        P = Variable("P")
+        B = Variable("B")
+        result = infer(
+            [],
+            [
+                Rule(
+                    "R1",
+                    "規則",
+                    (
+                        Condition(Atom.make("価格", {"対象": X, "値": P}), TV.TRUE),
+                        Condition(Atom.make("予算", {"対象": X, "値": B}), TV.TRUE),
+                        Condition(Atom.make("以下", {"左": P, "右": B}), TV.TRUE),
+                    ),
+                    Atom.make("購入可能", {"対象": X}),
+                    TV.TRUE,
+                )
+            ],
+        )
+
+        qr = result.query(Atom.make("購入可能", {"対象": "商品A"}))
+
+        assert {m.atom for m in qr.missing} == {
+            Atom.make("価格", {"対象": "商品A", "値": P}),
+            Atom.make("予算", {"対象": "商品A", "値": B}),
+        }
+
 
 class TestTraceRelevance:
     def test_irrelevant_facts_excluded_from_query_trace(self):

@@ -683,8 +683,12 @@ def _missing_premises(
             for cond in rule.conditions:
                 ground_cond = cond.atom.substitute(b) if b else cond.atom
                 if not ground_cond.is_ground:
+                    if not is_constraint_atom(ground_cond) and ground_cond not in found:
+                        found[ground_cond] = MissingPremise(ground_cond, rule.rule_id)
                     continue
-                v = state.get(ground_cond, TruthValue.UNKNOWN)
+                v = state.get(ground_cond)
+                if v is None:
+                    v = _constraint_value(ground_cond) or TruthValue.UNKNOWN
                 if v is not TruthValue.UNKNOWN:
                     continue
                 if ground_cond not in found:
