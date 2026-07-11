@@ -32,7 +32,8 @@ class Operator:
 # 「た」は UniDic では た(lemma=た)、「ない」は文脈により 無い/ない の2通り。
 _PATTERNS: list[tuple[tuple[str, ...], str, TruthValue, str | None]] = [
     # 義務・禁止: 真理値ではなくアトム様相へ載せる
-    (("べし", "だ"), "義務（べき）", TruthValue.TRUE, "義務"),
+    (("べし", "だ"), "義務（べきだ）", TruthValue.TRUE, "義務"),
+    (("べし",), "義務（べき）", TruthValue.TRUE, "義務"),  # べき単独（質問文等）
     (("て", "は", "行く", "ない"), "禁止（してはいけない）", TruthValue.TRUE, "禁止"),
     # 否定: 〜たわけではない / 〜るわけではない
     (("た", "訳", "で", "は", "無い"), "否定（わけではない）", TruthValue.FALSE, None),
@@ -41,15 +42,28 @@ _PATTERNS: list[tuple[tuple[str, ...], str, TruthValue, str | None]] = [
     # 不確実: 〜たとは限らない / 〜るとは限らない
     (("た", "と", "は", "限る", "ない"), "不確実（とは限らない）", TruthValue.UNKNOWN, None),
     (("と", "は", "断言", "出来る", "ない"), "不確実（とは断言できない）", TruthValue.UNKNOWN, None),
-    # かもしれない（推定真） — UniDic では か(副助詞)+も(係助詞)+知れる(動詞)+ない(助動詞)
+    # かもしれない（推定真）
+    # 「かも知れない」部は表面・lemma とも一定なので動詞の活用形に依存しない
     (("た", "か", "も", "知れる", "ない"), "推定（かもしれない）", TruthValue.PRESUMED_TRUE, None),
-    (("る", "か", "も", "知れる", "ない"), "推定（かもしれない）", TruthValue.PRESUMED_TRUE, None),
-    # に違いない（推定真: 強） — に(格助詞)+違い(名詞)+無い(形容詞)
+    (("か", "も", "知れる", "ない"), "推定（かもしれない）", TruthValue.PRESUMED_TRUE, None),
+    # に違いない（推定真: 強）
     (("た", "に", "違い", "無い"), "推定（に違いない）", TruthValue.PRESUMED_TRUE, None),
     (("る", "に", "違い", "無い"), "推定（に違いない）", TruthValue.PRESUMED_TRUE, None),
     (("に", "違い", "無い"), "推定（に違いない）", TruthValue.PRESUMED_TRUE, None),
     (("筈", "だ"), "推定（はずだ）", TruthValue.PRESUMED_TRUE, None),
     (("と", "は", "考える", "難い"), "推定偽（とは考えにくい）", TruthValue.PRESUMED_FALSE, None),
+    # 可能・できる
+    (("事", "が", "出来る"), "可能（ことができる）", TruthValue.TRUE, "可能"),
+    # 否定（進行形）: 〜ていない（する/為る はコアに残す）
+    # 「い」は UniDic で lemma=居る に正規化されるため「居る」でも定義
+    (("て", "居る", "ない"), "否定（ていない）", TruthValue.FALSE, None),
+    (("て", "いる", "ない"), "否定（ていない）", TruthValue.FALSE, None),
+    (("て", "い", "ない"), "否定（ていない）", TruthValue.FALSE, None),
+    # 否定（単純・形容詞）: 〜ない（最長一致で上に長いパターンがあると勝たない）
+    (("ない",), "否定（ない）", TruthValue.FALSE, None),
+    (("無い",), "否定（ない）", TruthValue.FALSE, None),
+    # 不確実（とは限らない・非過去形）: 承認するとは限らない 等
+    (("と", "は", "限る", "ない"), "不確実（とは限らない）", TruthValue.UNKNOWN, None),
     # 過去（デフォルト: 真）
     (("た",), "過去", TruthValue.TRUE, None),
     # 非過去
@@ -62,6 +76,10 @@ _PATTERNS: list[tuple[tuple[str, ...], str, TruthValue, str | None]] = [
     (("る", "です"), "丁寧非過去", TruthValue.TRUE, None),
     (("る", "ます"), "丁寧非過去", TruthValue.TRUE, None),
 ]
+
+# 最長一致を保証するため、パターン長の降順にソートしたリスト。
+# split_suffix / parse_operators / warn_unknown_suffix はこちらを参照する。
+_PATTERNS_BY_LENGTH = sorted(_PATTERNS, key=lambda p: len(p[0]), reverse=True)
 
 
 class OperatorParseError(Exception):
@@ -90,8 +108,8 @@ def split_suffix(tokens: list[Token]) -> tuple[list[Token], list[Token]]:
 
     lemmas = tuple(t.normalized for t in content_tokens)
 
-    # 最長一致でパターンを探す
-    for pattern_lemmas, _name, _truth, _modality in _PATTERNS:
+    # 最長一致でパターンを探す（長い順にソート済み）
+    for pattern_lemmas, _name, _truth, _modality in _PATTERNS_BY_LENGTH:
         if len(pattern_lemmas) > len(lemmas):
             continue
         if lemmas[-len(pattern_lemmas) :] == pattern_lemmas:
@@ -120,7 +138,12 @@ def parse_operators(suffix_tokens: list[Token]) -> Operator:
 
     lemmas = tuple(t.normalized for t in suffix_tokens)
 
-    for pattern_lemmas, name, truth, modality in _PATTERNS:
+    # 表面形による推定の上書き（lemma に潰れる「だろう→だ」「でしょう→です」を救出）
+    surfaces = tuple(t.surface for t in suffix_tokens)
+    if any(s in ("だろう", "でしょう") for s in surfaces):
+        return Operator("推定（だろう）", TruthValue.PRESUMED_TRUE)
+
+    for pattern_lemmas, name, truth, modality in _PATTERNS_BY_LENGTH:
         if len(pattern_lemmas) > len(lemmas):
             continue
         if lemmas[-len(pattern_lemmas) :] == pattern_lemmas:
@@ -136,7 +159,7 @@ def warn_unknown_suffix(suffix_tokens: list[Token]) -> str | None:
 
     lemmas = tuple(t.normalized for t in suffix_tokens)
 
-    for pattern_lemmas, _name, _truth, _modality in _PATTERNS:
+    for pattern_lemmas, _name, _truth, _modality in _PATTERNS_BY_LENGTH:
         if len(pattern_lemmas) > len(lemmas):
             continue
         if lemmas[-len(pattern_lemmas) :] == pattern_lemmas:

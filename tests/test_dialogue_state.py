@@ -91,12 +91,12 @@ class TestDialogueManager:
         assert "登録: 事実1件" in update_response
         assert "雨が降る() = 偽" in second_query
 
-    def test_unsupported_natural_sentence_returns_input_error(self):
+    def test_conditional_and_exception_accepted(self):
+        """条件文・例外文が Phase B で受理されることを確認。"""
         m = DialogueManager()
         response = m.process(
             "仕様変更がなければ納期短縮は可能。"
             "ただし部品納入が遅れた場合は不可能。"
-            "じゃあ今回は可能？"
         )
-        assert response.startswith("入力エラー:")
-        assert "自然文をJIRへ変換できません" in response
+        assert "登録:" in response
+        assert "規則" in response

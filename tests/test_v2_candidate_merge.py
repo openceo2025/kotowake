@@ -50,7 +50,8 @@ def test_merge_candidate_sets_combines_rule_and_model_candidates():
     ]
 
 
-def test_rule_bridge_failure_is_preserved_as_candidate_metadata():
+def test_rule_bridge_handles_simple_query():
+    """Phase B で単純な質問文が受理されることを確認。"""
     example = V2Example.from_jir(
         example_id="x",
         input="処理可能か？",
@@ -60,8 +61,9 @@ def test_rule_bridge_failure_is_preserved_as_candidate_metadata():
     candidate = build_rule_bridge_candidate(example)
 
     assert candidate.candidate_id == "rule-bridge"
-    assert "rule_bridge_error" in candidate.jir
-    assert candidate.metadata["error"]
+    # Phase B のコンバータは質問を受理する
+    assert "質問" in candidate.jir
+    assert "処理" in candidate.jir
 
 
 def test_candidate_merge_cli_writes_ranker_compatible_jsonl(tmp_path, capsys):
