@@ -124,7 +124,11 @@ CRITICAL RULES:
 13. FORBIDDEN: {A, B} set literals — use ドメイン述語名 after "in" for 閉世界, or A|B inside constraint atoms.
 14. FORBIDDEN: hash comments (# ...) in output.
 15. Closed world (〜のみ/だけ/限り) → create domain facts (D1, D2...) + 閉世界 line.
-16. Domain facts use IDs D1, D2... (not F1, F2) to distinguish them from regular facts."""
+16. Domain facts use IDs D1, D2... (not F1, F2) to distinguish them from regular facts.
+17. FORBIDDEN: comma (,) to join conditions in 規則/例外 — use かつ on a separate line.
+    Correct: 規則 R1: もし 条件1 = 真 かつ 条件2 = 真 ならば 結論 = 真
+    Wrong:   規則 R1: もし 条件1 = 真, 条件2 = 真 ならば 結論 = 真
+18. Every 事実/規則/例外/質問 line MUST be a complete, terminated line. Do not truncate output."""
 
 FEW_SHOT_EXAMPLES: list[dict[str, str]] = [
     # L0: Simple fact + question
@@ -365,9 +369,9 @@ def _try_generate_with_repair(
     base_url: str,
     model: str,
     api_key: str,
-    max_retries: int = 1,
+    max_retries: int = 2,
 ) -> CandidateResult:
-    """Generate a JIR candidate, with one self-repair retry on parse failure."""
+    """Generate a JIR candidate, with up to 2 self-repair retries on parse failure."""
     messages = build_conversion_prompt(example.input)
 
     # First attempt
@@ -393,29 +397,34 @@ def _try_generate_with_repair(
 
     result = _score_candidate(example, response)
 
-    # Self-repair: on parse/validate failure, send error back for one retry
-    if not result.parse_ok and max_retries > 0:
-        repair_messages = messages + [
-            {"role": "assistant", "content": response},
+    # Self-repair loop: on parse/validate failure, send error back for retry
+    repair_messages = messages
+    last_response = response
+    for attempt in range(max_retries):
+        if result.parse_ok:
+            break
+        repair_messages = repair_messages + [
+            {"role": "assistant", "content": last_response},
             {"role": "user", "content": (
                 f"Your JIR output has a syntax error:\n"
                 f"  {result.error}\n\n"
-                f"Please fix the error and output the corrected JIR ONLY. "
-                f"Do NOT use {{A, B}} — use a domain predicate name after 'in' for 閉世界."
+                f"Fix the error and output the corrected JIR ONLY. "
+                f"Reminders:\n"
+                f"- Use かつ (not comma) to join multiple conditions.\n"
+                f"- Do NOT use {{A, B}} — use a domain predicate name after 'in' for 閉世界.\n"
+                f"- Every line must be complete (not truncated)."
             )},
         ]
         try:
-            repaired = call_openai_compatible(
+            last_response = call_openai_compatible(
                 repair_messages,
                 base_url=base_url,
                 model=model,
                 api_key=api_key,
             )
-            repaired_result = _score_candidate(example, repaired)
-            if repaired_result.parse_ok:
-                return repaired_result
+            result = _score_candidate(example, last_response)
         except Exception:
-            pass  # keep original result on repair failure
+            break  # keep previous result on repair failure
 
     return result
 
