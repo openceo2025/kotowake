@@ -337,6 +337,7 @@ def natural_to_jir(text: str, start_id: int = 1) -> str:
             known_atoms.append(jir_literal)
             fact_id += 1
 
+    _expand_universal_over_domain(lines)
     _apply_priority_declarations(lines, priority_descriptors)
     _drop_duplicate_facts(lines)
     _generalise_class_rules(lines)
@@ -436,6 +437,107 @@ def _apply_priority_declarations(lines: list[str], descriptors: list[str]) -> No
         declaration = f"優先: {high[0]} > {low[0]}"
         if declaration not in lines:
             lines.append(declaration)
+
+
+# 領域の全体を指す言い方。個体名ではないので、そのまま役割値にはできない。
+# 「両便とも延着した」の 両便 は第一便と第二便の両方を指している。
+_UNIVERSAL_VALUE_PREFIXES = ("両", "全", "各")
+_UNIVERSAL_VALUE_WORDS = (
+    "どちら",
+    "どれ",
+    "いずれ",
+    "みんな",
+    "みな",
+    "皆",
+    "全員",
+    "全部",
+    "双方",
+    "両者",
+)
+
+
+def _is_universal_value(value: str) -> bool:
+    """役割値が個体ではなく領域全体を指しているか。"""
+    if value in _UNIVERSAL_VALUE_WORDS:
+        return True
+    return len(value) >= 2 and value.startswith(_UNIVERSAL_VALUE_PREFIXES)
+
+
+def _expand_universal_over_domain(lines: list[str]) -> None:
+    """領域全体を指す役割値を、領域の成員ごとの事実へ展開する。
+
+    「第一便と第二便は配送便である。両便とも延着した。」
+
+      事実 F3: 延着する(主体=両便) = 真
+      -> 事実 F3: 延着する(主体=第一便) = 真
+         事実 F4: 延着する(主体=第二便) = 真
+
+    両便 は個体名ではない。そのまま役割値に置くと、どの便のことか
+    分からないアトムになり、質問の 第二便 と結びつかない。
+
+    成員は文書が宣言している領域から取る。宣言が無ければ何もしない。
+    """
+    domain = _domain_predicate(lines)
+    if not domain:
+        return
+    members: list[str] = []
+    for line in lines:
+        matched = _FACT_LINE.match(line.strip())
+        if matched is None or matched.group("pred").strip() != domain:
+            continue
+        args = [a.strip() for a in matched.group("args").split(",") if a.strip()]
+        if len(args) == 1 and args[0].startswith("主体="):
+            members.append(args[0].split("=", 1)[1])
+    if len(members) < 2:
+        return
+
+    expanded: list[str] = []
+    for line in lines:
+        matched = _FACT_LINE_FULL.match(line.strip())
+        parsed = (
+            _ATOM_PATTERN.match(matched.group("atom").strip()) if matched else None
+        )
+        if parsed is None or parsed.group("pred").strip() == domain:
+            expanded.append(line)
+            continue
+        chunks = [a.strip() for a in parsed.group("args").split(",") if a.strip()]
+        target = next(
+            (
+                c
+                for c in chunks
+                if "=" in c and _is_universal_value(c.split("=", 1)[1])
+            ),
+            None,
+        )
+        if target is None:
+            expanded.append(line)
+            continue
+        role = target.split("=", 1)[0]
+        for member in members:
+            rebuilt = [f"{role}={member}" if c is target else c for c in chunks]
+            expanded.append(
+                f"事実 F?: {parsed.group('pred').strip()}({', '.join(rebuilt)})"
+                f" = {matched.group('value')}"
+            )
+    if expanded == lines:
+        return
+    # 展開で行が増えるので、事実の採番を振り直す。ID は採点対象外だが、
+    # 同じ ID が二つあると JIR として不正になる。
+    lines[:] = _renumber_facts(expanded)
+
+
+def _renumber_facts(lines: list[str]) -> list[str]:
+    """事実行の ID を出現順に振り直す。他の行種は触らない。"""
+    seq = 1
+    result: list[str] = []
+    for line in lines:
+        if line.startswith("事実 "):
+            body = line.split(":", 1)[1]
+            result.append(f"事実 F{seq}:{body}")
+            seq += 1
+        else:
+            result.append(line)
+    return result
 
 
 def _promote_contrasting_facts_for_priority(
@@ -723,6 +825,18 @@ def _domain_predicate(lines: list[str]) -> str:
     return candidates[0][1]
 
 
+def _has_universal_argument(literal: str) -> bool:
+    """リテラルの役割値に、領域全体を指す語が入っているか。"""
+    matched = _ATOM_PATTERN.match(literal.strip())
+    if matched is None:
+        return False
+    return any(
+        _is_universal_value(chunk.split("=", 1)[1].strip())
+        for chunk in matched.group("args").split(",")
+        if "=" in chunk
+    )
+
+
 def _quantified_query(
     sentence: str,
     literal: str,
@@ -748,6 +862,10 @@ def _quantified_query(
     elif any(marker in sentence for marker in _EXISTS_MARKERS):
         quantifier = "存在"
     elif any(marker in sentence for marker in _FORALL_MARKERS):
+        quantifier = "全称"
+    elif _has_universal_argument(literal):
+        # 「全便が延着したか」の 全便 は個体ではなく領域全体を指す。
+        # 語尾ではなく引数の側に量化子が現れる形。
         quantifier = "全称"
     else:
         return ""
@@ -2725,7 +2843,15 @@ def _extract_arguments(
 
             if role not in args:
                 args[role] = value[0]
-        elif tok.surface in {"は", "も"} and tok.pos == "助詞":
+        elif (tok.surface in {"は", "も"} and tok.pos == "助詞") or (
+            # 「両便とも延着した」の とも は接尾辞に分類されるが、
+            # 直前の名詞句を主題として立てる働きは「も」と同じである。
+            # 助詞として扱わないと項が一つも取れず、述語だけの事実になる。
+            tok.surface == "とも"
+            and tok.pos == "接尾辞"
+            and i > 0
+            and tokens[i - 1].pos == "名詞"
+        ):
             value = _find_value_before_particle(tokens, i)
             if value is not None and not _is_frame_setting_topic(tokens, i):
                 topic_values.append(value[0])
