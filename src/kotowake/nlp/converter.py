@@ -342,6 +342,8 @@ def natural_to_jir(text: str, start_id: int = 1) -> str:
     _apply_closed_world(lines, closure_sentences)
     _align_fact_atoms(lines, rule_atoms)
     _restore_elided_roles(lines)
+    # 表記を揃えたあとで重なる事実が出るので、もう一度落とす。
+    _drop_duplicate_facts(lines)
     _align_query_atoms(lines, query_slots, known_atoms)
     return "\n".join(lines)
 
@@ -1197,7 +1199,16 @@ _CLOSURE_MARKERS = (
     "これで全部",
     "で全部",
     "に限る",
+    # 「範囲が確定している」も外延を閉じる宣言である。
+    "で確定している",
+    "で確定です",
+    "範囲で確定",
 )
+
+# 「これ以外に〜ない」型の閉世界宣言。指示詞で既出の外延を指し、
+# それ以外が無いと述べる。上の語彙標識と違い、否定と組で初めて閉じる。
+_CLOSURE_EXHAUSTIVE = ("これ以外", "それ以外", "この他", "その他", "以外に")
+_CLOSURE_NEGATIONS = ("ない", "ありません", "いない", "いません", "存在しない")
 
 
 _QUERY_LINE = re.compile(r"^質問 \S+: (?P<pred>[^()]+)\((?P<args>[^)]*)\) = \?$")
@@ -1217,7 +1228,24 @@ def _query_uses_role(lines: list[str], predicate: str, role: str) -> bool:
 
 
 def _is_closure_declaration(text: str) -> bool:
-    return any(marker in text for marker in _CLOSURE_MARKERS)
+    if any(marker in text for marker in _CLOSURE_MARKERS):
+        return True
+    # 「提出したのはこの二人だけだ」— 焦点が指示詞なら、個体の限定ではなく
+    # 外延そのものを閉じている。指示詞の指す先は既出の領域である。
+    if (
+        "のは" in text
+        and any(d in text for d in _DEMONSTRATIVES)
+        and any(p in text for p in ("だけ", "のみ"))
+    ):
+        return True
+    # 「これ以外に提出した者はいない」「提出の記録はこれ以外にない」
+    # 指示詞で既出の外延を指し、それ以外の存在を否定する形。
+    return any(m in text for m in _CLOSURE_EXHAUSTIVE) and any(
+        text.rstrip("。！？ 　").endswith(n) for n in _CLOSURE_NEGATIONS
+    )
+
+
+_DEMONSTRATIVES = ("この", "その", "これら", "それら", "上記", "以上の")
 
 
 def _apply_closed_world(lines: list[str], closure_sentences: list[str]) -> None:
