@@ -1623,10 +1623,18 @@ def _sentence_to_literal_from_tokens(tokens: list[Token]) -> tuple[str, str] | N
         state = _trailing_state_predicate(core_tokens)
         if not state:
             return None
+        # 「である」の枝（下）と同じく、トピックはクラス述語の主体になる。
+        # 「クジラは哺乳類だ」→ 哺乳類(主体=クジラ)。この対応がないと
+        # コピュラが「だ」か「である」かで主体の有無が変わってしまう。
+        args: dict[str, str] = {}
+        if not _ends_with_state_suffix(core_tokens):
+            topic = _topic_before_state(core_tokens)
+            if topic and topic != state:
+                args["主体"] = topic
         if operator is None:
-            return _build_literal(state, {}, None), "真"
+            return _build_literal(state, args, None), "真"
         return (
-            _build_literal(state, {}, operator.modality),
+            _build_literal(state, args, operator.modality),
             str(operator.truth_result),
         )
 
@@ -1667,6 +1675,13 @@ def _sentence_to_literal_from_tokens(tokens: list[Token]) -> tuple[str, str] | N
             _build_literal(args["主体"], {}, operator.modality),
             str(truth),
         )
+
+    # アスペクトの完了動詞は、行為そのものではなくその終了を述べる助動詞的な語である。
+    # 「原田は品質記録の確認を終えた」の命題は 終える(対象=確認) ではなく
+    # 確認する(主体=原田, 対象=品質記録)。完了は真理値に吸収される。
+    aspectual = _aspectual_completion(predicate, args, core_tokens, pred_index)
+    if aspectual is not None:
+        predicate, args = aspectual
 
     # 事象名詞の存在も同じ。「落雷があった」-> 有る(主体=落雷) ではなく 落雷()。
     # 場所などを伴う存在文（「太郎が部屋にいる」）は対象外にする。
@@ -2021,6 +2036,75 @@ def _find_predicate_index(tokens: list[Token]) -> int | None:
         if tokens[i].pos == "形状詞":
             return i
     return None
+
+
+def _aspectual_completion(
+    predicate: str,
+    args: dict[str, str],
+    tokens: list[Token],
+    pred_index: int,
+) -> tuple[str, dict[str, str]] | None:
+    """完了動詞 + サ変名詞 を、その行為の述語へ畳み込む。
+
+    「原田は品質記録の確認を終えた」
+      -> 終える(主体=原田, 対象=確認)      ← 行為が引数に落ちている
+      -> 確認する(主体=原田, 対象=品質記録) ← 本来の命題
+
+    完了動詞は語彙の意味ではなくアスペクト（行為の終了）を担う。
+    行為が引数側に入ったままだと、質問「品質記録を確認したか」と
+    述語が一致しない。有限の語表で決まるので規則側で処理する（CLAUDE.md §2.1）。
+
+    「の」で連体修飾された名詞句があればそれを 対象 に繰り上げる。
+    無ければ引数のない述語にする（「検査を終えた」-> 検査する()）。
+    条件が揃わない場合は None を返し、元の解析を残す。
+    """
+    if predicate not in _COMPLETION_VERBS:
+        return None
+    action_role = "対象"
+    action = args.get("対象")
+    if not action:
+        # 「杉本による品質記録の確認が完了した」— 行為が主格に立つ形。
+        # ただし畳み込むのは連体修飾を伴うときだけにする。修飾のない
+        # 「作業が完了した」は 完了する(主体=作業) のままが正しい。
+        action = args.get("主体")
+        action_role = "主体"
+        if not action or not _is_modified_noun(tokens, pred_index, action):
+            return None
+
+    # 引数側に入っている行為名詞が、実際にサ変名詞として文中にあるか確認する。
+    action_index = next(
+        (
+            i
+            for i in range(pred_index - 1, -1, -1)
+            if tokens[i].pos == "名詞" and tokens[i].surface == action
+        ),
+        None,
+    )
+    if action_index is None:
+        return None
+
+    new_args = {k: v for k, v in args.items() if k != action_role}
+    # 「品質記録の確認」— 直前が「の」なら、その被修飾名詞句が真の対象。
+    if action_index >= 2 and tokens[action_index - 1].surface == "の":
+        modifier = _find_value_before_particle(tokens, action_index - 1)
+        if modifier is not None:
+            new_args["対象"] = modifier[0]
+    # 「による」の動作主は、畳み込んだ行為述語の主体である。
+    if action_role == "主体" and "相手" in new_args and "主体" not in new_args:
+        new_args["主体"] = new_args.pop("相手")
+    return f"{action}する", new_args
+
+
+def _is_modified_noun(tokens: list[Token], pred_index: int, value: str) -> bool:
+    """`value` が「〜の」で連体修飾された位置に現れるか。"""
+    for i in range(1, pred_index):
+        if tokens[i].pos == "名詞" and tokens[i].surface == value:
+            if tokens[i - 1].surface == "の":
+                return True
+    return False
+
+
+_COMPLETION_VERBS = frozenset({"完了する", "終える", "終わる", "済ませる", "済む"})
 
 
 def _predicate_from_tokens(tokens: list[Token], pred_index: int) -> str:

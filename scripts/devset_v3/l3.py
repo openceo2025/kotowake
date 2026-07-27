@@ -139,7 +139,7 @@ ROWS: list[tuple[str, str, str, str, str, str]] = [
      "事実 F1: 常勤(主体=永井) = 真\n"
      "事実 F2: 有資格(主体=永井) = 真\n"
      "質問 Q1: 主任就任(主体=永井, 可能) = ?",
-     "VARIABLE_RULE", "formal", "easy", "none"),
+     "VARIABLE_RULE", "formal", "easy", "paraphrase"),
 
     # ── residual: paraphrase（総称の言い回し） ───────────────────
     ("任意の受給者は現況届を出す。三宅は受給者だ。三宅は現況届を出すか？",

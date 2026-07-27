@@ -122,6 +122,39 @@ def _normalize(text: str) -> str:
     return unicodedata.normalize("NFKC", text).replace(" ", "")
 
 
+def is_constructible(predicate: str, normalized_input: str) -> bool:
+    """述語名を、入力に現れる断片だけで組み立てられるか。
+
+    「在庫が尽きたとき」から 在庫切れ は作れない（切れ が入力に無い）。
+    「視程が回復すれば」から 視程回復 は作れる（視程 と 回復 が両方ある）。
+
+    前者は 尽きる->切れ という同義語辞書を要求しており、
+    CLAUDE.md §2.1 が NN 側へ割り当てた残差である。
+    residual_type を none にしてはならない。
+
+    貪欲に最長一致で切り出す。すべて切り出せれば構成可能。
+    """
+    remaining = re.sub(r"(する|した|される|できる)$", "", predicate.strip())
+    if not remaining:
+        return True
+    position = 0
+    while position < len(remaining):
+        matched_length = 0
+        for length in range(len(remaining) - position, 0, -1):
+            piece = remaining[position : position + length]
+            if len(piece) == 1 and not re.match(r"[一-龥]", piece):
+                # 仮名 1 文字は活用の残りとみなして飛ばす
+                matched_length = 1
+                break
+            if piece in normalized_input:
+                matched_length = length
+                break
+        if matched_length == 0:
+            return False
+        position += matched_length
+    return True
+
+
 def _shares_material(predicate: str, normalized_input: str) -> bool:
     """述語名が入力と語彙的な素材を共有しているか。
 
