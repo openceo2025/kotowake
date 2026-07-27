@@ -327,7 +327,9 @@ def natural_to_jir(text: str, start_id: int = 1) -> str:
                 fact_id += 1
                 continue
             query_slots.append((len(lines), f"Q{fact_id}", jir_literal))
-            quantified = _quantified_query(cs.text, jir_literal, f"Q{fact_id}", lines)
+            quantified = _quantified_query(
+                cs.text, jir_literal, f"Q{fact_id}", lines, truth_val
+            )
             lines.append(quantified or f"質問 Q{fact_id}: {jir_literal} = ?")
             fact_id += 1
         else:
@@ -666,8 +668,34 @@ _FACT_LINE = re.compile(r"^事実 \S+: (?P<pred>[^()]+)\((?P<args>[^)]*)\) = \S+
 
 
 # 量化のトリガ語。文末の疑問文に現れたときだけ量化質問に変える。
-_EXISTS_MARKERS = ("誰か", "いずれか", "だれか", "一人でも", "少なくとも一")
-_FORALL_MARKERS = ("全員", "すべて", "全て", "皆", "みな", "いずれも", "全部")
+_EXISTS_MARKERS = (
+    "誰か",
+    "いずれか",
+    "だれか",
+    "一人でも",
+    "少なくとも一",
+    "少なくとも1",
+    "一名でも",
+    "どれか",
+)
+_FORALL_MARKERS = (
+    "全員",
+    "すべて",
+    "全て",
+    "皆",
+    "みな",
+    "いずれも",
+    "全部",
+    "一人残らず",
+    "ひとり残らず",
+    "もれなく",
+    "漏れなく",
+    "例外なく",
+    "軒並み",
+)
+# 否定と呼応して全称否定を作る語。「誰も出していない」は
+# 「全員が出していない」であり、存在の否定ではない。
+_NEGATIVE_FORALL_MARKERS = ("誰も", "だれも", "何も", "どれも", "一人も", "一つも")
 
 
 def _domain_predicate(lines: list[str]) -> str:
@@ -696,17 +724,28 @@ def _domain_predicate(lines: list[str]) -> str:
 
 
 def _quantified_query(
-    sentence: str, literal: str, query_id: str, lines: list[str]
+    sentence: str,
+    literal: str,
+    query_id: str,
+    lines: list[str],
+    truth: str = "真",
 ) -> str:
     """量化トリガを含む質問を 量化 文へ変える。
 
     「誰かが書類を提出したか？」
       -> 量化 Q1: 存在 ?X in 人: 提出する(主体=?X, 対象=書類) = 真
+    「誰も提出していないか？」
+      -> 量化 Q1: 全称 ?X in 人: 提出する(主体=?X, 対象=書類) = 偽
 
     領域は文書が宣言した所属述語から取る。宣言が無ければ量化しない
     （範囲の無い量化は論理層で評価できないため、通常の質問に留める）。
     """
-    if any(marker in sentence for marker in _EXISTS_MARKERS):
+    value = truth
+    if any(marker in sentence for marker in _NEGATIVE_FORALL_MARKERS):
+        # 「誰も〜ない」は存在の否定ではなく全称の否定である。
+        # 否定は呼応する文末が担っているので、真理値はそこから取る。
+        quantifier = "全称"
+    elif any(marker in sentence for marker in _EXISTS_MARKERS):
         quantifier = "存在"
     elif any(marker in sentence for marker in _FORALL_MARKERS):
         quantifier = "全称"
@@ -721,6 +760,12 @@ def _quantified_query(
     if not matched:
         return ""
     predicate = matched.group("pred").strip()
+    # 「全員提出したか」では 全員 がサ変名詞に連なり述語名へ吸われる。
+    # 量化子は述語の一部ではないので剥がす。
+    for marker in _FORALL_MARKERS + _EXISTS_MARKERS + _NEGATIVE_FORALL_MARKERS:
+        if predicate.startswith(marker) and len(predicate) > len(marker):
+            predicate = predicate[len(marker):]
+            break
     if predicate == domain:
         return ""
 
@@ -736,7 +781,7 @@ def _quantified_query(
         role_args = sorted(a for a in rest if "=" in a)
         modality = [a for a in rest if "=" not in a]
         atom = f"{predicate}({', '.join(['主体=?X'] + role_args + modality)})"
-    return f"量化 {query_id}: {quantifier} ?X in {domain}: {atom} = 真"
+    return f"量化 {query_id}: {quantifier} ?X in {domain}: {atom} = {value}"
 
 
 def _fact_template_for(predicate: str, domain: str, lines: list[str]) -> str | None:
