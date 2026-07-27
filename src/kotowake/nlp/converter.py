@@ -1146,10 +1146,21 @@ def _try_parse_conditional(text: str) -> ClassifiedSentence | None:
     # 条件部の述語インデックスを決定。
     # 「確認できましたら」の ます のような補助形は飛ばす。
     cond_pred_index = cond_idx - 1
-    while (
+    while cond_pred_index > 0 and (
+        (
+            tokens[cond_pred_index].pos == "助動詞"
+            and tokens[cond_pred_index].normalized in _AUXILIARY_NORMALS
+        )
+        # 「許認可が下りていれば」の 居る は相の標識であって条件の述語ではない。
+        # 条件は 下りる(主体=許認可) であり 居る(主体=許認可) ではない。
+        or _is_aspectual_auxiliary(tokens, cond_pred_index)
+    ):
+        cond_pred_index -= 1
+    # 相の補助動詞を飛ばしたときは、接続の「て」も述語ではない。
+    if (
         cond_pred_index > 0
-        and tokens[cond_pred_index].pos == "助動詞"
-        and tokens[cond_pred_index].normalized in _AUXILIARY_NORMALS
+        and tokens[cond_pred_index].pos == "助詞"
+        and tokens[cond_pred_index].surface in ("て", "で")
     ):
         cond_pred_index -= 1
     cond_marker = tokens[cond_idx]
@@ -2021,6 +2032,28 @@ def _has_passive_auxiliary(tokens: list[Token]) -> bool:
     )
 
 
+def _is_aspectual_auxiliary(tokens: list[Token], index: int) -> bool:
+    """「て」に続く 居る/有る/おく/しまう が、本動詞ではなく相の標識かを判定する。
+
+    「花子は報告書を確認している」の 居る は存在動詞ではない。命題は
+    確認する(主体=花子, 対象=報告書) である。これを述語に採ると
+    居る(主体=花子, 対象=報告書) となり、何をしたのかが消える。
+
+    否定形「確認していない」は文末演算子として剥がれるため従来も正しく
+    動いていた。肯定形だけが落ちていた。
+    """
+    if index < 1:
+        return False
+    if tokens[index].normalized not in _ASPECTUAL_AUXILIARIES:
+        return False
+    previous = tokens[index - 1]
+    return previous.pos == "助詞" and previous.surface in ("て", "で")
+
+
+# 「て」に接続して相を表す補助動詞。本動詞としての用法は「て」の有無で分かれる。
+_ASPECTUAL_AUXILIARIES = frozenset({"居る", "有る", "置く", "仕舞う"})
+
+
 def _find_predicate_index(tokens: list[Token]) -> int | None:
     """コア領域から述語の位置を右から探す。
 
@@ -2030,6 +2063,8 @@ def _find_predicate_index(tokens: list[Token]) -> int | None:
     # まず動詞・形容詞を探す
     for i in range(len(tokens) - 1, -1, -1):
         if tokens[i].pos in ("動詞", "形容詞"):
+            if _is_aspectual_auxiliary(tokens, i):
+                continue
             return i
     # 見つからなければ形状詞を探す
     for i in range(len(tokens) - 1, -1, -1):

@@ -79,6 +79,39 @@ class TestFrameSettingTopicIsNotArgument:
         assert jir("試合は中止か？") == "質問 Q1: 中止(主体=試合) = ?"
 
 
+class TestTeIruIsAspectNotPredicate:
+    """「〜ている」の 居る は相の標識であって述語ではない。
+
+    否定形「確認していない」は文末演算子として剥がれるため従来も正しかった。
+    肯定形だけが 居る(主体=花子, 対象=報告書) に潰れていた。
+    """
+
+    def test_declarative_teiru(self):
+        assert (
+            jir("花子は報告書を確認している。")
+            == "事実 F1: 確認する(主体=花子, 対象=報告書) = 真"
+        )
+
+    def test_passive_teiru(self):
+        assert jir("資料は提出されている。") == "事実 F1: 提出する(対象=資料) = 真"
+
+    def test_negative_teiru_unchanged(self):
+        assert (
+            jir("花子は報告書を確認していない。")
+            == "事実 F1: 確認する(主体=花子, 対象=報告書) = 偽"
+        )
+
+    def test_condition_clause_teiru(self):
+        assert (
+            jir("免許を保有していれば運転できる。")
+            == "規則 R1: もし 免許保有() = 真 ならば 運転(可能) = 真"
+        )
+
+    def test_iru_as_main_verb_survives(self):
+        # 「て」が前になければ 居る は本動詞である。
+        assert jir("太郎は席にいる。") == "事実 F1: 居る(主体=太郎, 相手=席) = 真"
+
+
 class TestAspectualCompletionFolds:
     """完了動詞は行為の終了を述べるだけで、命題は行為そのものである。"""
 
