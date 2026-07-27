@@ -213,6 +213,14 @@ def natural_to_jir(text: str, start_id: int = 1) -> str:
                 # 直前の規則の結論アトムを引き継いで否定する（原則+ただし書き）。
                 inherited = last_conclusion
                 if not inherited:
+                    # 継承元が規則として立っていないなら、直前の事実を規則へ
+                    # 昇格させる。例外が続くこと自体が、その主張が例外を許す
+                    # 規則だった証拠である（CLAUDE.md §2.2 の「は」= 既定規則）。
+                    inherited = _promote_preceding_fact_to_rule(lines, rule_id)
+                    if inherited:
+                        rule_atoms.append(inherited)
+                        rule_id += 1
+                if not inherited:
                     lines.append(f"# 警告: 例外の結論を継承できない: {cs.original_text!r}")
                     continue
                 conclusion = inherited
@@ -369,6 +377,49 @@ def _align_fact_atoms(lines: list[str], rule_atoms: list[str]) -> None:
         replacement = _best_atom_match(atom, rule_atoms)
         if replacement:
             lines[index] = f"{matched.group('head')}{replacement} = {matched.group('value')}"
+
+
+def _promote_preceding_fact_to_rule(lines: list[str], rule_id: int) -> str:
+    """直前の事実を、その主題を条件とする規則へ昇格させ、結論を返す。
+
+    「会員は割引を受けられる。例外として、セール期間中は受けられない。」
+
+      事実 F1: 受ける(主体=会員, 対象=割引) = 真
+      -> 規則 R1: もし 会員() = 真 ならば 受ける(対象=割引) = 真
+
+    例外が後続すること自体が、前文が例外を許す規則（defeasible rule）で
+    あった証拠である。CLAUDE.md §2.2 の「『鳥は飛ぶ』は全称ではなく
+    例外を許す規則」そのもので、語彙辞書は要らない。
+
+    昇格できなければ空文字列を返す（呼び出し側が警告を出す）。
+    """
+    index = next(
+        (i for i in range(len(lines) - 1, -1, -1) if lines[i].startswith("事実 ")),
+        None,
+    )
+    if index is None:
+        return ""
+    matched = _FACT_LINE_FULL.match(lines[index].strip())
+    if matched is None or matched.group("value") != "真":
+        return ""
+    parsed = _ATOM_PATTERN.match(matched.group("atom").strip())
+    if parsed is None:
+        return ""
+
+    subject = ""
+    rest: list[str] = []
+    for chunk in parsed.group("args").split(","):
+        chunk = chunk.strip()
+        if chunk.startswith("主体="):
+            subject = chunk.split("=", 1)[1]
+        elif chunk:
+            rest.append(chunk)
+    if not subject:
+        return ""
+
+    conclusion = f"{parsed.group('pred').strip()}({', '.join(rest)})"
+    lines[index] = f"規則 R{rule_id}: もし {subject}() = 真 ならば {conclusion} = 真"
+    return conclusion
 
 
 def _drop_duplicate_facts(lines: list[str]) -> None:
