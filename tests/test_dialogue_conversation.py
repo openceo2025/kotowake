@@ -27,7 +27,9 @@ class TestCanonicalScenario:
 
         asked = conv.send("出荷できるか？")
         assert asked.kind == TURN_QUESTION
-        assert "在庫あり" in asked.asked_atom
+        # 「在庫があれば」の条件は 在庫() （事象名詞そのものが命題）。
+        # 以前は 在庫あり() を出しており、同じ命題が二つの述語に分裂していた。
+        assert "在庫" in asked.asked_atom
 
         answered = conv.send("あるよ")
         assert answered.kind == TURN_ANSWER

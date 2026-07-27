@@ -110,6 +110,8 @@ class ClassifiedSentence:
     cond_text: str = ""            # 条件部のJIRリテラル（RULE/EXCEPTIONの場合）
     conc_text: str = ""            # 帰結部のJIRリテラル（RULE/EXCEPTIONの場合）
     cond_negated: bool = False     # 条件部が否定か（なければ → 偽）
+    conc_value: str = "真"         # 帰結部の真理値（「〜しない」なら偽）
+    conc_elided: bool = False      # 帰結が省略され、前の規則から継承すべきか
     priority_rules: tuple[str, str] = ("", "")  # (high, low) for PRIORITY
 
 
@@ -170,6 +172,12 @@ def natural_to_jir(text: str, start_id: int = 1) -> str:
     # 質問の述語を文書内の既存アトムへ揃えるため、出現したアトムを集める
     known_atoms: list[str] = []
     query_slots: list[tuple[int, str, str]] = []  # (行番号, 質問ID, アトム)
+    # 直前の規則の結論。ただし書きが結論を省略したときに引き継ぐ。
+    last_conclusion = ""
+    # 規則が立てたアトム。事実側の表記を揃える基準になる。
+    rule_atoms: list[str] = []
+    # 閉世界を宣言している文（「〜はこの範囲で閉じる」）
+    closure_sentences: list[str] = []
 
     for cs in classified:
         if cs.kind == SentenceKind.PRIORITY:
@@ -182,11 +190,46 @@ def natural_to_jir(text: str, start_id: int = 1) -> str:
             # 条件文 → 規則 / 例外
             kind_str = "例外" if cs.kind == SentenceKind.EXCEPTION else "規則"
             cond_val = "偽" if cs.cond_negated else "真"
+
+            conclusion = cs.conc_text
+            conc_val = cs.conc_value
+
+            # 例外の結論が前の規則と同じ述語なら、引数も引き継ぐ。
+            # 「出荷を認める。ただし…認めない」の「認めない」に目的語は無いが、
+            # 指しているのは元の 認める(対象=出荷) である。
+            if (
+                cs.kind == SentenceKind.EXCEPTION
+                and conclusion
+                and last_conclusion
+                and _same_predicate(conclusion, last_conclusion)
+                and _arg_count(conclusion) < _arg_count(last_conclusion)
+            ):
+                conclusion = last_conclusion
+
+            if cs.conc_elided or not conclusion:
+                # 「ただし〜は不可」は結論が省略されている。
+                # 直前の規則の結論アトムを引き継いで否定する（原則+ただし書き）。
+                inherited = last_conclusion
+                if not inherited:
+                    lines.append(f"# 警告: 例外の結論を継承できない: {cs.original_text!r}")
+                    continue
+                conclusion = inherited
+                conc_val = "偽"
+
             lines.append(
-                f"{kind_str} R{rule_id}: もし {cs.cond_text} = {cond_val} ならば {cs.conc_text} = 真"
+                f"{kind_str} R{rule_id}: もし {cs.cond_text} = {cond_val} "
+                f"ならば {conclusion} = {conc_val}"
             )
-            known_atoms.extend((cs.cond_text, cs.conc_text))
+            known_atoms.extend((cs.cond_text, conclusion))
+            rule_atoms.extend((cs.cond_text, conclusion))
+            if cs.kind == SentenceKind.RULE:
+                last_conclusion = conclusion
             rule_id += 1
+            continue
+
+        # 閉世界の宣言文は事実にしない。文書末で 閉世界 行に変える。
+        if cs.kind == SentenceKind.FACT and _is_closure_declaration(cs.text):
+            closure_sentences.append(cs.text)
             continue
 
         # 「AとBは Nである」は複数の所属事実に展開する（L4/L5 の前提）
@@ -208,6 +251,25 @@ def natural_to_jir(text: str, start_id: int = 1) -> str:
                     known_atoms.append(literal)
                     fact_id += 1
                 continue
+
+            # 「在庫はあり、与信超過ではない。」のような並列の事実は分けて登録する。
+            # 一つにまとめると、後半の否定が前半の真理値を上書きしてしまう。
+            clauses = _split_coordinated_facts(cs.text)
+            if len(clauses) >= 2:
+                emitted = False
+                for clause in clauses:
+                    parsed_clause = _sentence_to_literal(clause)
+                    if parsed_clause is None:
+                        continue
+                    literal, value = parsed_clause
+                    if not _is_valid_predicate(literal.split("(", 1)[0]):
+                        continue
+                    lines.append(f"事実 F{fact_id}: {literal} = {value}")
+                    known_atoms.append(literal)
+                    fact_id += 1
+                    emitted = True
+                if emitted:
+                    continue
 
         # FACT / QUERY: 文をパース
         parsed = _sentence_to_literal(cs.text)
@@ -237,8 +299,119 @@ def natural_to_jir(text: str, start_id: int = 1) -> str:
 
     _generalise_class_rules(lines)
     _promote_generic_topics(lines)
+    _apply_closed_world(lines, closure_sentences)
+    _align_fact_atoms(lines, rule_atoms)
+    _restore_elided_roles(lines)
     _align_query_atoms(lines, query_slots, known_atoms)
     return "\n".join(lines)
+
+
+# 事実行の分解（事実 F1: <アトム> = <真理値>）
+_FACT_LINE_FULL = re.compile(
+    r"^(?P<head>事実 \S+: )(?P<atom>.+?) = (?P<value>\S+)$"
+)
+
+
+def _align_fact_atoms(lines: list[str], rule_atoms: list[str]) -> None:
+    """事実のアトムを、同じ文書の規則が立てたアトムへ揃える。
+
+    「検査に合格すれば…」で規則が 検査合格() を立てた文書で、
+    事実が「検査に合格した」から 合格する(相手=検査) になると、
+    同じ命題が二つのアトムに分裂して規則が発火しない。
+
+    語彙辞書は使わない。文書内で既に使われているアトムとの
+    **語彙的な重なり**だけで同定する。
+    """
+    if not rule_atoms:
+        return
+    for index, line in enumerate(lines):
+        matched = _FACT_LINE_FULL.match(line.strip())
+        if not matched:
+            continue
+        atom = matched.group("atom").strip()
+        if atom in rule_atoms:
+            continue
+        replacement = _best_atom_match(atom, rule_atoms)
+        if replacement:
+            lines[index] = f"{matched.group('head')}{replacement} = {matched.group('value')}"
+
+
+def _restore_elided_roles(lines: list[str]) -> None:
+    """並列文で省略された役割を、同じ述語の別の事実から補う。
+
+    「赤松は要件を満たしたが、黒木は満たしていない」の後半には目的語が無い。
+    同一文書に 満たす(主体=赤松, 対象=要件) があるなら、
+    欠けているのは 対象=要件 だと文書内の証拠だけで決まる。
+    """
+    facts: list[tuple[int, str, dict[str, str], str, str]] = []
+    for index, line in enumerate(lines):
+        matched = _FACT_LINE_FULL.match(line.strip())
+        if not matched:
+            continue
+        atom = matched.group("atom").strip()
+        parsed = _ATOM_PATTERN.match(atom)
+        if not parsed:
+            continue
+        args = {}
+        extras = []
+        for chunk in parsed.group("args").split(","):
+            chunk = chunk.strip()
+            if "=" in chunk:
+                role, value = chunk.split("=", 1)
+                args[role.strip()] = value.strip()
+            elif chunk:
+                extras.append(chunk)
+        facts.append(
+            (index, parsed.group("pred").strip(), args, ", ".join(extras), matched.group("value"))
+        )
+
+    for position, (index, predicate, args, extras, value) in enumerate(facts):
+        richer = None
+        for other_position, (_i, other_pred, other_args, _e, _v) in enumerate(facts):
+            if other_position == position or other_pred != predicate:
+                continue
+            if set(args) < set(other_args):
+                richer = other_args
+                break
+        if richer is None:
+            continue
+        filled = dict(args)
+        for role, role_value in richer.items():
+            filled.setdefault(role, role_value)
+        parts = [f"{k}={v}" for k, v in sorted(filled.items())]
+        if extras:
+            parts.append(extras)
+        head = lines[index].split(":", 1)[0]
+        lines[index] = f"{head}: {predicate}({', '.join(parts)}) = {value}"
+
+
+def _best_atom_match(atom: str, candidates: list[str]) -> str:
+    """同じ命題を指しているとみなせる既存アトムを探す。
+
+    条件は厳しくする: 候補が 0 項述語で、その述語名が
+    元アトムの述語名と引数値をすべて材料として含むこと。
+    「合格する(相手=検査)」-> 材料 {合格, 検査} -> 検査合格() に一致。
+    """
+    matched = _ATOM_PATTERN.match(atom)
+    if not matched:
+        return ""
+    predicate = matched.group("pred").strip()
+    stem = predicate.rstrip("するした")
+    values = [
+        a.split("=", 1)[1].strip()
+        for a in matched.group("args").split(",")
+        if "=" in a
+    ]
+    if not values or not stem:
+        return ""
+    for candidate in candidates:
+        cand = _ATOM_PATTERN.match(candidate)
+        if not cand or cand.group("args").strip():
+            continue  # 0 項述語だけを相手にする
+        name = cand.group("pred").strip()
+        if stem in name and all(value in name for value in values):
+            return candidate
+    return ""
 
 
 # 規則行の分解用（もし <条件> = <値> ならば <結論> = <値>）
@@ -382,13 +555,19 @@ def _promote_generic_topics(lines: list[str]) -> None:
         if value not in classes:
             continue  # 主体がクラス名でなければ総称文ではない
 
-        # 主体をクラス名から変数へ置き換え、他の引数はそのまま残す
+        # 主体をクラス名から変数へ置き換え、他の引数はそのまま残す。
+        # ただし同じ述語を質問側が 対象 で使っているなら、そちらへ揃える。
+        # 「危険物は施錠保管する。…施錠保管されるか？」の 危険物 は
+        # 保管する主体ではなく被保管物である。文書内の証拠だけで決める。
+        variable_role = "対象" if _query_uses_role(lines, predicate, "対象") else "主体"
         rest = [a for a in args if not a.startswith("主体=")]
         role_args = [a for a in rest if "=" in a]
         modality = [a for a in rest if "=" not in a]
-        conclusion = f"{predicate}({', '.join(['主体=?X'] + sorted(role_args) + modality)})"
+        conclusion = (
+            f"{predicate}({', '.join([f'{variable_role}=?X'] + sorted(role_args) + modality)})"
+        )
         lines[index] = (
-            f"規則 R総称{rule_seq}: もし {value}(主体=?X) = 真 ならば {conclusion} = 真"
+            f"規則 R{rule_seq}: もし {value}(主体=?X) = 真 ならば {conclusion} = 真"
         )
         rule_seq += 1
 
@@ -494,8 +673,42 @@ def _align_query_atoms(
         replacement = next(
             (v for v in sorted(_possibility_variants(atom)) if v in known), ""
         )
+        if not replacement:
+            replacement = _same_values_different_roles(atom, known_atoms)
         if replacement:
             lines[index] = f"質問 {query_id}: {replacement} = ?"
+
+
+def _same_values_different_roles(atom: str, candidates: list[str]) -> str:
+    """述語と引数の値が同じで、役割名だけ違う既存アトムを探す。
+
+    「発電機を稼働する」で規則が 稼働する(対象=発電機) を立てた文書で、
+    質問が「発電機は稼働するか」だとトピックが主体に落ちる。
+    同じ命題を指しているのだから、規則側の役割へ揃える。
+    """
+    matched = _ATOM_PATTERN.match(atom.strip())
+    if not matched:
+        return ""
+    predicate = matched.group("pred").strip()
+    values = sorted(
+        a.split("=", 1)[1].strip()
+        for a in matched.group("args").split(",")
+        if "=" in a
+    )
+    if not values:
+        return ""
+    for candidate in candidates:
+        other = _ATOM_PATTERN.match(candidate.strip())
+        if not other or other.group("pred").strip() != predicate:
+            continue
+        other_values = sorted(
+            a.split("=", 1)[1].strip()
+            for a in other.group("args").split(",")
+            if "=" in a
+        )
+        if other_values == values and candidate != atom:
+            return candidate
+    return ""
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -581,6 +794,196 @@ def _try_parse_priority(text: str) -> ClassifiedSentence | None:
     return None
 
 
+# 帰結が省略されていることを示す裸の不能標識。
+# 「ただし悪天候の場合は不可」の「不可」は述語ではなく、
+# 直前の規則の結論を否定せよという指示である。
+_BARE_IMPOSSIBILITY = (
+    "不可",
+    "不可能",
+    "不許可",
+    "認められない",
+    "できない",
+    "だめ",
+    "駄目",
+    "この限りでない",
+    "この限りではない",
+)
+
+
+# 状態名詞にかかる接尾語で、述語名から落とすもの。
+# 「停止処分中」の「中」は状態の継続を示すだけで、命題の同一性には関与しない。
+_STATE_TRAILERS = ("中", "時", "際", "場合")
+
+
+def _topic_condition(body: str) -> str:
+    """条件標識のない例外文から、主題を 0 項の条件述語として取り出す。
+
+    「停止処分中は利用できない」-> 停止処分()
+    主題（「は」の直前）の名詞句だけを見る。動詞側は結論の省略なので使わない。
+    """
+    tokens = tokenize(body)
+    for index, token in enumerate(tokens):
+        if token.pos == "助詞" and token.surface in ("は", "が") and index >= 1:
+            end = index - 1
+            if not _is_nominal(tokens[end]):
+                continue
+            start = _nominal_run_start(tokens, end)
+            name = _nominal_phrase(tokens, start, end)
+            for trailer in _STATE_TRAILERS:
+                if name.endswith(trailer) and len(name) > len(trailer):
+                    name = name[: -len(trailer)]
+                    break
+            return f"{name}()" if name else ""
+    return ""
+
+
+# 閉世界を宣言する言い回し（L5）。
+# 「この範囲で閉じる」「この二名で閉じる」「記録はこれで全部」など、
+# 明示的に外延を閉じる宣言だけを受ける。通常の「不明」を偽に潰さない。
+_CLOSURE_MARKERS = (
+    "で閉じる",
+    "で閉じます",
+    "範囲で閉じ",
+    "に限られる",
+    "で尽きる",
+    "これで全部",
+    "で全部",
+    "に限る",
+)
+
+
+_QUERY_LINE = re.compile(r"^質問 \S+: (?P<pred>[^()]+)\((?P<args>[^)]*)\) = \?$")
+
+
+def _query_uses_role(lines: list[str], predicate: str, role: str) -> bool:
+    """同じ述語の質問が、その役割を使っているか。
+
+    総称文の昇格でどの役割を変数にするかを、文書内の証拠から決めるのに使う。
+    """
+    for line in lines:
+        matched = _QUERY_LINE.match(line.strip())
+        if matched and matched.group("pred").strip() == predicate:
+            if f"{role}=" in matched.group("args"):
+                return True
+    return False
+
+
+def _is_closure_declaration(text: str) -> bool:
+    return any(marker in text for marker in _CLOSURE_MARKERS)
+
+
+def _apply_closed_world(lines: list[str], closure_sentences: list[str]) -> None:
+    """閉世界の宣言文を `閉世界` 行へ変える（L5）。
+
+    どの述語を閉じるかは宣言文の主題から取り、範囲は文書が宣言している
+    領域述語（`_domain_predicate`）を使う。どちらかが定まらなければ
+    何も足さない。閉世界は明示宣言があるときだけ有効であり、
+    推測で世界を閉じてはならない（CLAUDE.md §2.3）。
+    """
+    if not closure_sentences:
+        return
+    domain = _domain_predicate(lines)
+    if not domain:
+        return
+
+    # 事実側で使われているアトムのうち、宣言文が言及している述語を閉じる
+    fact_atoms: list[str] = []
+    for line in lines:
+        matched = _FACT_LINE.match(line.strip())
+        if matched:
+            fact_atoms.append(f"{matched.group('pred').strip()}({matched.group('args')})")
+
+    closure_seq = 1
+    for sentence in closure_sentences:
+        for atom in fact_atoms:
+            predicate = atom.split("(", 1)[0]
+            # 宣言文は語幹で述べる（「閲覧はこの二名で閉じる」に「閲覧する」は無い）
+            stem = predicate[:-2] if predicate.endswith("する") else predicate
+            if predicate == domain or not stem or stem not in sentence:
+                continue
+            matched = _ATOM_PATTERN.match(atom)
+            if not matched:
+                continue
+            rest = [
+                a.strip()
+                for a in matched.group("args").split(",")
+                if a.strip() and not a.strip().startswith("主体=")
+            ]
+            scoped = f"{predicate}({', '.join(['主体=?X'] + sorted(rest))})"
+            line = f"閉世界 C{closure_seq}: {scoped} in {domain}"
+            if line not in lines:
+                lines.append(line)
+                closure_seq += 1
+            break
+
+
+# 並列した事実を区切る連用中止・接続の形。読点で切る前に語尾で判定する。
+_COORDINATION_ENDINGS = ("であり", "があり", "はあり", "がなく", "はなく", "であって", "でなく")
+
+
+def _split_coordinated_facts(text: str) -> list[str]:
+    """「AはXであり、BはYではない」を独立した文へ割る。
+
+    読点で切っただけでは前半が文として閉じないので、
+    連用中止の語尾を終止形へ戻してから返す。
+    切れなければ空リスト（呼び出し側は従来経路を使う）。
+    """
+    body = text.strip().rstrip("。！？")
+    if "、" not in body:
+        return []
+    head, _, tail = body.partition("、")
+    head, tail = head.strip(), tail.strip()
+    if not head or not tail:
+        return []
+
+    # 逆接の「〜が、〜」も並列の事実である。
+    # 「赤松は要件を満たしたが、黒木は満たしていない」は二つの命題。
+    if head.endswith("が") and len(head) > 1:
+        return [f"{head[:-1]}。", f"{tail}。"]
+
+    for ending in _COORDINATION_ENDINGS:
+        if head.endswith(ending):
+            if ending.endswith("あり"):
+                closed = head[: -len("あり")] + "ある"
+            elif ending.endswith("なく"):
+                closed = head[: -len("なく")] + "ない"
+            elif ending == "であり":
+                closed = head[: -len("であり")] + "である"
+            elif ending == "であって":
+                closed = head[: -len("であって")] + "である"
+            elif ending == "でなく":
+                closed = head[: -len("でなく")] + "でない"
+            else:
+                closed = head
+            return [f"{closed}。", f"{tail}。"]
+    return []
+
+
+def _same_predicate(left: str, right: str) -> bool:
+    return left.split("(", 1)[0].strip() == right.split("(", 1)[0].strip()
+
+
+def _arg_count(literal: str) -> int:
+    matched = _ATOM_PATTERN.match(literal.strip())
+    if not matched:
+        return 0
+    return len([a for a in matched.group("args").split(",") if a.strip()])
+
+
+def _is_bare_impossibility(text: str) -> bool:
+    """帰結部が裸の不能標識だけか。"""
+    stripped = text.strip().strip("。、！？ 　")
+    if not stripped:
+        return False
+    for marker in _BARE_IMPOSSIBILITY:
+        if stripped == marker or stripped == f"は{marker}" or stripped.endswith(marker):
+            # 「Xは不可」のように主題がついていても、内容語が不能標識だけなら省略
+            head = stripped[: len(stripped) - len(marker)].strip("は 　")
+            if not head:
+                return True
+    return False
+
+
 def _try_parse_exception(text: str) -> ClassifiedSentence | None:
     """例外文のパースを試みる。
 
@@ -605,15 +1008,24 @@ def _try_parse_exception(text: str) -> ClassifiedSentence | None:
                     original_text=text,
                     cond_text=rule.cond_text,
                     conc_text=rule.conc_text,
+                    cond_negated=rule.cond_negated,
+                    conc_value=rule.conc_value,
+                    conc_elided=rule.conc_elided,
                 )
-            # 条件標識がない場合: 例外文全体を条件として扱う
-            return ClassifiedSentence(
-                kind=SentenceKind.EXCEPTION,
-                text="",
-                original_text=text,
-                cond_text=body,
-                conc_text="",  # 規則と結論を共有（前の規則から引き継ぎ）
-            )
+            # 条件標識がない場合: 「〜は…ない」の主題を条件として読む。
+            # 「ただし停止処分中は利用できない」-> もし 停止処分() ならば <前の結論> = 偽
+            topic = _topic_condition(body)
+            if topic:
+                return ClassifiedSentence(
+                    kind=SentenceKind.EXCEPTION,
+                    text="",
+                    original_text=text,
+                    cond_text=topic,
+                    conc_text="",
+                    conc_value="偽",
+                    conc_elided=True,
+                )
+            return None
     return None
 
 
@@ -685,18 +1097,30 @@ def _try_parse_conditional(text: str) -> ClassifiedSentence | None:
             state_start = _nominal_run_start(tokens, state_end)
             state = _nominal_phrase(tokens, state_start, state_end)
             conc_tokens = tokens[cond_idx + 1 :]
-            conc_result = (
-                _sentence_to_literal_from_tokens(conc_tokens) if conc_tokens else None
-            )
-            if state and conc_result is not None:
-                return ClassifiedSentence(
-                    kind=SentenceKind.RULE,
-                    text="",
-                    original_text=text,
-                    cond_text=f"{state}()",
-                    conc_text=conc_result[0],
-                    cond_negated=False,
-                )
+            if state and conc_tokens:
+                # 帰結が裸の不能標識なら省略。前の規則の結論を引き継ぐ。
+                if _is_bare_impossibility("".join(t.surface for t in conc_tokens)):
+                    return ClassifiedSentence(
+                        kind=SentenceKind.RULE,
+                        text="",
+                        original_text=text,
+                        cond_text=f"{state}()",
+                        conc_text="",
+                        cond_negated=False,
+                        conc_value="偽",
+                        conc_elided=True,
+                    )
+                conc_result = _sentence_to_literal_from_tokens(conc_tokens)
+                if conc_result is not None:
+                    return ClassifiedSentence(
+                        kind=SentenceKind.RULE,
+                        text="",
+                        original_text=text,
+                        cond_text=f"{state}()",
+                        conc_text=conc_result[0],
+                        cond_negated=False,
+                        conc_value=conc_result[1],
+                    )
         return None
 
     cond_pred_token = tokens[cond_pred_index]
@@ -723,10 +1147,26 @@ def _try_parse_conditional(text: str) -> ClassifiedSentence | None:
     if not conc_tokens:
         return None
 
+    # 帰結が「不可」「だめ」のような裸の不能標識なら、前の規則の結論を
+    # 引き継ぐべき省略である（「ただし悪天候の場合は不可」）。
+    conc_surface = "".join(t.surface for t in conc_tokens)
+    if _is_bare_impossibility(conc_surface):
+        return ClassifiedSentence(
+            kind=SentenceKind.RULE,
+            text="",
+            original_text=text,
+            cond_text=cond_literal,
+            conc_text="",
+            cond_negated=cond_is_negated,
+            conc_value="偽",
+            conc_elided=True,
+        )
+
     conc_result = _sentence_to_literal_from_tokens(conc_tokens)
     if conc_result is None:
         return None
-    conc_literal, _ = conc_result  # 帰結部の真理値は常に真扱い
+    # 帰結部の真理値を捨てない。「〜しない」「〜できない」は偽である。
+    conc_literal, conc_value = conc_result
 
     return ClassifiedSentence(
         kind=SentenceKind.RULE,
@@ -735,6 +1175,7 @@ def _try_parse_conditional(text: str) -> ClassifiedSentence | None:
         cond_text=cond_literal,
         conc_text=conc_literal,
         cond_negated=cond_is_negated,
+        conc_value=conc_value,
     )
 
 
@@ -798,18 +1239,25 @@ def _build_cond_literal(
                 return f"{''.join(nouns)}()", False
             return None, False
         else:
-            # 「Aがあれば」→ Aあり()
+            # 「Aがあれば」「Aがある場合」→ A()
+            # 事象名詞の存在はその事象そのものであり、「あり」を述語名に足すと
+            # 同じ命題が 重複投薬() と 重複投薬あり() に分裂する。
             if args:
                 subject = args.get("主体", list(args.values())[0])
-                return f"{subject}あり()", False
+                return f"{subject}()", False
             nouns = [t.surface for t in arg_tokens if t.pos in ("名詞", "接尾辞")]
             if nouns:
-                return f"{''.join(nouns)}あり()", False
+                return f"{''.join(nouns)}()", False
             return None, False
 
     elif pred_lemma in ("為る", "する"):
-        # サ変動詞条件: 直前の名詞 + する
-        nouns = [t.surface for t in arg_tokens if t.pos in ("名詞", "接尾辞")]
+        # サ変動詞条件。条件節では名詞化された複合状態名詞になる。
+        # 「検査に合格すれば」-> 検査合格()   （合格する(相手=検査) ではない）
+        # 「処方が確認できれば」-> 処方確認()
+        # 日本語の複合名詞化そのもので、条件を状態として述べる標準的な形。
+        nouns = [t.surface for t in arg_tokens if t.pos in ("名詞", "接尾辞", "接頭辞")]
+        if len(nouns) >= 2:
+            return f"{''.join(nouns)}()", False
         if nouns:
             pred = f"{nouns[-1]}する"
             role_strs = ", ".join(f"{k}={v}" for k, v in sorted(args.items()))
@@ -823,6 +1271,16 @@ def _build_cond_literal(
         nouns = [t.surface for t in arg_tokens if t.pos in ("名詞", "接尾辞")]
         if nouns:
             return f"{nouns[-1]}(可能)", False
+        return None, False
+
+    elif pred_lemma in ("れる", "られる"):
+        # 受身のサ変条件: 「補助金が交付されれば」→ 補助金交付()
+        # 受身の助動詞を述語にすると れる(主体=補助金) になり、意味が消える。
+        nouns = [t.surface for t in arg_tokens if t.pos in ("名詞", "接尾辞", "接頭辞")]
+        if len(nouns) >= 2:
+            return f"{''.join(nouns)}()", False
+        if nouns:
+            return f"{nouns[0]}()", False
         return None, False
 
     elif pred_lemma in _OCCURRENCE_VERBS and "主体" in args:
@@ -1084,6 +1542,23 @@ def _sentence_to_literal_from_tokens(tokens: list[Token]) -> tuple[str, str] | N
     args = _extract_arguments(core_tokens, pred_index, passive=passive)
 
     operator = parse_operators(suffix_tokens)
+
+    # 生起の軽動詞では、主語の事象名詞そのものが命題である。
+    # 「苦情が入った」-> 入る(主体=苦情) ではなく 苦情()。条件節と同じ扱い。
+    if predicate in _OCCURRENCE_VERBS and args.get("主体") and len(args) == 1:
+        return (
+            _build_literal(args["主体"], {}, operator.modality),
+            str(operator.truth_result),
+        )
+
+    # 事象名詞の存在も同じ。「落雷があった」-> 有る(主体=落雷) ではなく 落雷()。
+    # 場所などを伴う存在文（「太郎が部屋にいる」）は対象外にする。
+    if predicate in ("有る", "ある") and set(args) == {"主体"}:
+        return (
+            _build_literal(args["主体"], {}, operator.modality),
+            str(operator.truth_result),
+        )
+
     return _build_literal(predicate, args, operator.modality), str(operator.truth_result)
 
 
@@ -1260,7 +1735,8 @@ _OCCURRENCE_VERBS = frozenset(
 )
 
 # 名詞句を構成しうる品詞（述語名や引数値の連結に使う）
-_NOMINAL_POS = frozenset({"名詞", "接尾辞", "形状詞"})
+# 接頭辞を含めないと「悪天候」が「天候」になる。
+_NOMINAL_POS = frozenset({"名詞", "接尾辞", "形状詞", "接頭辞"})
 
 
 def _is_nominal(token: Token) -> bool:
@@ -1422,12 +1898,19 @@ def _find_predicate_index(tokens: list[Token]) -> int | None:
 
 
 def _predicate_from_tokens(tokens: list[Token], pred_index: int) -> str:
-    """述語基本形を返す。サ変名詞 + する は一つの述語に戻す。"""
+    """述語基本形を返す。サ変名詞 + する は一つの述語に戻す。
+
+    サ変名詞が複合語のときは全体を取る。直前の1トークンだけを見ると
+    「施錠保管する」が「保管する」になり、別の述語になってしまう。
+    """
     predicate = tokens[pred_index].normalized
     if predicate in {"為る", "する"} and pred_index > 0:
-        prev = tokens[pred_index - 1]
-        if prev.pos == "名詞":
-            return f"{prev.surface}する"
+        end = pred_index - 1
+        if tokens[end].pos == "名詞":
+            start = end
+            while start > 0 and tokens[start - 1].pos in ("名詞", "接頭辞"):
+                start -= 1
+            return f"{_nominal_phrase(tokens, start, end)}する"
     return predicate
 
 
@@ -1473,11 +1956,14 @@ def _extract_arguments(
             if value is not None:
                 topic_values.append(value[0])
 
+    # トピックの既定役割。受身では主題は被動作主なので対象に置く。
+    # 「調査は開始されるか」の 調査 は開始する主体ではない。
+    primary, secondary = ("対象", "主体") if passive else ("主体", "対象")
     for value in topic_values:
-        if "主体" not in args:
-            args["主体"] = value
-        elif "対象" not in args and value != args["主体"]:
-            args["対象"] = value
+        if primary not in args:
+            args[primary] = value
+        elif secondary not in args and value != args[primary]:
+            args[secondary] = value
 
     return args
 
