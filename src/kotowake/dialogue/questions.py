@@ -12,10 +12,14 @@ delegating clarification wording to a model.
 from __future__ import annotations
 
 from collections.abc import Iterable
+from typing import TYPE_CHECKING
 
 from ..logic.engine import MissingPremise, QueryResult
 from ..logic.truth_values import TruthValue
 from ..nlp.holes import HoleProposal
+
+if TYPE_CHECKING:  # pragma: no cover - 型のためだけの参照
+    from ..logic.inquiry import InquiryPlan
 
 
 def render_hole_questions(holes: Iterable[HoleProposal]) -> str:
@@ -60,6 +64,31 @@ def render_missing_premise_questions(missing: Iterable[MissingPremise]) -> str:
     lines.append("質問:")
     for index, premise in enumerate(items, start=1):
         lines.append(f"  {index}. {premise.atom} は成り立つか？")
+    return "\n".join(lines)
+
+
+def render_prioritised_missing_premise_questions(plan: "InquiryPlan") -> str:
+    """情報利得順に並べた不足前提を質問にする（roadmap-v3 G5）。
+
+    `render_missing_premise_questions` の発見順版と違い、
+    「まずこれを聞くべき」という順序とその理由を明示する。
+    集合の中身は同じで、順序と理由書きだけが加わる。
+    """
+    if not plan.scores:
+        return ""
+
+    lines = [
+        f"判定に必要な未確定情報は{plan.dimension}つ。",
+        "",
+        "最も効く問いから順に:",
+    ]
+    for index, score in enumerate(plan.scores, start=1):
+        lines.append(f"  {index}. {score.atom} は成り立つか？")
+        lines.append(f"     理由: {score.reason()}")
+    first = plan.first
+    if first is not None and first.decisive:
+        lines.append("")
+        lines.append(f"まず {first.atom} を確認すれば、真偽どちらでも結論が定まる。")
     return "\n".join(lines)
 
 

@@ -1,0 +1,24 @@
+{
+  "candidates": 8,
+  "eval": "examples/v2_dev_eval.jsonl",
+  "examples": 74,
+  "natural": {
+    "first_turn_ok": 0.75,
+    "reached_conclusion": 0.75
+  },
+  "seeded": {
+    "asked": 0.0,
+    "grounded": 1.0,
+    "reached_conclusion": 1.0
+  },
+  "seeded_facts_stripped": {
+    "asked": 1.0,
+    "grounded": 1.0,
+    "multi_question_examples": 1,
+    "question_counts": {
+      "1": 7,
+      "2": 1
+    },
+    "reached_conclusion": 1.0
+  }
+}

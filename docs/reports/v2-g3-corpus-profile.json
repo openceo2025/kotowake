@@ -1,0 +1,193 @@
+{
+  "capability_distance": {
+    "dev_eval": 0.5668351278107375,
+    "dev_pool_v2": 0.22005420054200542,
+    "dev_tune": 0.5801877661633759,
+    "frozen (read only)": 0.0,
+    "golden (all non-frozen)": 0.10134515890613449
+  },
+  "comparisons": [
+    {
+      "left": "dev_tune + dev_pool_v2",
+      "right": "dev_eval",
+      "right_covered_by_left": 0.96,
+      "shared_predicates": 24
+    },
+    {
+      "left": "dev_tune + dev_pool_v2",
+      "right": "frozen (read only)",
+      "right_covered_by_left": 0.07399103139013453,
+      "shared_predicates": 33
+    }
+  ],
+  "profiles": [
+    {
+      "capability": {
+        "L0": 143,
+        "L1": 13,
+        "L2": 4,
+        "L3": 1,
+        "L4": 1,
+        "L5": 4,
+        "L6": 2
+      },
+      "capability_shares": {
+        "L0": 0.8511904761904762,
+        "L1": 0.07738095238095238,
+        "L2": 0.023809523809523808,
+        "L3": 0.005952380952380952,
+        "L4": 0.005952380952380952,
+        "L5": 0.023809523809523808,
+        "L6": 0.011904761904761904
+      },
+      "distinct_predicates": 38,
+      "mean_input_length": 32.398809523809526,
+      "name": "dev_tune",
+      "predicates_per_row": 0.2261904761904762,
+      "residual": {
+        "multiclause": 1,
+        "none": 65,
+        "paraphrase": 101,
+        "register": 1
+      },
+      "rows": 168,
+      "warnings": [
+        "語彙多様性が低い: 38述語 / 168行 = 0.23（テンプレート同族の疑い）",
+        "能力層が偏っている: L0 が 85.1% を占める"
+      ]
+    },
+    {
+      "capability": {
+        "L0": 34,
+        "L1": 16,
+        "L2": 14,
+        "L3": 4,
+        "L4": 4,
+        "L5": 14,
+        "L6": 4
+      },
+      "capability_shares": {
+        "L0": 0.37777777777777777,
+        "L1": 0.17777777777777778,
+        "L2": 0.15555555555555556,
+        "L3": 0.044444444444444446,
+        "L4": 0.044444444444444446,
+        "L5": 0.15555555555555556,
+        "L6": 0.044444444444444446
+      },
+      "distinct_predicates": 90,
+      "mean_input_length": 42.666666666666664,
+      "name": "dev_pool_v2",
+      "predicates_per_row": 1.0,
+      "residual": {
+        "multiclause": 2,
+        "none": 64,
+        "paraphrase": 17,
+        "register": 7
+      },
+      "rows": 90,
+      "warnings": []
+    },
+    {
+      "capability": {
+        "L0": 62,
+        "L1": 5,
+        "L2": 2,
+        "L3": 1,
+        "L4": 1,
+        "L5": 2,
+        "L6": 1
+      },
+      "capability_shares": {
+        "L0": 0.8378378378378378,
+        "L1": 0.06756756756756757,
+        "L2": 0.02702702702702703,
+        "L3": 0.013513513513513514,
+        "L4": 0.013513513513513514,
+        "L5": 0.02702702702702703,
+        "L6": 0.013513513513513514
+      },
+      "distinct_predicates": 25,
+      "mean_input_length": 31.743243243243242,
+      "name": "dev_eval",
+      "predicates_per_row": 0.33783783783783783,
+      "residual": {
+        "none": 35,
+        "paraphrase": 38,
+        "register": 1
+      },
+      "rows": 74,
+      "warnings": [
+        "能力層が偏っている: L0 が 83.8% を占める"
+      ]
+    },
+    {
+      "capability": {
+        "?": 5,
+        "L0": 64,
+        "L1": 49,
+        "L2": 40,
+        "L3": 41,
+        "L4": 29,
+        "L5": 17,
+        "L6": 30
+      },
+      "capability_shares": {
+        "?": 0.01818181818181818,
+        "L0": 0.23272727272727273,
+        "L1": 0.1781818181818182,
+        "L2": 0.14545454545454545,
+        "L3": 0.14909090909090908,
+        "L4": 0.10545454545454545,
+        "L5": 0.06181818181818182,
+        "L6": 0.10909090909090909
+      },
+      "distinct_predicates": 70,
+      "mean_input_length": 31.12,
+      "name": "golden (all non-frozen)",
+      "predicates_per_row": 0.2545454545454545,
+      "residual": {
+        "?": 275
+      },
+      "rows": 275,
+      "warnings": []
+    },
+    {
+      "capability": {
+        "L0": 100,
+        "L1": 68,
+        "L2": 41,
+        "L3": 37,
+        "L4": 41,
+        "L5": 32,
+        "L6": 50
+      },
+      "capability_shares": {
+        "L0": 0.27100271002710025,
+        "L1": 0.1842818428184282,
+        "L2": 0.1111111111111111,
+        "L3": 0.1002710027100271,
+        "L4": 0.1111111111111111,
+        "L5": 0.08672086720867209,
+        "L6": 0.13550135501355012
+      },
+      "distinct_predicates": 446,
+      "mean_input_length": 39.6910569105691,
+      "name": "frozen (read only)",
+      "predicates_per_row": 1.2086720867208671,
+      "residual": {
+        "multiclause": 7,
+        "ni_ambiguity": 6,
+        "none": 257,
+        "normalization": 7,
+        "paraphrase": 53,
+        "register": 18,
+        "scramble": 6,
+        "unknown_predicate": 5,
+        "zero_pronoun": 10
+      },
+      "rows": 369,
+      "warnings": []
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "dimension": 1024,
+  "eval": "examples/v2_dev_eval.jsonl",
+  "examples": 74,
+  "lexical": {
+    "mrr": 0.8720319698580568,
+    "top1": 0.7837837837837838,
+    "top5": 0.972972972972973
+  },
+  "match_similarity_mean": 1.0,
+  "miss_similarity_mean": 0.6526958959519069,
+  "queries": 74,
+  "random_top1": 0.013513513513513514,
+  "role_swap": {
+    "lexical_mean": 0.727240361321514,
+    "n": 63,
+    "vsa_mean": 0.41673638465060614
+  },
+  "rule_content_match": 24,
+  "vsa_atomic": {
+    "mrr": 0.8092695225367861,
+    "top1": 0.7027027027027027,
+    "top5": 0.9324324324324325
+  },
+  "vsa_compositional": {
+    "mrr": 0.8204020836693472,
+    "top1": 0.7162162162162162,
+    "top5": 0.9459459459459459
+  }
+}

@@ -77,6 +77,31 @@ class SolverEvaluation(TraceStep):
 
 
 @dataclass(frozen=True)
+class InquiryOrdering(TraceStep):
+    """不足前提を情報利得順に並べた記録（roadmap-v3 G5）。
+
+    「なぜこの問いを先に選んだか」を証明列に残すためのステップ。
+    既定の推論経路では生成されない。順序づけを明示的に要求したときだけ
+    追加される加算的な記録であり、結論・真理値には一切影響しない。
+    """
+
+    _atom: Atom  # 目標アトム
+    dimension: int  # 順序づけ前の未知次元 = 不足前提の個数
+    ordered: tuple[tuple[str, str], ...] = ()  # (前提アトム, 選んだ理由)
+
+    @property
+    def atom(self) -> Atom:
+        return self._atom
+
+    def describe(self) -> str:
+        head = f"問いの順序づけ: {self._atom} の未知前提 {self.dimension} 件を情報利得順に整列"
+        lines = [head]
+        for index, (premise, reason) in enumerate(self.ordered, start=1):
+            lines.append(f"  {index}. {premise} — {reason}")
+        return "\n".join(lines)
+
+
+@dataclass(frozen=True)
 class ConflictResolution(TraceStep):
     _atom: Atom
     winners: tuple[str, ...]  # 勝ち残った主張の出所ID
@@ -84,12 +109,19 @@ class ConflictResolution(TraceStep):
     reason: str  # 明示的優先 / 事実の優先 / 例外規則の優先 / 確定の優先 / 併合
     value: TruthValue
     competing: tuple[tuple[str, str, TruthValue], ...] = ()
+    tension: int = 0  # 確定が吸収した反対証拠の量（CLAUDE.md §4「証明列に緊張を記録」）
 
     @property
     def atom(self) -> Atom:
         return self._atom
 
     def describe(self) -> str:
+        """日本語の「根拠:」行。
+
+        `tension` は意図的にここへ出さない。レンダラ出力は golden・凍結評価が
+        文字列一致で固定しているため、G0（表現の変更のみ）では変えない。
+        緊張は構造データとして TraceRecord.tension に永続化する。
+        """
         if self.losers:
             return (
                 f"衝突解決: {self._atom} について {'/'.join(self.winners)} が "

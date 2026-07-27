@@ -893,3 +893,377 @@ The intended personality of the system:
 
 The strongest value of this project is not that it speaks Japanese naturally.  
 The value is that it uses Japanese linguistic structure to extract propositions and reason over them explicitly.
+
+---
+
+## 19. Current Repository Snapshot and Next Implementation Directive (2026-07-19)
+
+This section is the current handoff to Claude Code running with DeepSeek.
+When it conflicts with an older roadmap or report, use this section and current
+repository artifacts as the implementation priority.  Sections 0-18 remain the
+architectural contract.
+
+### 19.1 Development Environment and Working Rules
+
+The same checkout is observed from Windows/Codex and edited from WSL2/Claude Code:
+
+```text
+Windows path: C:\dev\kotowake
+WSL2 path:    /mnt/c/dev/kotowake
+Python:       /mnt/c/dev/kotowake/.venv/bin/python
+GPU:          NVIDIA RTX 3080 Ti 12GB, exposed by the Windows driver
+```
+
+Run implementation commands in WSL2:
+
+```bash
+cd /mnt/c/dev/kotowake
+.venv/bin/python -m pytest -q
+```
+
+Operational rules:
+
+```text
+- Start every turn with git status --short --branch and preserve unrelated work.
+- Do not stage or rewrite Windows/WSL file-mode-only or line-ending-only changes.
+- Never write API keys, model credentials, prompts containing secrets, or raw secrets to the repo.
+- Do not make live paid API calls unless the user explicitly asks for a run.
+- Implement and test API behavior with injected callers/fakes so the normal test suite is offline.
+- Treat examples/v2_eval_phaseA.jsonl as immutable frozen evaluation data.
+- Do not mine its gold JIR, predicates, roles, or failure cases for prompts, rules, dictionaries, or training data.
+- Do not overwrite historical generated corpora.  Produce a versioned new artifact or a quarantine report.
+```
+
+### 19.2 Verified State of the Repository
+
+As of this snapshot:
+
+```text
+Branch: v2-logic-trace-architecture
+Phase 0-3 task board: complete
+Python source files: 61
+Test files: 32
+Tests: 228 passed, 2 third-party SWIG deprecation warnings
+```
+
+The symbolic route is the healthy part of the system:
+
+```text
+JIR parser / validator
+canonical AST
+facts / rules / exceptions / priorities
+L0-L6 logic features
+contradiction and missing-premise handling
+serializable Trace
+dialogue state
+Trace-grounded renderer and E2E route
+```
+
+The bottleneck is the input boundary, not the symbolic core or renderer:
+
+```text
+natural Japanese -> canonical JIR/AST candidates
+```
+
+Current honest frozen-set reference:
+
+```text
+examples/v2_eval_phaseA.jsonl: 369 examples, frozen
+rule bridge content_match:     69/369 = 18.7%
+DeepSeek LLM content_match:   131/369 = 35.5%
+DeepSeek parse_ok:            365/369
+DeepSeek accepted gate:       361/369
+```
+
+Do not use the older statement in `docs/phaseC-next-steps.md` that the full LLM
+run is unmeasured.  Reconcile older documentation against
+`docs/reports/phaseC-llm-eval.md` and `data/phaseC/report.json` before citing it.
+
+The latest paraphrase-factory output is not train-ready:
+
+```text
+data/paraphrase_factory/report.json:
+  inputs: 254
+  output records: 761
+  accepted records: 347
+  rejected records: 414
+  generator model == judge model: deepseek-v4-pro
+
+data/paraphrase_factory/accepted.jsonl:
+  232/347 accepted JSONL records contain multiple candidate lines
+  1,249 actual non-empty candidate lines are bundled into 347 records
+  accepted row 46 includes a candidate that changes a true fact into
+  "確認まではしていないのではないか", so bundle-level acceptance is unsound
+```
+
+The current split is ID-disjoint but not semantic-family-disjoint:
+
+```text
+v2_dev_tune <-> v2_dev_eval:
+  exact input overlap: 0
+  canonical AST content-family overlap: 23
+
+v2_dev_pool_v2 <-> v2_dev_eval:
+  exact input overlap: 5
+  canonical AST content-family overlap: 10
+```
+
+Therefore, current `data/paraphrase_factory/*` is a diagnostic/probe artifact.
+It must not be copied directly into dev-eval or model training.
+
+Tokenizer inspection also blocks a blind mT5 route.  Raw mT5 SentencePiece
+merged particles and logical endings (`子は`, `を確認`, `していない`), while the
+Japanese BERT tokenizer with morphological pre-segmentation isolated them.
+This establishes an input-layer constraint; it does not make the current corpus
+safe to train on.
+
+### 19.3 Architecture Decision
+
+Keep the existing hybrid boundary:
+
+```text
+continuous representations / embeddings:
+  candidate search, predicate normalization, paraphrase similarity, ranking
+
+discrete JIR / canonical AST:
+  explicit meaning commitment, roles, scope, modality, quantification
+
+deterministic symbolic core:
+  truth assignment, inference, contradiction, priority, missing premises, Trace
+```
+
+Do not replace logical negation, scope, roles, exceptions, or proof with vector
+arithmetic.  A latent-space experiment may propose or rank candidates, but it
+must not be the final authority over truth.
+
+### 19.4 Immediate Task: P4-090 Data Integrity Gate
+
+P4-090 is a prerequisite inserted before the older P4-100 parser-expansion
+proposal.  Complete it before fine-tuning a model or generating another large
+paraphrase run.
+
+Implement this in small, inspectable modules.  Prefer a reusable module under
+`src/kotowake/v2/` plus thin CLIs in `scripts/`; do not leave all behavior in one
+large script.
+
+#### P4-090A: One Candidate per Record
+
+Change paraphrase generation so the model returns a structured JSON candidate
+list.  Parse and validate each candidate separately.
+
+Required behavior:
+
+```text
+- one JSONL row = exactly one paraphrase candidate
+- a paraphrase field containing CR or LF is invalid in the new schema
+- k means the target number of individual candidates, not response bundles
+- deduplicate after Unicode/whitespace normalization
+- reject empty candidates and exact copies of the original
+- judge each candidate independently
+- malformed structured output fails closed and is recorded; it is never accepted implicitly
+- a legacy line-oriented fallback, if retained, must split and judge each non-empty line separately
+```
+
+Do not automatically promote lines split from legacy accepted bundles.  The old
+judge evaluated the bundle, not each line.  A migration/audit command may split
+them only into `quarantine` records that require re-judging or human review.
+
+#### P4-090B: Versioned Provenance Contract
+
+Every candidate row must carry enough provenance to reproduce its status:
+
+```text
+schema_version
+candidate_id
+source_example_id
+root_example_id
+ast_family_id
+source_dataset
+source_split
+original
+paraphrase
+gold_jir
+persona
+generator_model
+judge_model
+generator_prompt_version
+judge_prompt_version
+candidate_index
+judge_verdict
+judge_confidence
+judge_reason
+mechanical_checks
+review_status
+review_method
+review_notes
+corpus_tier
+generated_at
+```
+
+`candidate_id` must be deterministic from stable, non-secret content.
+`ast_family_id` must be a deterministic hash of canonical AST content after
+statement IDs, source spans, and incidental metadata are removed.  Its output
+must be stable across process runs and JSON key ordering.
+
+Use explicit corpus tiers:
+
+```text
+quarantine:
+  legacy bundles, malformed provenance, known leakage, or failed/unknown gates
+
+probe:
+  structurally valid output useful for diagnostics but not approved for training
+
+train:
+  individually judged output with complete provenance and all required gates
+
+dev_eval:
+  held-out semantic families; never used for generation, prompt tuning, or training
+
+frozen_eval:
+  examples/v2_eval_phaseA.jsonl only; read only for final measurement
+```
+
+If `generator_model == judge_model`, the candidate may be `probe` but must not
+be promoted to `train` without an independent review.
+
+> Revised 2026-07-26.  The reviewer no longer has to be a human.  What the rule
+> protects is **independence**, not human eyesight: when the generator also
+> judges, errors correlate and the judge inherits the generator's blind spots.
+> This project already produced a self-scored 42.9% that it later recorded as
+> "Fabricated" (docs/reports/phaseC-llm-eval.md).  Preventing that recurrence
+> is the point of this clause.
+>
+> An independent review is any of:
+>   a. a different model, or the same model in a separate session
+>   b. a mechanical check implemented independently of the drafting judgement
+>      (sentence-final operator tables, particle-role maps, constraint
+>      evaluators — these are grounded in code, not in the author's intent)
+>   c. human review (still permitted)
+>
+> Not accepted: the drafting agent approving its own output in the same session.
+> Record what did the reviewing in `review_method`.
+A warning alone is not a sufficient gate.  Human-review metadata must record
+the decision and method without storing personal data that is not needed for
+the audit.
+
+#### P4-090C: Split by Semantic Root Before Generation
+
+Replace index/capability-only splitting with group-aware splitting:
+
+```text
+1. Compute and propagate root_example_id and ast_family_id.
+2. Group all variants and descendants before assigning a split.
+3. Assign a whole group to exactly one of train/dev_tune/dev_eval.
+4. Generate paraphrases only after the split is fixed.
+5. Verify zero overlap by candidate_id, normalized input, root_example_id,
+   and ast_family_id across train/dev_eval/frozen_eval.
+```
+
+Capability stratification L0-L6 remains useful, but it is secondary to group
+isolation.  If perfect stratification conflicts with semantic isolation, keep
+semantic isolation and report the distribution difference.
+
+#### P4-090D: Conservative Semantic Gate
+
+Keep the LLM judge, but do not treat its answer as proof.  The acceptance route
+must combine independently testable checks:
+
+```text
+structured-output validation
+required provenance validation
+number/date/entity preservation checks
+negation/modality/operator change checks where deterministically detectable
+per-candidate independent judge or recorded human review
+duplicate and split-leak checks
+```
+
+Gold JIR validation proves only that the inherited target is well formed; it
+does not prove that the new natural sentence preserves that target.  Do not use
+`parse + validate + logic(gold_jir)` as a semantic-preservation claim.
+
+Add a corpus audit report with at least:
+
+```text
+records by corpus_tier and split
+multiline/bundle violations
+missing provenance fields
+same-model generator/judge count
+duplicate count
+root/AST family overlap matrix
+rejection reason counts
+manual-review sample IDs
+```
+
+#### P4-090E: Tests and Acceptance Criteria
+
+Add offline tests for the schema, structured-response parser, legacy quarantine
+migration, split grouping, provenance stability, and promotion rules.
+
+P4-090 is complete only when all of these are true:
+
+```text
+1. New accepted/train JSONL has exactly one candidate per row and no embedded newline.
+2. A six-line legacy bundle becomes six quarantine records, not six accepted records.
+3. The known row-46 meaning-shift candidate cannot enter the train tier.
+4. Same-model generator/judge output cannot enter the train tier without recorded human review.
+5. train/dev_eval/frozen_eval overlap is zero for normalized input, root_example_id,
+   and ast_family_id.
+6. Split and candidate IDs are deterministic across repeated runs.
+7. All API tests are network-free.
+8. The existing 228 tests plus new tests pass in WSL2.
+9. git diff --check passes and unrelated files remain untouched.
+10. A generated audit report explains what remains quarantined and why.
+```
+
+### 19.5 Explicit Non-Goals for P4-090
+
+Do not mix these into the data-integrity change:
+
+```text
+- no new symbolic logic operators
+- no broad converter dictionary expansion
+- no model fine-tuning
+- no large API generation run
+- no benchmark tuning against the frozen 369 examples
+- no deletion or silent rewriting of the legacy corpus
+- no claim that accepted-rate alone measures semantic correctness
+```
+
+### 19.6 Next Task After P4-090
+
+Only after the data gate passes, begin a small P4-100 input-layer comparison:
+
+```text
+A. morphology-first tokenizer + compact encoder/candidate decoder or AST-slot heads
+B. Japanese BERT encoder + constrained AST/JIR candidate decoder/ranker
+```
+
+Do not use raw mT5 SentencePiece input as the default.  Prefer candidate
+generation/ranking and AST-slot metrics over unconstrained free JIR generation.
+Evaluate on a semantic-family-held-out dev set using:
+
+```text
+top1_content_match
+top1_logic_result_match
+predicate_accuracy
+role_f1
+truth_value_accuracy
+hole rate
+parse/validate/Trace-grounding rate
+```
+
+The frozen 369-example set is run only as a deliberate final measurement, not
+as the inner development loop.
+
+### 19.7 Stop and Report Conditions
+
+Stop the implementation turn and report exact evidence instead of improvising if:
+
+```text
+- a required change would overwrite frozen or historical data
+- only a live paid API call can prove the next step
+- an independent judge or human review is required to promote data to train
+- current worktree changes overlap the target code in a way that cannot be preserved
+- a proposed shortcut would bypass JIR/AST/Trace or weaken deterministic proof
+```

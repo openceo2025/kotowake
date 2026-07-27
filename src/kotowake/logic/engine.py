@@ -40,8 +40,9 @@ from .truth_values import (
     NEGATIVE,
     POSITIVE,
     PRESUMED,
+    Evidence,
     TruthValue,
-    merge,
+    fold_evidence,
     strength,
     weaken,
 )
@@ -242,22 +243,24 @@ def _resolve(
         winners = [c for c in survivors if c not in losers]
         survivors = winners
         if trace_out is not None:
-            value = _fold(winners)
+            evidence = _fold(winners)
+            # 退けられた主張が持っていた反対方向の証拠量を記録する。
+            # 結論には現れないが、捨ててはならない情報（CLAUDE.md §4）。
+            contrary = evidence.merge(_fold(losers)).tension
             trace_out.append(
                 ConflictResolution(
                     atom,
                     tuple(dict.fromkeys(c.source_id for c in winners)),
                     tuple(dict.fromkeys(c.source_id for c in losers)),
                     reason,
-                    value,
+                    evidence.collapse(),
+                    tension=contrary,
                 )
             )
 
-    def _fold(cs: Sequence[Claim]) -> TruthValue:
-        value = TruthValue.UNKNOWN
-        for c in cs:
-            value = merge(value, c.value)
-        return value
+    def _fold(cs: Sequence[Claim]) -> Evidence:
+        """主張列を bilattice 上で併合する。畳む前の点を返すので緊張が残る。"""
+        return fold_evidence(c.value for c in cs)
 
     if _has_polarity_conflict(survivors):
         drop(
@@ -295,7 +298,8 @@ def _resolve(
             "確定の優先",
         )
 
-    value = _fold(survivors)
+    evidence = _fold(survivors)
+    value = evidence.collapse()
 
     if trace_out is not None and _has_polarity_conflict(survivors):
         trace_out.append(
@@ -309,6 +313,7 @@ def _resolve(
                     (c.source_id, c.source_kind, c.value)
                     for c in survivors
                 ),
+                tension=evidence.hidden_tension,
             )
         )
     return value

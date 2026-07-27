@@ -43,6 +43,7 @@ from enum import Enum, auto
 from typing import Any
 
 from ..logic.truth_values import TruthValue
+from .constraints_nl import parse_constraint_query, quantity_facts
 from .operator_stack import (
     split_suffix,
     parse_operators,
@@ -166,6 +167,9 @@ def natural_to_jir(text: str, start_id: int = 1) -> str:
     lines: list[str] = []
     fact_id = start_id
     rule_id = start_id
+    # 質問の述語を文書内の既存アトムへ揃えるため、出現したアトムを集める
+    known_atoms: list[str] = []
+    query_slots: list[tuple[int, str, str]] = []  # (行番号, 質問ID, アトム)
 
     for cs in classified:
         if cs.kind == SentenceKind.PRIORITY:
@@ -181,8 +185,29 @@ def natural_to_jir(text: str, start_id: int = 1) -> str:
             lines.append(
                 f"{kind_str} R{rule_id}: もし {cs.cond_text} = {cond_val} ならば {cs.conc_text} = 真"
             )
+            known_atoms.extend((cs.cond_text, cs.conc_text))
             rule_id += 1
             continue
+
+        # 「AとBは Nである」は複数の所属事実に展開する（L4/L5 の前提）
+        if cs.kind == SentenceKind.FACT:
+            expanded = _expand_coordinated_membership(cs.text)
+            if expanded:
+                for literal in expanded:
+                    lines.append(f"事実 F{fact_id}: {literal} = 真")
+                    known_atoms.append(literal)
+                    fact_id += 1
+                continue
+
+            # 「実測値は48で、上限は50である」のような量の宣言は
+            # 名前ごとの事実にする（L6 の制約質問が参照する）
+            quantities = quantity_facts(cs.text)
+            if len(quantities) >= 2:
+                for literal in quantities:
+                    lines.append(f"事実 F{fact_id}: {literal} = 真")
+                    known_atoms.append(literal)
+                    fact_id += 1
+                continue
 
         # FACT / QUERY: 文をパース
         parsed = _sentence_to_literal(cs.text)
@@ -190,15 +215,287 @@ def natural_to_jir(text: str, start_id: int = 1) -> str:
             lines.append(f"# 警告: 文の解析に失敗: {cs.text!r}")
             continue
         jir_literal, truth_val = parsed
+        if not _is_valid_predicate(jir_literal.split("(", 1)[0]):
+            lines.append(f"# 警告: 述語として成立しない: {cs.text!r}")
+            continue
 
         if cs.kind == SentenceKind.QUERY:
-            lines.append(f"質問 Q{fact_id}: {jir_literal} = ?")
+            # L6: 制約質問は専用の経路で読む（比較・集合・個数・期間）
+            constraint = parse_constraint_query(cs.original_text or cs.text, text)
+            if constraint is not None:
+                lines.append(f"質問 Q{fact_id}: {constraint.to_literal()} = ?")
+                fact_id += 1
+                continue
+            query_slots.append((len(lines), f"Q{fact_id}", jir_literal))
+            quantified = _quantified_query(cs.text, jir_literal, f"Q{fact_id}", lines)
+            lines.append(quantified or f"質問 Q{fact_id}: {jir_literal} = ?")
             fact_id += 1
         else:
             lines.append(f"事実 F{fact_id}: {jir_literal} = {truth_val}")
+            known_atoms.append(jir_literal)
             fact_id += 1
 
+    _generalise_class_rules(lines)
+    _promote_generic_topics(lines)
+    _align_query_atoms(lines, query_slots, known_atoms)
     return "\n".join(lines)
+
+
+# 規則行の分解用（もし <条件> = <値> ならば <結論> = <値>）
+_RULE_LINE = re.compile(
+    r"^(?P<head>(?:規則|例外) \S+: )もし (?P<cond>.+?) = (?P<cval>\S+) "
+    r"ならば (?P<conc>.+?) = (?P<tval>\S+)$"
+)
+_FACT_LINE = re.compile(r"^事実 \S+: (?P<pred>[^()]+)\((?P<args>[^)]*)\) = \S+$")
+
+
+# 量化のトリガ語。文末の疑問文に現れたときだけ量化質問に変える。
+_EXISTS_MARKERS = ("誰か", "いずれか", "だれか", "一人でも", "少なくとも一")
+_FORALL_MARKERS = ("全員", "すべて", "全て", "皆", "みな", "いずれも", "全部")
+
+
+def _domain_predicate(lines: list[str]) -> str:
+    """文書が宣言している領域述語を返す。
+
+    「太郎と花子は人である」のように、同じ述語が複数の個体を主体に取る事実が
+    並んでいれば、それがその文書の領域（量化の範囲）である。
+    候補が複数あれば決定的に選ぶ（件数が多い順、同数なら述語名の辞書順）。
+    """
+    members: dict[str, set[str]] = {}
+    for line in lines:
+        matched = _FACT_LINE.match(line.strip())
+        if not matched:
+            continue
+        args = [a.strip() for a in matched.group("args").split(",") if a.strip()]
+        if len(args) != 1 or not args[0].startswith("主体="):
+            continue
+        members.setdefault(matched.group("pred").strip(), set()).add(
+            args[0].split("=", 1)[1]
+        )
+    candidates = [(len(v), p) for p, v in members.items() if len(v) >= 2]
+    if not candidates:
+        return ""
+    candidates.sort(key=lambda item: (-item[0], item[1]))
+    return candidates[0][1]
+
+
+def _quantified_query(
+    sentence: str, literal: str, query_id: str, lines: list[str]
+) -> str:
+    """量化トリガを含む質問を 量化 文へ変える。
+
+    「誰かが書類を提出したか？」
+      -> 量化 Q1: 存在 ?X in 人: 提出する(主体=?X, 対象=書類) = 真
+
+    領域は文書が宣言した所属述語から取る。宣言が無ければ量化しない
+    （範囲の無い量化は論理層で評価できないため、通常の質問に留める）。
+    """
+    if any(marker in sentence for marker in _EXISTS_MARKERS):
+        quantifier = "存在"
+    elif any(marker in sentence for marker in _FORALL_MARKERS):
+        quantifier = "全称"
+    else:
+        return ""
+
+    domain = _domain_predicate(lines)
+    if not domain:
+        return ""
+
+    matched = _ATOM_PATTERN.match(literal.strip())
+    if not matched:
+        return ""
+    predicate = matched.group("pred").strip()
+    if predicate == domain:
+        return ""
+    args = [a.strip() for a in matched.group("args").split(",") if a.strip()]
+    rest = [a for a in args if not a.startswith("主体=")]
+    role_args = sorted(a for a in rest if "=" in a)
+    modality = [a for a in rest if "=" not in a]
+    atom = f"{predicate}({', '.join(['主体=?X'] + role_args + modality)})"
+    return f"量化 {query_id}: {quantifier} ?X in {domain}: {atom} = 真"
+
+
+def _class_predicates(lines: list[str]) -> set[str]:
+    """事実側で `主体=…` を取っている述語名の集合。
+
+    その述語は個体についてのクラス述語である、という文書内の証拠になる。
+    語彙辞書ではなく、同一文書内の格の使われ方だけを見る。
+    """
+    found: set[str] = set()
+    for line in lines:
+        matched = _FACT_LINE.match(line.strip())
+        if matched and "主体=" in matched.group("args"):
+            found.add(matched.group("pred").strip())
+    return found
+
+
+def _promote_generic_topics(lines: list[str]) -> None:
+    """「は」の総称文を、デフォルト規則へ昇格する（CLAUDE.md §2.2）。
+
+    「人は皆いつか死ぬ。ソクラテスは人である。」
+
+      事実 F1: 死ぬ(主体=人) = 真          ← 総称。個体についての主張ではない
+      事実 F2: 人(主体=ソクラテス) = 真     ← 人 がクラス述語である証拠
+
+    後者があるなら前者はクラス全体についての規則である。
+
+      規則 R1: もし 人(主体=?X) = 真 ならば 死ぬ(主体=?X) = 真
+
+    「は」は全称ではなく例外を許す規則（defeasible rule）なので、
+    例外規則が後から上書きできる形（規則）で置くのが正しい。
+
+    証拠が無ければ何もしない。語彙辞書は使わない。
+    """
+    # 総称文の昇格に使うクラス判定は、条件側の一般化より厳しくする。
+    # 「N が述語として個体を取り、かつ N 自身が別の事実の主体値として現れる」
+    # ことを要求する。これで「死ぬ(主体=人)」の 死ぬ をクラスと誤認しない。
+    predicates = _class_predicates(lines)
+    subject_values: set[str] = set()
+    for line in lines:
+        matched = _FACT_LINE.match(line.strip())
+        if not matched:
+            continue
+        for arg in matched.group("args").split(","):
+            arg = arg.strip()
+            if arg.startswith("主体="):
+                subject_values.add(arg.split("=", 1)[1])
+    classes = predicates & subject_values
+    if not classes:
+        return
+
+    rule_seq = 1
+    for line in lines:
+        matched = _RULE_LINE.match(line.strip())
+        if matched:
+            rule_seq += 1
+
+    for index, line in enumerate(lines):
+        matched = _FACT_LINE.match(line.strip())
+        if not matched:
+            continue
+        predicate = matched.group("pred").strip()
+        args = [a.strip() for a in matched.group("args").split(",") if a.strip()]
+        subject = next((a for a in args if a.startswith("主体=")), "")
+        if not subject:
+            continue
+        value = subject.split("=", 1)[1]
+        if value not in classes:
+            continue  # 主体がクラス名でなければ総称文ではない
+
+        # 主体をクラス名から変数へ置き換え、他の引数はそのまま残す
+        rest = [a for a in args if not a.startswith("主体=")]
+        role_args = [a for a in rest if "=" in a]
+        modality = [a for a in rest if "=" not in a]
+        conclusion = f"{predicate}({', '.join(['主体=?X'] + sorted(role_args) + modality)})"
+        lines[index] = (
+            f"規則 R総称{rule_seq}: もし {value}(主体=?X) = 真 ならば {conclusion} = 真"
+        )
+        rule_seq += 1
+
+
+def _generalise_class_rules(lines: list[str]) -> None:
+    """0項条件の規則を、文書内の証拠がある場合だけ変数規則へ一般化する。
+
+    「人間なら死ぬ。ソクラテスは人間である。」
+      規則 R1: もし 人間() = 真 ならば 死ぬ() = 真
+      事実 F1: 人間(主体=ソクラテス) = 真
+    同じ述語が事実側で `主体=…` を取っているなら、その述語は個体についての
+    クラス述語である。したがって規則は全称であり、変数で書くのが正しい。
+
+      規則 R1: もし 人間(主体=?X) = 真 ならば 死ぬ(主体=?X) = 真
+
+    語彙辞書は使わない。判断材料は**同一文書内の事実の格**だけである。
+    証拠が無ければ何もしない（推測で全称化しない）。
+    """
+    class_predicates = _class_predicates(lines)
+    if not class_predicates:
+        return
+
+    for index, line in enumerate(lines):
+        matched = _RULE_LINE.match(line.strip())
+        if not matched:
+            continue
+        cond, conc = matched.group("cond").strip(), matched.group("conc").strip()
+        cond_atom = _ATOM_PATTERN.match(cond)
+        conc_atom = _ATOM_PATTERN.match(conc)
+        if not cond_atom or not conc_atom:
+            continue
+        cond_pred = cond_atom.group("pred").strip()
+        if cond_pred not in class_predicates:
+            continue
+        if cond_atom.group("args").strip():
+            continue  # 既に引数がある条件は触らない
+
+        conc_args = [a.strip() for a in conc_atom.group("args").split(",") if a.strip()]
+        if any(a.startswith("主体=") for a in conc_args):
+            continue  # 結論に主体があるなら全称化の対象ではない
+
+        new_cond = f"{cond_pred}(主体=?X)"
+        new_conc = _build_literal(
+            conc_atom.group("pred").strip(),
+            {"主体": "?X"},
+            None,
+        )
+        # 結論の既存引数・様相を保つ
+        if conc_args:
+            merged = sorted(
+                {"主体=?X"} | {a for a in conc_args if "=" in a}
+            )
+            modality = [a for a in conc_args if "=" not in a]
+            new_conc = f"{conc_atom.group('pred').strip()}({', '.join(merged + modality)})"
+
+        lines[index] = (
+            f"{matched.group('head')}もし {new_cond} = {matched.group('cval')} "
+            f"ならば {new_conc} = {matched.group('tval')}"
+        )
+
+
+# 「可能」は原文の語形によって様相にも述語名の一部にもなる。
+# 同一文書内で表記が揺れると質問が事実・規則のアトムと一致しなくなるため、
+# 質問側を文書内の既存アトムへ揃える。
+_ATOM_PATTERN = re.compile(r"^(?P<pred>[^()]+)\((?P<args>.*)\)$")
+
+
+def _possibility_variants(atom: str) -> set[str]:
+    """「可能」の様相形と述語融合形の相互変換。他は変換しない。"""
+    matched = _ATOM_PATTERN.match(atom.strip())
+    if not matched:
+        return {atom}
+    predicate = matched.group("pred").strip()
+    args = [a.strip() for a in matched.group("args").split(",") if a.strip()]
+    variants = {atom}
+    if "可能" in args:
+        rest = [a for a in args if a != "可能"]
+        variants.add(f"{predicate}可能({', '.join(rest)})")
+    elif predicate.endswith("可能"):
+        base = predicate[: -len("可能")]
+        if base:
+            variants.add(f"{base}({', '.join(args + ['可能'])})")
+    return variants
+
+
+def _align_query_atoms(
+    lines: list[str],
+    query_slots: list[tuple[int, str, str]],
+    known_atoms: list[str],
+) -> None:
+    """質問アトムを、同義な既存アトムがあればそちらへ書き換える。
+
+    「監視ツールを利用可能」で規則が `利用可能(対象=監視ツール)` を立てた文書で、
+    質問が「利用できるか？」と表層違いで来ても同じアトムを指すようにする。
+    論理的な意味は変えない（可能様相の表記揺れの吸収のみ）。
+    """
+    if not query_slots or not known_atoms:
+        return
+    known = set(known_atoms)
+    for index, query_id, atom in query_slots:
+        if atom in known:
+            continue
+        replacement = next(
+            (v for v in sorted(_possibility_variants(atom)) if v in known), ""
+        )
+        if replacement:
+            lines[index] = f"質問 {query_id}: {replacement} = ?"
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -375,6 +672,33 @@ def _try_parse_conditional(text: str) -> ClassifiedSentence | None:
         else:
             return None
 
+    # 「N の 場合」: 「の」は述語ではない。直前の名詞句が 0 項の状態述語である。
+    # 「人員配置済の場合は…」→ もし 人員配置済() ならば …
+    if (
+        cond_marker.surface in ("場合", "とき")
+        and tokens[cond_pred_index].pos == "助詞"
+        and tokens[cond_pred_index].surface == "の"
+        and cond_pred_index >= 1
+    ):
+        state_end = cond_pred_index - 1
+        if _is_nominal(tokens[state_end]):
+            state_start = _nominal_run_start(tokens, state_end)
+            state = _nominal_phrase(tokens, state_start, state_end)
+            conc_tokens = tokens[cond_idx + 1 :]
+            conc_result = (
+                _sentence_to_literal_from_tokens(conc_tokens) if conc_tokens else None
+            )
+            if state and conc_result is not None:
+                return ClassifiedSentence(
+                    kind=SentenceKind.RULE,
+                    text="",
+                    original_text=text,
+                    cond_text=f"{state}()",
+                    conc_text=conc_result[0],
+                    cond_negated=False,
+                )
+        return None
+
     cond_pred_token = tokens[cond_pred_index]
 
     # 条件部の引数: 述語より前の全トークン
@@ -454,7 +778,7 @@ def _build_cond_literal(
         if args:
             subject = args.get("主体", list(args.values())[0])
             return f"{subject}()", True
-        nouns = [t.surface for t in arg_tokens if t.pos == "名詞"]
+        nouns = [t.surface for t in arg_tokens if t.pos in ("名詞", "接尾辞")]
         if nouns:
             return f"{''.join(nouns)}()", True
         return None, False
@@ -469,7 +793,7 @@ def _build_cond_literal(
             if args:
                 subject = args.get("主体", list(args.values())[0])
                 return f"{subject}()", False
-            nouns = [t.surface for t in arg_tokens if t.pos == "名詞"]
+            nouns = [t.surface for t in arg_tokens if t.pos in ("名詞", "接尾辞")]
             if nouns:
                 return f"{''.join(nouns)}()", False
             return None, False
@@ -478,14 +802,14 @@ def _build_cond_literal(
             if args:
                 subject = args.get("主体", list(args.values())[0])
                 return f"{subject}あり()", False
-            nouns = [t.surface for t in arg_tokens if t.pos == "名詞"]
+            nouns = [t.surface for t in arg_tokens if t.pos in ("名詞", "接尾辞")]
             if nouns:
                 return f"{''.join(nouns)}あり()", False
             return None, False
 
     elif pred_lemma in ("為る", "する"):
         # サ変動詞条件: 直前の名詞 + する
-        nouns = [t.surface for t in arg_tokens if t.pos == "名詞"]
+        nouns = [t.surface for t in arg_tokens if t.pos in ("名詞", "接尾辞")]
         if nouns:
             pred = f"{nouns[-1]}する"
             role_strs = ", ".join(f"{k}={v}" for k, v in sorted(args.items()))
@@ -496,10 +820,15 @@ def _build_cond_literal(
 
     elif pred_lemma in ("出来る", "できる"):
         # 可能条件（まれ）: 直前の名詞 + (可能)
-        nouns = [t.surface for t in arg_tokens if t.pos == "名詞"]
+        nouns = [t.surface for t in arg_tokens if t.pos in ("名詞", "接尾辞")]
         if nouns:
             return f"{nouns[-1]}(可能)", False
         return None, False
+
+    elif pred_lemma in _OCCURRENCE_VERBS and "主体" in args:
+        # 「苦情が入れば」「停電が起きれば」→ 苦情() / 停電()
+        # 生起の軽動詞では、主語の事象名詞そのものが命題である。
+        return f"{args['主体']}()", False
 
     else:
         # 一般動詞
@@ -507,6 +836,129 @@ def _build_cond_literal(
         if role_strs:
             return f"{pred_lemma}({role_strs})", False
         return f"{pred_lemma}()", False
+
+
+def _to_suru_literal(tokens: list[Token]) -> str | None:
+    """「XはYとする」を `Y(対象=X)` へ写す。
+
+    「検査は合格とする」の「と」は共同格ではなく、結果を指す引用の「と」。
+    共同格として読むと `為る(主体=検査, 共同=合格)` となり、
+    何が成立したのか（合格）が述語から消える。
+    """
+    if len(tokens) < 4:
+        return None
+    if tokens[-1].normalized not in ("為る", "する"):
+        return None
+    if tokens[-2].pos != "助詞" or tokens[-2].surface != "と":
+        return None
+
+    result_end = len(tokens) - 3
+    if result_end < 0 or not _is_nominal(tokens[result_end]):
+        return None
+    result_start = _nominal_run_start(tokens, result_end)
+    result = _nominal_phrase(tokens, result_start, result_end)
+    if not result:
+        return None
+
+    # 「と」より前の主題（は / が）を対象に取る
+    args: dict[str, str] = {}
+    for index in range(result_start):
+        token = tokens[index]
+        if token.pos == "助詞" and token.surface in ("は", "が"):
+            value = _find_value_before_particle(tokens, index)
+            if value is not None:
+                args["対象"] = value[0]
+                break
+    return _build_literal(result, args, None)
+
+
+def _nominal_predicate_literal(
+    content: list[Token],
+    marker_index: int,
+    *,
+    modality: str | None = None,
+    suffix: str = "",
+) -> str | None:
+    """`marker_index` の直前の名詞句を述語、それより前を引数としてリテラルを作る。
+
+    「監視ツールを利用可能」→ 述語=利用(+可能)、引数=対象:監視ツール。
+    従来は名詞を全て述語名へ連結していたため、目的語が述語に埋まっていた。
+    """
+    verbal = _last_nominal_before(content, marker_index)
+    if verbal is None:
+        return None
+    start = _nominal_run_start(content, verbal)
+    predicate = _nominal_phrase(content, start, verbal) + suffix
+    if not predicate:
+        return None
+    passive = _has_passive_auxiliary(content)
+    args = _extract_arguments(content, start, passive=passive)
+    return _build_literal(predicate, args, modality)
+
+
+def _possibility_literal(content: list[Token], marker_index: int) -> str | None:
+    """原文が「〜可能」のときのリテラルを作る。
+
+    dev コーパス全体の実測（凍結セットは参照していない）:
+
+    ```text
+    役割引数なし : 様相形 32件 / 融合形 0件   -> 例外なく様相形
+    役割引数あり : 融合形 208件 / 様相形 64件 -> 多数は融合形
+    ```
+
+    したがって引数の有無で形を決める。
+      「納期短縮は可能」    -> 納期短縮(可能)        （引数なし）
+      「監視ツールを利用可能」-> 利用可能(対象=監視ツール)（引数あり）
+    """
+    verbal = _last_nominal_before(content, marker_index)
+    if verbal is None:
+        return None
+    start = _nominal_run_start(content, verbal)
+    base = _nominal_phrase(content, start, verbal)
+    if not base:
+        return None
+    args = _extract_arguments(content, start, passive=_has_passive_auxiliary(content))
+    if args:
+        return _build_literal(base + "可能", args, None)
+    return _build_literal(base, {}, "可能")
+
+
+def _completed_state_literal(content: list[Token]) -> str | None:
+    """「[引数] サ変名詞 + 済み + コピュラ」を動詞述語へ写す。
+
+    引数が格助詞で標示されている場合のみ。標示が無ければ 0 項の状態述語
+    （「人員配置済()」）が正しいので、ここでは扱わない。
+    """
+    end = len(content) - 1
+    while end >= 0 and content[end].pos in ("助動詞", "動詞") and content[end].normalized in (
+        "だ",
+        "有る",
+        "ある",
+        "です",
+    ):
+        end -= 1
+    if end < 1:
+        return None
+    tail = content[end]
+    if tail.pos != "接尾辞" or tail.normalized not in _STATE_SUFFIX_NORMALS:
+        return None
+
+    verbal = _last_nominal_before(content, end)
+    if verbal is None or content[verbal].pos != "名詞":
+        return None
+    start = _nominal_run_start(content, verbal)
+    # 述語直前の名詞句のみを述語名にする（サ変名詞1語のことが多い）
+    predicate = _nominal_phrase(content, verbal, verbal) + "する"
+
+    # 格助詞で標示された引数が必要。トピックの「は」だけでは動詞化しない
+    # （「今は人員配置済だ」は 人員配置済() であって 配置する(主体=今) ではない）。
+    if not any(_is_argument_particle(token) for token in content[:start]):
+        return None
+
+    args = _extract_arguments(content, start, passive=_has_passive_auxiliary(content))
+    if not args:
+        return None
+    return _build_literal(predicate, args, None)
 
 
 def _sentence_to_literal_from_tokens(tokens: list[Token]) -> tuple[str, str] | None:
@@ -524,7 +976,7 @@ def _sentence_to_literal_from_tokens(tokens: list[Token]) -> tuple[str, str] | N
     if not content:
         return None
 
-    # 「Xできる」パターン: 名詞列 + できる(出来る)
+    # 「Xできる」パターン: [引数] + サ変名詞 + できる(出来る)
     # ただし「Xすることができる」は split_suffix で こと+が+できる → 可能 に分解するため
     # ここでは素通りさせる（でないと引数が述語名に埋まってしまう）
     if len(content) >= 2 and content[-1].normalized in ("出来る", "できる"):
@@ -533,40 +985,103 @@ def _sentence_to_literal_from_tokens(tokens: list[Token]) -> tuple[str, str] | N
             and content[-2].surface == "が"
             and content[-3].normalized == "事"
         ):
-            nouns = [t.surface for t in content[:-1] if t.pos in ("名詞", "形状詞")]
-            if nouns:
-                return f"{''.join(nouns)}(可能)", "真"
+            literal = _nominal_predicate_literal(
+                content, len(content) - 1, modality="可能"
+            )
+            if literal is not None:
+                return literal, "真"
 
-    # 「Xは可能」パターン
+    # 文末のコピュラを落とした位置を見る（「〜が可能だ」の「だ」など）
+    trimmed = list(content)
+    while trimmed and trimmed[-1].pos == "助動詞" and trimmed[-1].normalized in ("だ", "です"):
+        trimmed.pop()
+
+    # 「Nが可能だ」パターン: 助詞で区切られた事象名詞 + 可能
+    # 「当日出荷が可能だ」→ 当日出荷(可能)。可能を述語にすると
+    # 可能(主体=当日出荷) となり、何が可能なのかがアトム名から消える。
+    if (
+        len(trimmed) >= 3
+        and trimmed[-1].surface == "可能"
+        and trimmed[-2].pos == "助詞"
+        and trimmed[-2].surface in ("が", "は")
+    ):
+        end = len(trimmed) - 3
+        if end >= 0 and _is_nominal(trimmed[end]):
+            start = _nominal_run_start(trimmed, end)
+            name = _nominal_phrase(trimmed, start, end)
+            if name:
+                return _build_literal(name, {}, "可能"), "真"
+
+    # 「XはYとする」パターン: Y(対象=X)
+    # 「検査は合格とする」→ 合格(対象=検査)。「と」を共同格に取ると
+    # 為る(主体=検査, 共同=合格) になり、述語そのものが消える。
+    to_suru = _to_suru_literal(trimmed)
+    if to_suru is not None:
+        return to_suru, "真"
+
+    # 「Xは可能」「Xを利用可能」パターン
+    # 「可能」は原文が語彙として持っているので述語名に含める（様相にしない）。
+    # 「〜できる」との差は原文の語形の差であり、gold もそう区別している。
     if len(content) >= 2 and content[-1].surface == "可能" and content[-1].pos == "形状詞":
-        nouns = [t.surface for t in content[:-1] if t.pos in ("名詞", "形状詞")]
-        wa_idx = next((i for i, t in enumerate(content) if t.surface == "は"), -1)
-        if wa_idx > 0:
-            pred_parts = [t.surface for t in content[:wa_idx] if t.pos in ("名詞", "形状詞")]
-            if pred_parts:
-                return f"{''.join(pred_parts)}(可能)", "真"
-        elif nouns:
-            return f"{''.join(nouns)}(可能)", "真"
+        literal = _possibility_literal(content, len(content) - 1)
+        if literal is not None:
+            return literal, "真"
+
+    # 「[引数] + サ変名詞 + 済み/済 + コピュラ」パターン
+    # 「原田が安全管理表を作成済みである」→ 作成する(主体=原田, 対象=安全管理表)
+    # 格助詞で標示された引数があるときだけ動詞化する。引数が無ければ
+    # 「人員配置済()」のような状態述語なので、下の通常経路に任せる。
+    completed = _completed_state_literal(content)
+    if completed is not None:
+        return completed, "真"
 
     # 通常の文解析
     core_tokens, suffix_tokens = split_suffix(content)
 
     pred_index = _find_predicate_index(core_tokens)
-    if pred_index is None and suffix_tokens:
-        # 接尾が否定/推定で、コアに述語がない場合: 最後の名詞を述語として扱う
-        operator = parse_operators(suffix_tokens)
-        if operator.truth_result in (TruthValue.FALSE, TruthValue.PRESUMED_TRUE, TruthValue.PRESUMED_FALSE):
-            nouns = [t for t in core_tokens if t.pos == "名詞"]
-            if nouns:
-                pred = "".join(t.surface for t in nouns)
-                return _build_literal(pred, {}, operator.modality), str(operator.truth_result)
-        return None
-
     if pred_index is None:
-        return None
+        # 動詞が無く名詞句で終わる平叙文。末尾の名詞句を 0 項の状態述語として受ける。
+        # 「今は人員配置済だ」→ 人員配置済() = 真
+        # 「今回は承認済がない」→ 承認済() = 偽
+        # 真理値は文末の演算子から取る（真も含む。以前は否定・推定のみ扱っており、
+        # 肯定の状態文が丸ごと解析失敗していた）。
+        operator = parse_operators(suffix_tokens) if suffix_tokens else None
+        state = _trailing_state_predicate(core_tokens)
+        if not state:
+            return None
+        if operator is None:
+            return _build_literal(state, {}, None), "真"
+        return (
+            _build_literal(state, {}, operator.modality),
+            str(operator.truth_result),
+        )
+
+    # 「Nである」のコピュラは存在動詞ではない。
+    # 「検証完了である」→ 検証完了() であって 有る() ではない。
+    # 「ソクラテスは人間である」→ 人間(主体=ソクラテス)（トピックが主体になる）
+    if core_tokens[pred_index].normalized in ("有る", "ある") and pred_index >= 1:
+        previous = core_tokens[pred_index - 1]
+        if previous.pos == "助動詞" and previous.normalized == "だ":
+            head = core_tokens[: pred_index - 1]
+            state = _trailing_state_predicate(head)
+            if state:
+                operator = parse_operators(suffix_tokens)
+                args = {}
+                # 「済」で終わる状態述語はトピックを主体にしない。
+                # 「今は人員配置済だ」の「今」は時点であって主体ではない。
+                # クラス述語（人間・社員など）はトピックが個体を指すので主体にする。
+                if not _ends_with_state_suffix(head):
+                    topic = _topic_before_state(head)
+                    if topic:
+                        args["主体"] = topic
+                return (
+                    _build_literal(state, args, operator.modality),
+                    str(operator.truth_result),
+                )
 
     predicate = _predicate_from_tokens(core_tokens, pred_index)
-    args = _extract_arguments(core_tokens, pred_index)
+    passive = _has_passive_auxiliary(content)
+    args = _extract_arguments(core_tokens, pred_index, passive=passive)
 
     operator = parse_operators(suffix_tokens)
     return _build_literal(predicate, args, operator.modality), str(operator.truth_result)
@@ -722,6 +1237,173 @@ def _split_sentences(text: str) -> list[str]:
     return result
 
 
+# 状態を表す接尾辞。「配置済」「評価済」のように述語名の一部として残す。
+_STATE_SUFFIX_NORMALS = frozenset({"済み", "済"})
+
+# 出来事の生起を表す軽動詞。
+# 「苦情が入る」「停電が起きる」「霜が降りる」では、動詞ではなく
+# 主語の事象名詞そのものが命題である（苦情() / 停電() / 霜()）。
+# 動詞を述語にすると「入る(主体=苦情)」となり、事象の同一性を失う。
+_OCCURRENCE_VERBS = frozenset(
+    {
+        "入る",
+        "起きる",
+        "起こる",
+        "降りる",
+        "下りる",
+        "出る",
+        "生じる",
+        "発生する",
+        "来る",
+        "生ずる",
+    }
+)
+
+# 名詞句を構成しうる品詞（述語名や引数値の連結に使う）
+_NOMINAL_POS = frozenset({"名詞", "接尾辞", "形状詞"})
+
+
+def _is_nominal(token: Token) -> bool:
+    return token.pos in _NOMINAL_POS
+
+
+def _nominal_run_start(tokens: list[Token], end: int) -> int:
+    """`end` から左へ、名詞句を構成する連続領域の開始位置を返す。"""
+    start = end
+    while start > 0 and _is_nominal(tokens[start - 1]):
+        start -= 1
+    return start
+
+
+def _last_nominal_before(tokens: list[Token], end: int) -> int | None:
+    """`end` より前で最も右にある名詞的トークンの位置。"""
+    for i in range(end - 1, -1, -1):
+        if _is_nominal(tokens[i]):
+            return i
+    return None
+
+
+def _nominal_phrase(tokens: list[Token], start: int, end: int) -> str:
+    return "".join(token.surface for token in tokens[start : end + 1])
+
+
+def _trailing_state_predicate(tokens: list[Token]) -> str | None:
+    """末尾の名詞句から0項の状態述語名を作る。
+
+    「今は人員配置済だ」→ 人員配置済。助動詞・記号を落とし、
+    直前の名詞句だけを取る（トピックの「今は」は助詞で切れるので入らない）。
+    """
+    end = len(tokens) - 1
+    # 末尾のコピュラ・記号、および否定の枠に属する格助詞（「承認済がない」の「が」）を落とす
+    while end >= 0 and tokens[end].pos in ("助動詞", "補助記号", "助詞"):
+        end -= 1
+    if end < 0 or not _is_nominal(tokens[end]):
+        return None
+    start = _nominal_run_start(tokens, end)
+    name = _nominal_phrase(tokens, start, end)
+    return name or None
+
+
+def _expand_coordinated_membership(text: str) -> list[str]:
+    """「AとBとCは Nである」を所属事実の列へ展開する。
+
+    L4/L5 の例はほぼ全てこの形で領域（ドメイン）を宣言してから始まる。
+    最後の一つしか拾わないと、量化や閉世界の範囲が壊れる。
+
+    「太郎と花子は人である」-> [人(主体=太郎), 人(主体=花子)]
+
+    展開しない場合は空リストを返す（通常経路に任せる）。
+    """
+    tokens = [t for t in tokenize(text) if t.pos != "補助記号"]
+    if len(tokens) < 5:
+        return []
+
+    topic_index = next(
+        (
+            i
+            for i, t in enumerate(tokens)
+            if t.pos == "助詞" and t.surface == "は"
+        ),
+        -1,
+    )
+    if topic_index < 3:
+        return []
+
+    head = tokens[:topic_index]
+    # と で並列されていること
+    if not any(t.pos == "助詞" and t.surface == "と" for t in head):
+        return []
+
+    # 述語側: 名詞句 + コピュラ（である / だ）で終わること
+    tail = tokens[topic_index + 1 :]
+    if not tail or not _is_nominal(tail[0]):
+        return []
+    if not any(t.pos == "助動詞" and t.normalized == "だ" for t in tail):
+        return []
+    end = 0
+    while end + 1 < len(tail) and _is_nominal(tail[end + 1]):
+        end += 1
+    predicate = _nominal_phrase(tail, 0, end)
+    if not predicate:
+        return []
+
+    # 並列された個体を集める
+    members: list[str] = []
+    current: list[str] = []
+    for token in head:
+        if token.pos == "助詞" and token.surface == "と":
+            if current:
+                members.append("".join(current))
+                current = []
+            continue
+        if _is_nominal(token):
+            current.append(token.surface)
+        elif current:
+            members.append("".join(current))
+            current = []
+    if current:
+        members.append("".join(current))
+
+    members = [m for m in dict.fromkeys(members) if m]
+    if len(members) < 2:
+        return []
+    return [_build_literal(predicate, {"主体": m}, None) for m in members]
+
+
+def _ends_with_state_suffix(tokens: list[Token]) -> bool:
+    """末尾の名詞句が状態接尾辞（済／済み）で終わるか。"""
+    end = len(tokens) - 1
+    while end >= 0 and tokens[end].pos in ("助動詞", "補助記号", "助詞"):
+        end -= 1
+    if end < 0:
+        return False
+    token = tokens[end]
+    return token.pos == "接尾辞" and token.normalized in _STATE_SUFFIX_NORMALS
+
+
+def _topic_before_state(tokens: list[Token]) -> str:
+    """状態述語の前にあるトピック（「は」で標示された名詞句）を返す。
+
+    「ソクラテスは人間である」→ ソクラテス。
+    「今は人員配置済だ」のような時点トピックも同じ形で拾えてしまうため、
+    呼び出し側が述語の性質を見て使うかどうか決める。ここでは抽出だけを行う。
+    """
+    for index, token in enumerate(tokens):
+        if token.pos == "助詞" and token.surface == "は":
+            value = _find_value_before_particle(tokens, index)
+            if value is not None:
+                return value[0]
+    return ""
+
+
+def _has_passive_auxiliary(tokens: list[Token]) -> bool:
+    """受身の助動詞（れる/られる）を含むか。"""
+    return any(
+        token.pos == "助動詞" and token.normalized in ("れる", "られる")
+        for token in tokens
+    )
+
+
 def _find_predicate_index(tokens: list[Token]) -> int | None:
     """コア領域から述語の位置を右から探す。
 
@@ -756,9 +1438,14 @@ def _is_argument_particle(token: Token) -> bool:
 
 
 def _extract_arguments(
-    tokens: list[Token], pred_index: int
+    tokens: list[Token], pred_index: int, *, passive: bool = False
 ) -> dict[str, str]:
-    """述語より前のトークン列から、格助詞でマークされた引数を抽出する。"""
+    """述語より前のトークン列から、格助詞でマークされた引数を抽出する。
+
+    `passive=True` のときは受身文として格を読み替える。
+    「原田により品質記録が作成された」では「により」が動作主（主体）、
+    「が」が被動作主（対象）である。能動文の写像をそのまま使うと逆になる。
+    """
     args: dict[str, str] = {}
     topic_values: list[str] = []
     for i in range(pred_index):
@@ -776,6 +1463,9 @@ def _extract_arguments(
             except ParticleMappingError:
                 continue
 
+            if passive:
+                role = _passive_role(tok, tokens, i, role)
+
             if role not in args:
                 args[role] = value[0]
         elif tok.surface in {"は", "も"} and tok.pos == "助詞":
@@ -790,6 +1480,24 @@ def _extract_arguments(
             args["対象"] = value
 
     return args
+
+
+def _passive_role(
+    particle: Token, tokens: list[Token], index: int, role: str
+) -> str:
+    """受身文における格助詞→役割の読み替え。
+
+    「により」「によって」は「に」+「より/よって」に分割されるため、
+    直後のトークンを見て判定する。
+    """
+    if particle.surface == "に":
+        follower = tokens[index + 1] if index + 1 < len(tokens) else None
+        if follower is not None and follower.normalized in ("因る", "依る"):
+            return "主体"  # 〜により = 動作主
+        return role
+    if particle.surface == "が":
+        return "対象"  # 受身の「が」は被動作主
+    return role
 
 
 def _find_value_before_particle(
@@ -868,6 +1576,18 @@ def _normalize_cleft_if_needed(tokens: list[Token]) -> list[Token]:
 
     new_tokens = [focus_noun, ga_token] + left_tokens
     return new_tokens
+
+
+def _is_valid_predicate(predicate: str) -> bool:
+    """述語名として成立するか。
+
+    数字だけの述語（「50(主体=実測値)」）は解析の失敗であって命題ではない。
+    量の宣言文「実測値は48で、上限は50である」を事実にしようとすると起きる。
+    こうした文は L6 の制約質問が値として消費するので、事実にしてはならない。
+    """
+    if not predicate:
+        return False
+    return not predicate.replace(",", "").replace(".", "").isdigit()
 
 
 def _build_literal(
