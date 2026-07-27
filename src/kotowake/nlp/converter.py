@@ -244,6 +244,21 @@ def natural_to_jir(text: str, start_id: int = 1) -> str:
                     fact_id += 1
                 continue
 
+            # 「帳簿を閲覧したのは柏原だけである」は排他の主張を含む。
+            # 事実にすると「槙野は閲覧したか」が不明のままになる。
+            focus = _exhaustive_focus(cs.text)
+            if focus is not None:
+                literal, truth_value, role, focus_value = focus
+                domain = _domain_predicate_for(known_atoms, focus_value)
+                if domain:
+                    lines.append(
+                        f"限定 F{fact_id}: {literal} = {truth_value} "
+                        f"only {role} in {domain}"
+                    )
+                    known_atoms.append(literal)
+                    fact_id += 1
+                    continue
+
             # 「実測値は48で、上限は50である」のような量の宣言は
             # 名前ごとの事実にする（L6 の制約質問が参照する）
             quantities = quantity_facts(cs.text)
@@ -313,6 +328,18 @@ _FACT_LINE_FULL = re.compile(
     r"^(?P<head>事実 \S+: )(?P<atom>.+?) = (?P<value>\S+)$"
 )
 
+# 省略補完の対象になる行。事実・質問・限定はどれもアトムを一つ持つ。
+# 限定行は末尾に「only <役割> in <領域>」が続くので、そこは触らずに残す。
+_ATOM_LINE_FULL = re.compile(
+    r"^(?P<head>(?:事実|質問|限定) \S+: )(?P<atom>.+?) = (?P<value>\S+?)"
+    r"(?P<suffix> only .+)?$"
+)
+
+# 省略補完で書き換えてよい行種。質問は参照元にはするが書き換えない。
+# 質問アトムはその文書で述語が取る役割の証拠になるが、
+# 何を訊いたかは利用者が決めたことなので、こちらで足さない。
+_ELISION_TARGET_KINDS = ("事実", "限定")
+
 
 def _align_fact_atoms(lines: list[str], rule_atoms: list[str]) -> None:
     """事実のアトムを、同じ文書の規則が立てたアトムへ揃える。
@@ -344,10 +371,14 @@ def _restore_elided_roles(lines: list[str]) -> None:
     「赤松は要件を満たしたが、黒木は満たしていない」の後半には目的語が無い。
     同一文書に 満たす(主体=赤松, 対象=要件) があるなら、
     欠けているのは 対象=要件 だと文書内の証拠だけで決まる。
+
+    事実だけでなく質問と限定も対象にする。「槙野は閲覧したか？」の目的語は
+    同じ文書の 閲覧する(主体=柏原, 対象=帳簿) から決まる。
+    埋めるのは欠けている役割だけで、既にある役割は上書きしない。
     """
-    facts: list[tuple[int, str, dict[str, str], str, str]] = []
+    facts: list[tuple[int, str, dict[str, str], str, str, str]] = []
     for index, line in enumerate(lines):
-        matched = _FACT_LINE_FULL.match(line.strip())
+        matched = _ATOM_LINE_FULL.match(line.strip())
         if not matched:
             continue
         atom = matched.group("atom").strip()
@@ -364,12 +395,21 @@ def _restore_elided_roles(lines: list[str]) -> None:
             elif chunk:
                 extras.append(chunk)
         facts.append(
-            (index, parsed.group("pred").strip(), args, ", ".join(extras), matched.group("value"))
+            (
+                index,
+                parsed.group("pred").strip(),
+                args,
+                ", ".join(extras),
+                matched.group("value"),
+                matched.group("suffix") or "",
+            )
         )
 
-    for position, (index, predicate, args, extras, value) in enumerate(facts):
+    for position, (index, predicate, args, extras, value, suffix) in enumerate(facts):
+        if not lines[index].startswith(_ELISION_TARGET_KINDS):
+            continue
         richer = None
-        for other_position, (_i, other_pred, other_args, _e, _v) in enumerate(facts):
+        for other_position, (_i, other_pred, other_args, _e, _v, _s) in enumerate(facts):
             if other_position == position or other_pred != predicate:
                 continue
             if set(args) < set(other_args):
@@ -384,7 +424,7 @@ def _restore_elided_roles(lines: list[str]) -> None:
         if extras:
             parts.append(extras)
         head = lines[index].split(":", 1)[0]
-        lines[index] = f"{head}: {predicate}({', '.join(parts)}) = {value}"
+        lines[index] = f"{head}: {predicate}({', '.join(parts)}) = {value}{suffix}"
 
 
 def _best_atom_match(atom: str, candidates: list[str]) -> str:
@@ -2038,6 +2078,11 @@ def _trailing_state_predicate(tokens: list[Token]) -> str | None:
     return name or None
 
 
+def _is_coordinator(token: Token) -> bool:
+    """名詞句を並べる標識か。「太郎と花子」「柏原、槙野」のどちらも並列である。"""
+    return (token.pos == "助詞" and token.surface == "と") or token.surface == "、"
+
+
 def _expand_coordinated_membership(text: str) -> list[str]:
     """「AとBとCは Nである」を所属事実の列へ展開する。
 
@@ -2048,7 +2093,10 @@ def _expand_coordinated_membership(text: str) -> list[str]:
 
     展開しない場合は空リストを返す（通常経路に任せる）。
     """
-    tokens = [t for t in tokenize(text) if t.pos != "補助記号"]
+    # 読点は落とさない。「柏原、槙野は監査員である」の並列標識になる。
+    tokens = [
+        t for t in tokenize(text) if t.pos != "補助記号" or t.surface == "、"
+    ]
     if len(tokens) < 5:
         return []
 
@@ -2064,15 +2112,16 @@ def _expand_coordinated_membership(text: str) -> list[str]:
         return []
 
     head = tokens[:topic_index]
-    # と で並列されていること
-    if not any(t.pos == "助詞" and t.surface == "と" for t in head):
+    # と または 読点 で並列されていること
+    if not any(_is_coordinator(t) for t in head):
         return []
 
     # 述語側: 名詞句 + コピュラ（である / だ）で終わること
     tail = tokens[topic_index + 1 :]
     if not tail or not _is_nominal(tail[0]):
         return []
-    if not any(t.pos == "助動詞" and t.normalized == "だ" for t in tail):
+    # コピュラは 敬体（です / でした）でも同じ所属の主張である。
+    if not any(t.pos == "助動詞" and t.normalized in ("だ", "です") for t in tail):
         return []
     end = 0
     while end + 1 < len(tail) and _is_nominal(tail[end + 1]):
@@ -2085,7 +2134,7 @@ def _expand_coordinated_membership(text: str) -> list[str]:
     members: list[str] = []
     current: list[str] = []
     for token in head:
-        if token.pos == "助詞" and token.surface == "と":
+        if _is_coordinator(token):
             if current:
                 members.append("".join(current))
                 current = []
@@ -2383,58 +2432,187 @@ def _find_value_before_particle(
     return "".join(token.surface for token in tokens[start : end + 1]), prev.pos_detail
 
 
+@dataclass(frozen=True)
+class _Cleft:
+    """分裂文「〜たのは X だ」の位置と、X に付いた限定辞。"""
+
+    no_index: int          # 準体助詞「の」の位置
+    focus_start: int       # 焦点名詞句の開始
+    focus_end: int         # 焦点名詞句の終了（含む）
+    exhaustive: str        # 「だけ」「のみ」。無ければ空
+
+
+def _locate_cleft(tokens: list[Token]) -> _Cleft | None:
+    """分裂文（〜たのは〜だ）を探す。
+
+    焦点に「だけ」「のみ」が付く形も同じ構文である。
+    「帳簿を閲覧したのは柏原だけである」の だけ は排他を主張しており、
+    命題そのものではなく、その命題が領域内で唯一であることを述べる。
+    """
+    for i in range(len(tokens) - 3):
+        if not (tokens[i].pos_detail == "準体助詞" and tokens[i].surface == "の"):
+            continue
+        if not (tokens[i + 1].pos_detail == "係助詞" and tokens[i + 1].surface == "は"):
+            continue
+        if not (i > 0 and tokens[i - 1].pos == "助動詞" and tokens[i - 1].surface == "た"):
+            continue
+        start = i + 2
+        if tokens[start].pos not in ("名詞", "接頭辞"):
+            continue
+        end = start
+        while end + 1 < len(tokens) and tokens[end + 1].pos in ("名詞", "接尾辞"):
+            end += 1
+
+        after = end + 1
+        exhaustive = ""
+        if (
+            after < len(tokens)
+            and tokens[after].pos_detail == "副助詞"
+            and tokens[after].surface in ("だけ", "のみ")
+        ):
+            exhaustive = tokens[after].surface
+            after += 1
+        if after >= len(tokens):
+            continue
+        tail = tokens[after]
+        # 語形ではなく基本形で見る。だ / です / である / でした は同じコピュラ。
+        if not (tail.pos == "助動詞" and tail.normalized in ("だ", "です")):
+            continue
+        return _Cleft(i, start, end, exhaustive)
+    return None
+
+
 def _detect_cleft(tokens: list[Token]) -> bool:
     """分裂文（〜のは〜だ）の検出。"""
-    if len(tokens) < 5:
-        return False
-
-    for i in range(len(tokens) - 4, -1, -1):
-        if (
-            tokens[i].pos_detail == "準体助詞"
-            and tokens[i].surface == "の"
-            and i + 3 < len(tokens)
-            and tokens[i + 1].pos_detail == "係助詞"
-            and tokens[i + 1].surface == "は"
-            and tokens[i + 2].pos == "名詞"
-            and tokens[i + 3].pos == "助動詞"
-            and tokens[i + 3].surface in ("だ", "です")
-        ):
-            if i > 0 and tokens[i - 1].surface == "た" and tokens[i - 1].pos == "助動詞":
-                return True
-    return False
+    return _locate_cleft(tokens) is not None
 
 
 def _normalize_cleft_if_needed(tokens: list[Token]) -> list[Token]:
-    """分裂文を正準語順に正規化する。"""
-    if not _detect_cleft(tokens):
+    """分裂文を正準語順に正規化する。
+
+    「帳簿を閲覧したのは柏原だ」→「柏原が帳簿を閲覧した」。
+    限定辞（だけ / のみ）が付いていても命題そのものは変わらないので、
+    ここでは同じ正規化を行う。排他の主張は呼び出し側が別に扱う。
+    """
+    cleft = _locate_cleft(tokens)
+    if cleft is None:
         return tokens
 
-    cleft_no_index = -1
-    for i in range(len(tokens)):
-        if (
-            tokens[i].pos_detail == "準体助詞"
-            and tokens[i].surface == "の"
-            and i + 3 < len(tokens)
-            and tokens[i + 1].pos_detail == "係助詞"
-            and tokens[i + 1].surface == "は"
-            and tokens[i + 2].pos == "名詞"
-            and tokens[i + 3].pos == "助動詞"
-            and tokens[i + 3].surface in ("だ", "です")
-        ):
-            if i > 0 and tokens[i - 1].surface == "た" and tokens[i - 1].pos == "助動詞":
-                cleft_no_index = i
-                break
-
-    if cleft_no_index < 0:
-        return tokens
-
-    focus_noun = tokens[cleft_no_index + 2]
-    left_tokens = list(tokens[:cleft_no_index])
-
+    focus_tokens = list(tokens[cleft.focus_start : cleft.focus_end + 1])
+    left_tokens = list(tokens[: cleft.no_index])
     ga_token = Token(surface="が", normalized="が", pos="助詞", pos_detail="格助詞")
+    return focus_tokens + [ga_token] + left_tokens
 
-    new_tokens = [focus_noun, ga_token] + left_tokens
-    return new_tokens
+
+def _exhaustive_focus(text: str) -> tuple[str, str, str, str] | None:
+    """排他焦点の文を (リテラル, 真理値, 焦点の役割, 焦点の値) にする。
+
+    受ける形は三つ。どれも「Xがした」に加えて**領域内で X 以外はしていない**
+    という排他を主張している。前者だけを事実にすると
+    「花子はしたか」に答えられない。JIR では 限定 行がこれを受ける。
+
+      分裂文     : 帳簿を閲覧したのは柏原だけである
+      格の焦点   : 太郎だけが入室した
+      否定極性   : 太郎しか書類を出していない
+
+    限定辞の無い分裂文（「〜したのは柏原だ」）は普通の事実なので None。
+    """
+    try:
+        tokens = [t for t in tokenize(text) if t.pos != "補助記号"]
+    except Exception:
+        return None
+
+    cleft = _locate_cleft(tokens)
+    if cleft is not None and cleft.exhaustive:
+        focus_value = _nominal_phrase(tokens, cleft.focus_start, cleft.focus_end)
+        parsed = _sentence_to_literal(text)
+        if parsed is None:
+            return None
+        return _attach_focus_role(parsed[0], parsed[1], focus_value)
+
+    return _argument_focus(tokens)
+
+
+def _argument_focus(tokens: list[Token]) -> tuple[str, str, str, str] | None:
+    """項に付いた限定辞（だけ / のみ / しか）から排他焦点を読む。
+
+    「太郎だけが入室した」「太郎しか書類を出していない」。
+
+    しか は否定と呼応するが、その否定は命題ではなく**補集合**を否定して
+    いる。「太郎しか出していない」は太郎が出したことを含意するので、
+    限定辞を外して解析したうえで真理値を反転させる。
+    ここを反転せずに 偽 のまま置くと、CLAUDE.md §4 が最重度のバグと呼ぶ
+    「排他を否定に潰す」ことになる。
+    """
+    index = next(
+        (
+            i
+            for i, t in enumerate(tokens)
+            if t.pos_detail == "副助詞" and t.surface in ("だけ", "のみ", "しか")
+        ),
+        None,
+    )
+    if index is None or index == 0:
+        return None
+    particle = tokens[index].surface
+
+    end = index - 1
+    if tokens[end].pos not in ("名詞", "接尾辞"):
+        return None
+    start = end
+    while start > 0 and tokens[start - 1].pos in ("名詞", "接頭辞", "接尾辞"):
+        start -= 1
+    focus_value = _nominal_phrase(tokens, start, end)
+
+    rest = list(tokens[index + 1 :])
+    if particle == "しか":
+        # しか は格助詞の位置に立つ。主格を補って解析できる形に戻す。
+        rest = [Token(surface="が", normalized="が", pos="助詞", pos_detail="格助詞")] + rest
+    elif not (rest and _is_argument_particle(rest[0])):
+        return None
+
+    rebuilt = list(tokens[:start]) + list(tokens[start : end + 1]) + rest
+    parsed = _sentence_to_literal_from_tokens(rebuilt)
+    if parsed is None:
+        return None
+    literal, truth = parsed
+    if particle == "しか":
+        truth = str(negate(TruthValue(truth)))
+    return _attach_focus_role(literal, truth, focus_value)
+
+
+def _attach_focus_role(
+    literal: str, truth: str, focus_value: str
+) -> tuple[str, str, str, str] | None:
+    """焦点の値がリテラルのどの役割に入ったかを見て組にする。
+
+    受身（「改修されたのは東棟のみ」）では 対象 に入る。
+    どの役割にも入っていなければ限定として扱わない。
+    """
+    role = ""
+    for arg in literal.split("(", 1)[-1].rstrip(")").split(","):
+        arg = arg.strip()
+        if "=" in arg:
+            key, value = arg.split("=", 1)
+            if value == focus_value:
+                role = key
+                break
+    if not role:
+        return None
+    return literal, truth, role, focus_value
+
+
+def _domain_predicate_for(known_atoms: list[str], value: str) -> str:
+    """`value` が所属しているクラス述語を文書内から探す。
+
+    「柏原と槙野は監査員である」が先に 監査員(主体=柏原) を立てているので、
+    限定の領域は 監査員 だと文書内の証拠だけで決まる。語彙辞書は要らない。
+    """
+    marker = f"(主体={value})"
+    for atom in known_atoms:
+        if atom.endswith(marker):
+            return atom[: -len(marker)]
+    return ""
 
 
 def _is_valid_predicate(predicate: str) -> bool:
