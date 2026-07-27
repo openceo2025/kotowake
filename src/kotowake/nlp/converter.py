@@ -42,7 +42,7 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import Any
 
-from ..logic.truth_values import TruthValue
+from ..logic.truth_values import TruthValue, negate
 from .constraints_nl import parse_constraint_query, quantity_facts
 from .operator_stack import (
     split_suffix,
@@ -1374,6 +1374,30 @@ def _build_cond_literal(
         return f"{pred_lemma}()", False
 
 
+# コアに取り残される否定の助動詞。
+_STRANDED_NEGATION_NORMALS = frozenset({"ない", "無い", "ず"})
+
+
+def _apply_stranded_negation(
+    core_tokens: list[Token], truth: TruthValue
+) -> TruthValue:
+    """コア末尾に残った否定を真理値へ反映する。
+
+    「封鎖しなかったわけではない」では、接尾が「わけではない」を消費した後も
+    コア末尾に「なかっ」が残る。これは二重否定であり、結果は真である。
+    捨てると否定が一つ静かに消える。
+
+    「不明」の否定は「不明」のままであることに注意（CLAUDE.md §4）。
+    negate() がその表を持っているので、ここでは呼ぶだけにする。
+    """
+    if not core_tokens:
+        return truth
+    last = core_tokens[-1]
+    if last.pos == "助動詞" and last.normalized in _STRANDED_NEGATION_NORMALS:
+        return negate(truth)
+    return truth
+
+
 def _to_suru_literal(tokens: list[Token]) -> str | None:
     """「XはYとする」を `Y(対象=X)` へ写す。
 
@@ -1620,13 +1644,14 @@ def _sentence_to_literal_from_tokens(tokens: list[Token]) -> tuple[str, str] | N
     args = _extract_arguments(core_tokens, pred_index, passive=passive)
 
     operator = parse_operators(suffix_tokens)
+    truth = _apply_stranded_negation(core_tokens, operator.truth_result)
 
     # 生起の軽動詞では、主語の事象名詞そのものが命題である。
     # 「苦情が入った」-> 入る(主体=苦情) ではなく 苦情()。条件節と同じ扱い。
     if predicate in _OCCURRENCE_VERBS and args.get("主体") and len(args) == 1:
         return (
             _build_literal(args["主体"], {}, operator.modality),
-            str(operator.truth_result),
+            str(truth),
         )
 
     # 事象名詞の存在も同じ。「落雷があった」-> 有る(主体=落雷) ではなく 落雷()。
@@ -1634,10 +1659,10 @@ def _sentence_to_literal_from_tokens(tokens: list[Token]) -> tuple[str, str] | N
     if predicate in ("有る", "ある") and set(args) == {"主体"}:
         return (
             _build_literal(args["主体"], {}, operator.modality),
-            str(operator.truth_result),
+            str(truth),
         )
 
-    return _build_literal(predicate, args, operator.modality), str(operator.truth_result)
+    return _build_literal(predicate, args, operator.modality), str(truth)
 
 
 def _strip_question_marker(text: str) -> str | None:

@@ -59,6 +59,20 @@ _PATTERNS: list[tuple[tuple[str, ...], str, TruthValue, str | None]] = [
     (("て", "居る", "ない"), "否定（ていない）", TruthValue.FALSE, None),
     (("て", "いる", "ない"), "否定（ていない）", TruthValue.FALSE, None),
     (("て", "い", "ない"), "否定（ていない）", TruthValue.FALSE, None),
+    # 否定（過去）: 〜なかった。「ない」+「た」で、単独の「ない」より長い。
+    # これが無いと「受領しなかった」の否定が接尾領域に入らず、
+    # 「た」だけが残って 過去=真 と読まれる（否定の消失）。
+    (("ない", "た"), "否定（なかった）", TruthValue.FALSE, None),
+    (("無い", "た"), "否定（なかった）", TruthValue.FALSE, None),
+    (("て", "居る", "ない", "た"), "否定（ていなかった）", TruthValue.FALSE, None),
+    # 否定（丁寧）: 〜ません / 〜ませんでした。「ん」は lemma=ず。
+    (("ます", "ず"), "否定（ません）", TruthValue.FALSE, None),
+    # 「ませんでした」の「でし」は lemma=です（だ ではない）
+    (("ます", "ず", "です", "た"), "否定（ませんでした）", TruthValue.FALSE, None),
+    (("て", "居る", "ます", "ず"), "否定（ておりません）", TruthValue.FALSE, None),
+    (("て", "居る", "ます", "ず", "です", "た"), "否定（ておりませんでした）", TruthValue.FALSE, None),
+    # 否定（文語・連用）: 〜ず
+    (("ず",), "否定（ず）", TruthValue.FALSE, None),
     # 否定（単純・形容詞）: 〜ない（最長一致で上に長いパターンがあると勝たない）
     (("ない",), "否定（ない）", TruthValue.FALSE, None),
     (("無い",), "否定（ない）", TruthValue.FALSE, None),
