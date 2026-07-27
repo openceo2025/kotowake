@@ -1641,7 +1641,7 @@ def _sentence_to_literal_from_tokens(tokens: list[Token]) -> tuple[str, str] | N
     if not tokens:
         return None
 
-    content = [t for t in tokens if t.pos != "補助記号"]
+    content = _drop_punctuation(tokens)
     if not content:
         return None
 
@@ -1841,8 +1841,11 @@ def _sentence_to_literal(text: str) -> tuple[str, str] | None:
     # 分裂文の前処理
     tokens = _normalize_cleft_if_needed(tokens)
 
-    # 全トークンの補助記号除去
-    content = [t for t in tokens if t.pos != "補助記号"]
+    # 補助記号を落とす。ただし読点は名詞句の切れ目として残す。
+    # 「鍵、管理人に返したよ」で読点まで落とすと 鍵 と 管理人 が隣接し、
+    # 一つの値 鍵管理人 に融合してしまう。読点は品詞が名詞ではないので、
+    # 残しておけば名詞句を遡る走査が自然にそこで止まる。
+    content = _drop_punctuation(tokens)
     if not content:
         return None
 
@@ -2393,6 +2396,8 @@ def _extract_arguments(
             if value is not None and not _is_frame_setting_topic(tokens, i):
                 topic_values.append(value[0])
 
+    _add_fronted_bare_phrase(tokens, pred_index, args, passive=passive)
+
     # トピックの既定役割。受身では主題は被動作主なので対象に置く。
     # 「調査は開始されるか」の 調査 は開始する主体ではない。
     primary, secondary = ("対象", "主体") if passive else ("主体", "対象")
@@ -2425,6 +2430,41 @@ def _is_frame_setting_topic(tokens: list[Token], particle_index: int) -> bool:
     return True
 
 
+def _add_fronted_bare_phrase(
+    tokens: list[Token],
+    pred_index: int,
+    args: dict[str, str],
+    *,
+    passive: bool,
+) -> None:
+    """文頭の「名詞句 + 読点」を、助詞が落ちた項として受ける。
+
+    「鍵、管理人に返したよ」の 鍵 は返される物である。口語では格助詞が
+    落ちることがあり、読点がその位置を示す。
+
+    どの役割かは助詞が言っていないので、空いている中核の役割へ入れる。
+    「昨日、養蜂家が来訪した」の 昨日 は副詞可能なので場面設定であり、
+    項ではない（§2.2 と同じ判定を使う）。
+    """
+    if pred_index < 2:
+        return
+    comma = next(
+        (i for i in range(1, min(pred_index, len(tokens))) if tokens[i].surface == "、"),
+        None,
+    )
+    if comma is None:
+        return
+    head = tokens[:comma]
+    if not head or any(t.pos == "助詞" for t in head):
+        return  # 助詞が付いているなら通常の経路が拾っている
+    if head[-1].pos not in ("名詞", "接尾辞") or head[-1].pos_sub_detail == "副詞可能":
+        return
+    role = "主体" if passive else "対象"
+    if role in args:
+        return
+    args[role] = "".join(t.surface for t in head)
+
+
 def _passive_role(
     particle: Token, tokens: list[Token], index: int, role: str
 ) -> str:
@@ -2441,6 +2481,11 @@ def _passive_role(
     if particle.surface == "が":
         return "対象"  # 受身の「が」は被動作主
     return role
+
+
+def _drop_punctuation(tokens: list[Token]) -> list[Token]:
+    """補助記号を落とす。読点だけは名詞句の境界として残す。"""
+    return [t for t in tokens if t.pos != "補助記号" or t.surface == "、"]
 
 
 def _find_value_before_particle(

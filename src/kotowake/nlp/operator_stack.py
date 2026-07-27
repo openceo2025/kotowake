@@ -151,8 +151,12 @@ def split_suffix(tokens: list[Token]) -> tuple[list[Token], list[Token]]:
         suffix_tokens は補助記号を除外済み。
         どのパターンにもマッチしない場合は (tokens, []) を返す。
     """
-    # 補助記号を除いたトークン列を用意
-    content_tokens = [t for t in tokens if t.pos != "補助記号"]
+    # 補助記号を除いたトークン列を用意。
+    # 読点だけは残す。コア側で名詞句の切れ目として要る（「鍵、管理人に返した」）。
+    # lemma 列の突き合わせには読点が入らないよう、末尾の記号は先に落としてある。
+    content_tokens = [
+        t for t in tokens if t.pos != "補助記号" or t.surface == "、"
+    ]
     if not content_tokens:
         return list(tokens), []
 
