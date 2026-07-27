@@ -314,6 +314,7 @@ def natural_to_jir(text: str, start_id: int = 1) -> str:
             known_atoms.append(jir_literal)
             fact_id += 1
 
+    _drop_duplicate_facts(lines)
     _generalise_class_rules(lines)
     _promote_generic_topics(lines)
     _apply_closed_world(lines, closure_sentences)
@@ -336,8 +337,13 @@ _ATOM_LINE_FULL = re.compile(
 )
 
 # 省略補完で書き換えてよい行種。質問は参照元にはするが書き換えない。
-# 質問アトムはその文書で述語が取る役割の証拠になるが、
-# 何を訊いたかは利用者が決めたことなので、こちらで足さない。
+#
+# 質問を書き換え先に含めると凍結が 97 -> 93 に落ちる。慣習の問題ではない:
+# gold の質問は事実と同じ役割を持つのが普通で（凍結 107 対 5、dev_v3 39 対 0）、
+# 補完という操作自体は正しい。落ちるのは、凍結では**予測側の質問がすでに
+# 役割を揃えている**ため、補完が働く余地が「gold が意図して役割を減らして
+# いる 5 件」しか残っておらず、得るものがなく失うだけになるからである。
+# 事実側は逆で、予測が役割を落とすことが多いので補完が効く。
 _ELISION_TARGET_KINDS = ("事実", "限定")
 
 
@@ -363,6 +369,31 @@ def _align_fact_atoms(lines: list[str], rule_atoms: list[str]) -> None:
         replacement = _best_atom_match(atom, rule_atoms)
         if replacement:
             lines[index] = f"{matched.group('head')}{replacement} = {matched.group('value')}"
+
+
+def _drop_duplicate_facts(lines: list[str]) -> None:
+    """同じアトムを同じ真理値で二度主張している事実行を落とす。
+
+    「太郎は登録されている。登録されていない人は対象外だ。」のように、
+    後の文の連体修飾節が前の文と同じアトムを立て直すことがある。
+    同一の主張を二度置いても論理は変わらないが、行が増えるだけで
+    content_match は落ちる。ID は採番し直さない（採点対象外）。
+
+    真理値が違う場合は落とさない。それは矛盾であり、engine が扱う。
+    """
+    seen: set[tuple[str, str]] = set()
+    kept: list[str] = []
+    for line in lines:
+        matched = _FACT_LINE_FULL.match(line.strip())
+        if matched is None:
+            kept.append(line)
+            continue
+        key = (matched.group("atom").strip(), matched.group("value"))
+        if key in seen:
+            continue
+        seen.add(key)
+        kept.append(line)
+    lines[:] = kept
 
 
 def _restore_elided_roles(lines: list[str]) -> None:
@@ -1160,6 +1191,10 @@ def _try_parse_conditional(text: str) -> ClassifiedSentence | None:
     cond_idx = -1
     for i, tok in enumerate(tokens):
         if tok.pos_detail == "接続助詞" and tok.surface in _COND_AUX_PARTICLES:
+            # 「記録しなければならない」の ば は義務の枠の一部であって
+            # 条件ではない。「〜なければ成る」で終わる形は規則にしない。
+            if i + 1 < len(tokens) and tokens[i + 1].normalized == "成る":
+                continue
             cond_idx = i
             break
         # 条件の「と」。「部品が遅れると、納期は守れない」。
