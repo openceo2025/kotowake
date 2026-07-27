@@ -2165,7 +2165,7 @@ def _extract_arguments(
                 args[role] = value[0]
         elif tok.surface in {"は", "も"} and tok.pos == "助詞":
             value = _find_value_before_particle(tokens, i)
-            if value is not None:
+            if value is not None and not _is_frame_setting_topic(tokens, i):
                 topic_values.append(value[0])
 
     # トピックの既定役割。受身では主題は被動作主なので対象に置く。
@@ -2178,6 +2178,26 @@ def _extract_arguments(
             args[secondary] = value
 
     return args
+
+
+def _is_frame_setting_topic(tokens: list[Token], particle_index: int) -> bool:
+    """「は/も」の主題が場面設定（時点・場合）であって項ではないかを判定する。
+
+    「今回は納期短縮できるか」の 今回 は短縮する主体ではない。命題は
+    納期短縮(可能) である。どの語がこれに当たるかは UniDic の
+    小分類「副詞可能」が持っているので、語のリストは書かない。
+
+    名詞句が一語のときだけ見る。「委託先は」の 先 は接尾辞として
+    副詞可能に立つが、句全体としては主体である。
+    """
+    if particle_index < 1:
+        return False
+    head = tokens[particle_index - 1]
+    if head.pos != "名詞" or head.pos_sub_detail != "副詞可能":
+        return False
+    if particle_index >= 2 and tokens[particle_index - 2].pos in ("名詞", "接頭辞"):
+        return False  # 複合名詞句の末尾。句全体は項である。
+    return True
 
 
 def _passive_role(

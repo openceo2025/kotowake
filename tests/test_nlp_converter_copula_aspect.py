@@ -56,6 +56,29 @@ class TestGenericTopicBecomesRule:
         assert jir("哺乳類は皆いずれ死ぬ。") == "事実 F1: 死ぬ(主体=哺乳類) = 真"
 
 
+class TestFrameSettingTopicIsNotArgument:
+    """副詞可能の名詞が主題に立つのは場面設定であって項ではない。
+
+    語のリストは持たない。UniDic の小分類がこの区別を持っている。
+    """
+
+    def test_konkai_is_not_subject(self):
+        assert jir("今回は納期短縮できるか？") == "質問 Q1: 納期短縮(可能) = ?"
+
+    def test_genzai_is_not_subject(self):
+        assert "主体=現在" not in jir("現在は出荷している。")
+
+    def test_compound_noun_ending_in_adverbial_suffix_is_an_argument(self):
+        # 「委託先」の 先 は単独では副詞可能だが、複合名詞句の末尾なので項である。
+        assert (
+            jir("委託先は仕様書を受領しなかった。")
+            == "事実 F1: 受領する(主体=委託先, 対象=仕様書) = 偽"
+        )
+
+    def test_ordinary_noun_topic_still_becomes_subject(self):
+        assert jir("試合は中止か？") == "質問 Q1: 中止(主体=試合) = ?"
+
+
 class TestAspectualCompletionFolds:
     """完了動詞は行為の終了を述べるだけで、命題は行為そのものである。"""
 

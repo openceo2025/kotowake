@@ -124,7 +124,9 @@ def main() -> int:
         if not predicted.strip():
             parse_failures += 1
             continue
-        scores = evaluate_jir_prediction(predicted, str(row["target_jir"]))
+        # 引数は (expected, predicted) の順。content_match は対称だが
+        # predicate_accuracy / role_f1 は expected 側に整列するので順序が効く。
+        scores = evaluate_jir_prediction(str(row["target_jir"]), predicted)
         queries.append((index, predicted, bool(scores.content_match)))
 
     print(f"rule bridge produced output for {len(queries)}/{len(rows)}")

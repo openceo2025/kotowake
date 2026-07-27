@@ -24,6 +24,10 @@ class Token:
     normalized: str
     pos: str  # pos1（大分類: 名詞/動詞/助詞/助動詞/形容詞/補助記号 等）
     pos_detail: str  # pos2（中分類: 格助詞/係助詞/準体助詞/固有名詞 等）
+    # pos3（小分類: 副詞可能/サ変可能/一般/人名 等）。
+    # 「今回は」の 今回 は 副詞可能 であり、場面を設定するだけで項ではない。
+    # この区別は辞書が持っているので、語のリストを手で書く必要はない。
+    pos_sub_detail: str = ""
 
 
 class TokenizeError(Exception):
@@ -67,6 +71,7 @@ def tokenize(text: str) -> list[Token]:
                 normalized=f.lemma,
                 pos=f.pos1,
                 pos_detail=f.pos2,
+                pos_sub_detail=f.pos3 or "",
             )
         )
     return tokens
