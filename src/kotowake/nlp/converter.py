@@ -61,7 +61,9 @@ _SENTENCE_BOUNDARY = re.compile(r"[。！？]")
 
 # 述語として扱う品詞
 _PREDICATE_POS = frozenset({"動詞", "形容詞", "形状詞"})
-_ARG_VALUE_POS = frozenset({"名詞", "代名詞", "数詞", "接頭辞", "接尾辞"})
+# 引数値を構成しうる品詞。
+# 形状詞を含めないと「重要事項」が「事項」になり、別の対象になってしまう。
+_ARG_VALUE_POS = frozenset({"名詞", "代名詞", "数詞", "接頭辞", "接尾辞", "形状詞"})
 _ARGUMENT_PARTICLE_SURFACES = frozenset({"まで"})
 
 # ── 質問文パターン ──
@@ -1004,6 +1006,11 @@ def _split_coordinated_facts(text: str) -> list[str]:
     if head.endswith("が") and len(head) > 1:
         return [f"{head[:-1]}。", f"{tail}。"]
 
+    # サ変の連用中止「検査に合格し、表示不備がある」。
+    # 「し」で終わる節は次へ続いているので、終止形に戻して独立させる。
+    if head.endswith("し") and len(head) > 2:
+        return [f"{head}た。", f"{tail}。"]
+
     for ending in _COORDINATION_ENDINGS:
         if head.endswith(ending):
             if ending.endswith("あり"):
@@ -1438,6 +1445,7 @@ def _nominal_predicate_literal(
     *,
     modality: str | None = None,
     suffix: str = "",
+    verbalise: bool = False,
 ) -> str | None:
     """`marker_index` の直前の名詞句を述語、それより前を引数としてリテラルを作る。
 
@@ -1451,6 +1459,8 @@ def _nominal_predicate_literal(
     predicate = _nominal_phrase(content, start, verbal) + suffix
     if not predicate:
         return None
+    if verbalise and content[verbal].pos == "名詞" and not predicate.endswith("する"):
+        predicate += "する"
     passive = _has_passive_auxiliary(content)
     args = _extract_arguments(content, start, passive=passive)
     return _build_literal(predicate, args, modality)
@@ -1545,6 +1555,10 @@ def _sentence_to_literal_from_tokens(tokens: list[Token]) -> tuple[str, str] | N
             and content[-2].surface == "が"
             and content[-3].normalized == "事"
         ):
+            # 「入館できる」を 入館する(可能) と 入館(可能) のどちらにするかは
+            # 実測で決められなかった。する形にすると dev_v3 は +1、凍結は -1 で
+            # 相殺する（注釈が両者で割れている）。凍結を本番指標とするので
+            # 名詞形のままにする。verbalise の実装は残すが既定では使わない。
             literal = _nominal_predicate_literal(
                 content, len(content) - 1, modality="可能"
             )
