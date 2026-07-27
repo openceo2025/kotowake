@@ -1122,6 +1122,12 @@ def _try_parse_conditional(text: str) -> ClassifiedSentence | None:
         if tok.pos_detail == "接続助詞" and tok.surface in _COND_AUX_PARTICLES:
             cond_idx = i
             break
+        # 条件の「と」。「部品が遅れると、納期は守れない」。
+        # 並列の「太郎と花子」も引用の「〜と言った」も格助詞なので、
+        # 接続助詞であることだけで区別できる。語のリストは要らない。
+        if tok.surface == "と" and tok.pos_detail == "接続助詞":
+            cond_idx = i
+            break
         # 「たら」は助動詞扱いの場合もある
         if tok.surface == "たら" and tok.pos == "助動詞":
             cond_idx = i
@@ -1137,6 +1143,13 @@ def _try_parse_conditional(text: str) -> ClassifiedSentence | None:
             break
         # 「とき」: 〜たとき / 〜するとき → 接続詞として扱う
         if tok.surface == "とき" and tok.pos == "名詞":
+            cond_idx = i
+            break
+        # 「次第」「限り」も 場合/とき と同じ形式名詞の条件標識である。
+        # 「耐震診断が済み次第、改修に着手する」
+        # 「届出がなされない限り、営業は再開されない」（否定条件）
+        # 日本語の条件は活用語尾だけでなく形式名詞でも標示される。
+        if tok.surface in ("次第", "限り") and tok.pos == "名詞" and i >= 1:
             cond_idx = i
             break
 
