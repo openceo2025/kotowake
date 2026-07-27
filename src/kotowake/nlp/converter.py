@@ -121,6 +121,9 @@ class ClassifiedSentence:
     conc_value: str = "真"         # 帰結部の真理値（「〜しない」なら偽）
     conc_elided: bool = False      # 帰結が省略され、前の規則から継承すべきか
     priority_rules: tuple[str, str] = ("", "")  # (high, low) for PRIORITY
+    # 自然文の優先宣言で、優先される側を指している語（「未講習の規則」の 未講習）。
+    # 規則 ID は文書を組み立て終わるまで決まらないので、ここに残して後で解決する。
+    priority_descriptor: str = ""
 
 
 @dataclass(frozen=True)
@@ -186,12 +189,16 @@ def natural_to_jir(text: str, start_id: int = 1) -> str:
     rule_atoms: list[str] = []
     # 閉世界を宣言している文（「〜はこの範囲で閉じる」）
     closure_sentences: list[str] = []
+    # 語で規則を指している優先宣言。規則が出そろってから ID に解決する。
+    priority_descriptors: list[str] = []
 
     for cs in classified:
         if cs.kind == SentenceKind.PRIORITY:
             high, low = cs.priority_rules
             if high and low:
                 lines.append(f"優先: {high} > {low}")
+            elif cs.priority_descriptor:
+                priority_descriptors.append(cs.priority_descriptor)
             continue
 
         if cs.kind in (SentenceKind.RULE, SentenceKind.EXCEPTION):
@@ -328,6 +335,7 @@ def natural_to_jir(text: str, start_id: int = 1) -> str:
             known_atoms.append(jir_literal)
             fact_id += 1
 
+    _apply_priority_declarations(lines, priority_descriptors)
     _drop_duplicate_facts(lines)
     _generalise_class_rules(lines)
     _promote_generic_topics(lines)
@@ -383,6 +391,102 @@ def _align_fact_atoms(lines: list[str], rule_atoms: list[str]) -> None:
         replacement = _best_atom_match(atom, rule_atoms)
         if replacement:
             lines[index] = f"{matched.group('head')}{replacement} = {matched.group('value')}"
+
+
+def _apply_priority_declarations(lines: list[str], descriptors: list[str]) -> None:
+    """語で規則を指している優先宣言を、規則 ID の優先行に解決する。
+
+    「有資格者は操作できる。未講習者は操作できない。未講習の規則が優先する。」
+      規則 R1: もし 有資格() = 真 ならば 操作(可能) = 真
+      規則 R2: もし 未講習() = 真 ならば 操作(可能) = 偽
+      -> 優先: R2 > R1
+
+    優先される側は、条件アトムに指示語を含む規則。負ける側は、
+    同じ結論述語を持つもう一方の規則。どちらも文書内で決まるので
+    語彙辞書は要らない。特定できなければ何も足さない。
+    """
+    if not descriptors:
+        return
+    _promote_contrasting_facts_for_priority(lines, descriptors)
+    rules: list[tuple[str, str, str]] = []  # (ID, 条件アトム, 結論述語)
+    for line in lines:
+        matched = _RULE_LINE.match(line.strip())
+        if matched is None:
+            continue
+        rule_id = line.split(":", 1)[0].split()[-1]
+        rules.append(
+            (rule_id, matched.group("cond"), matched.group("conc").split("(", 1)[0])
+        )
+    if len(rules) < 2:
+        return
+
+    for descriptor in descriptors:
+        high = next((r for r in rules if descriptor in r[1]), None)
+        if high is None:
+            continue
+        low = next(
+            (r for r in rules if r[0] != high[0] and r[2] == high[2]), None
+        )
+        if low is None:
+            continue
+        declaration = f"優先: {high[0]} > {low[0]}"
+        if declaration not in lines:
+            lines.append(declaration)
+
+
+def _promote_contrasting_facts_for_priority(
+    lines: list[str], descriptors: list[str]
+) -> None:
+    """優先宣言が指している対の事実を、規則へ昇格させる。
+
+    「有資格者は操作できる。未講習者は操作できない。未講習の規則が優先する。」
+
+    優先は規則の間にしか宣言できない。したがって優先宣言があること自体が、
+    その二文が事実ではなく既定規則だったことの証拠である。例外標識のときと
+    同じ論法で、判断材料は同一文書内にしかない。
+
+    昇格するのは、指示語に当たる事実と、同じ述語を持つもう一方だけ。
+    """
+    if any(_RULE_LINE.match(line.strip()) for line in lines):
+        return
+
+    facts: list[tuple[int, str, str, list[str], str]] = []
+    for index, line in enumerate(lines):
+        matched = _FACT_LINE_FULL.match(line.strip())
+        if matched is None:
+            continue
+        parsed = _ATOM_PATTERN.match(matched.group("atom").strip())
+        if parsed is None:
+            continue
+        subject = ""
+        rest: list[str] = []
+        for chunk in parsed.group("args").split(","):
+            chunk = chunk.strip()
+            if chunk.startswith("主体="):
+                subject = chunk.split("=", 1)[1]
+            elif chunk:
+                rest.append(chunk)
+        if subject:
+            facts.append(
+                (index, parsed.group("pred").strip(), subject, rest, matched.group("value"))
+            )
+
+    for descriptor in descriptors:
+        high = next((f for f in facts if descriptor in f[2]), None)
+        if high is None:
+            continue
+        low = next(
+            (f for f in facts if f[0] != high[0] and f[1] == high[1]), None
+        )
+        if low is None:
+            continue
+        for seq, fact in enumerate((low, high), start=1):
+            index, predicate, subject, rest, value = fact
+            conclusion = f"{predicate}({', '.join(rest)})"
+            lines[index] = (
+                f"規則 R{seq}: もし {subject}() = 真 ならば {conclusion} = {value}"
+            )
+        return
 
 
 def _promote_preceding_fact_to_rule(lines: list[str], rule_id: int) -> str:
@@ -999,7 +1103,43 @@ def _try_parse_priority(text: str) -> ClassifiedSentence | None:
             priority_rules=(m.group(1), m.group(2)),
         )
 
+    # 「未講習の規則が優先する」— 規則 ID ではなく語で指している形。
+    # どの規則を指すかは文書を組み立て終わるまで決まらないので、
+    # 語だけ持って先へ進み、最後に条件アトムと突き合わせて解決する。
+    descriptor = _priority_descriptor(text)
+    if descriptor:
+        return ClassifiedSentence(
+            kind=SentenceKind.PRIORITY,
+            text="",
+            original_text=text,
+            priority_descriptor=descriptor,
+        )
+
     return None
+
+
+_PRIORITY_TAIL = re.compile(
+    r"(?:が|を|は)?\s*(?:優先する|優先される|優先とする|を優先|優先)\s*[。．!！]?$"
+)
+# 「〜の規則」「〜のルール」は指示の器であって内容ではない。
+_PRIORITY_HOLDER = re.compile(r"(?:の)?(?:規則|ルール|規定|定め|条項|方)$")
+
+
+def _priority_descriptor(text: str) -> str:
+    """自然文の優先宣言から、優先される側を指す語を取り出す。
+
+    「未講習の規則が優先する」-> 未講習
+    優先宣言でなければ空文字列。
+    """
+    stripped = text.strip()
+    if not _PRIORITY_TAIL.search(stripped):
+        return ""
+    head = _PRIORITY_TAIL.sub("", stripped).strip()
+    head = _PRIORITY_HOLDER.sub("", head).strip()
+    # 「例外」「後者」だけを指す言い方は、語では規則を特定できない。
+    if not head or head in ("例外", "後者", "前者", "こちら", "そちら"):
+        return ""
+    return head
 
 
 # 帰結が省略されていることを示す裸の不能標識。
@@ -1720,6 +1860,25 @@ def _sentence_to_literal_from_tokens(tokens: list[Token]) -> tuple[str, str] | N
     # 「Xできる」パターン: [引数] + サ変名詞 + できる(出来る)
     # ただし「Xすることができる」は split_suffix で こと+が+できる → 可能 に分解するため
     # ここでは素通りさせる（でないと引数が述語名に埋まってしまう）
+    #
+    # 否定形「操作できない」も同じ構文である。可能の否定であって、
+    # 出来る という述語の否定ではない。
+    #
+    # ただし「とは断言できない」は §4 では 不明 であり、演算子表が
+    # 文末全体を一つのパターンとして持っている。先に split_suffix に
+    # 判定させ、できる がコアに残ったときだけ可能の否定として扱う。
+    potential_core, potential_suffix = split_suffix(content)
+    potential_truth = "真"
+    if (
+        potential_core
+        and potential_suffix
+        and potential_core[-1].normalized in ("出来る", "できる")
+    ):
+        operator = parse_operators(potential_suffix)
+        if operator.modality is None and str(operator.truth_result) == "偽":
+            potential_truth = "偽"
+            content = list(potential_core)
+
     if len(content) >= 2 and content[-1].normalized in ("出来る", "できる"):
         if not (
             len(content) >= 4
@@ -1734,7 +1893,7 @@ def _sentence_to_literal_from_tokens(tokens: list[Token]) -> tuple[str, str] | N
                 content, len(content) - 1, modality="可能"
             )
             if literal is not None:
-                return literal, "真"
+                return literal, potential_truth
 
     # 文末のコピュラを落とした位置を見る（「〜が可能だ」の「だ」など）
     trimmed = list(content)
