@@ -480,12 +480,75 @@ def _quantified_query(
     predicate = matched.group("pred").strip()
     if predicate == domain:
         return ""
-    args = [a.strip() for a in matched.group("args").split(",") if a.strip()]
-    rest = [a for a in args if not a.startswith("主体=")]
-    role_args = sorted(a for a in rest if "=" in a)
-    modality = [a for a in rest if "=" not in a]
-    atom = f"{predicate}({', '.join(['主体=?X'] + role_args + modality)})"
+
+    # 量化アトムは **事実の形** を基準にする。質問文から作ると
+    # 「いずれかの棟が改修されたか」の 棟 が引数に残り、
+    # 事実 改修する(対象=東棟) と別のアトムになってしまう。
+    template = _fact_template_for(predicate, domain, lines)
+    if template is not None:
+        atom = template
+    else:
+        args = [a.strip() for a in matched.group("args").split(",") if a.strip()]
+        rest = [a for a in args if not a.startswith("主体=")]
+        role_args = sorted(a for a in rest if "=" in a)
+        modality = [a for a in rest if "=" not in a]
+        atom = f"{predicate}({', '.join(['主体=?X'] + role_args + modality)})"
     return f"量化 {query_id}: {quantifier} ?X in {domain}: {atom} = 真"
+
+
+def _fact_template_for(predicate: str, domain: str, lines: list[str]) -> str | None:
+    """同じ述語の事実から、領域の要素を変数に置いたアトムを作る。
+
+    事実 改修する(対象=東棟) と 領域 対象棟 があれば、
+    東棟 が領域の要素なので 改修する(対象=?X) を返す。
+    どの役割を変数にするかを推測しない。事実がそう使っている役割を使う。
+    """
+    members = _domain_members(domain, lines)
+    if not members:
+        return None
+
+    best: str | None = None
+    best_args = -1
+    for line in lines:
+        matched = _FACT_LINE.match(line.strip())
+        if not matched or matched.group("pred").strip() != predicate:
+            continue
+        parts = [a.strip() for a in matched.group("args").split(",") if a.strip()]
+        rebuilt: list[str] = []
+        replaced = False
+        for part in parts:
+            if "=" in part:
+                role, value = (p.strip() for p in part.split("=", 1))
+                if value in members:
+                    rebuilt.append(f"{role}=?X")
+                    replaced = True
+                    continue
+                rebuilt.append(f"{role}={value}")
+            else:
+                rebuilt.append(part)
+        if not replaced:
+            continue
+        role_args = sorted(a for a in rebuilt if "=" in a)
+        modality = [a for a in rebuilt if "=" not in a]
+        # 引数が最も多い事実を採る（省略された事実に引きずられないため）
+        if len(role_args) > best_args:
+            best_args = len(role_args)
+            best = f"{predicate}({', '.join(role_args + modality)})"
+    return best
+
+
+def _domain_members(domain: str, lines: list[str]) -> set[str]:
+    """領域述語が主体に取っている個体の集合。"""
+    members: set[str] = set()
+    for line in lines:
+        matched = _FACT_LINE.match(line.strip())
+        if not matched or matched.group("pred").strip() != domain:
+            continue
+        for part in matched.group("args").split(","):
+            part = part.strip()
+            if part.startswith("主体="):
+                members.add(part.split("=", 1)[1].strip())
+    return members
 
 
 def _class_predicates(lines: list[str]) -> set[str]:
@@ -1073,8 +1136,15 @@ def _try_parse_conditional(text: str) -> ClassifiedSentence | None:
     if cond_idx < 1:
         return None
 
-    # 条件部の述語インデックスを決定
+    # 条件部の述語インデックスを決定。
+    # 「確認できましたら」の ます のような補助形は飛ばす。
     cond_pred_index = cond_idx - 1
+    while (
+        cond_pred_index > 0
+        and tokens[cond_pred_index].pos == "助動詞"
+        and tokens[cond_pred_index].normalized in _AUXILIARY_NORMALS
+    ):
+        cond_pred_index -= 1
     cond_marker = tokens[cond_idx]
 
     # 「場合」「とき」: パターンは [述語] + た/る + 場合/とき
@@ -1267,8 +1337,16 @@ def _build_cond_literal(
         return "する()", False
 
     elif pred_lemma in ("出来る", "できる"):
-        # 可能条件（まれ）: 直前の名詞 + (可能)
-        nouns = [t.surface for t in arg_tokens if t.pos in ("名詞", "接尾辞")]
+        # 条件節の可能形は複合状態名詞になる。
+        # 「在庫が確保できれば」-> 在庫確保()、「処方が確認できれば」-> 処方確認()
+        # 条件が述べているのは「可能な状態」ではなく「済んだ状態」である。
+        nouns = [
+            t.surface
+            for t in arg_tokens
+            if t.pos in ("名詞", "接尾辞", "接頭辞") and t.surface not in ("ご", "御", "お")
+        ]
+        if len(nouns) >= 2:
+            return f"{''.join(nouns)}()", False
         if nouns:
             return f"{nouns[-1]}(可能)", False
         return None, False
@@ -1719,6 +1797,15 @@ _STATE_SUFFIX_NORMALS = frozenset({"済み", "済"})
 # 「苦情が入る」「停電が起きる」「霜が降りる」では、動詞ではなく
 # 主語の事象名詞そのものが命題である（苦情() / 停電() / 霜()）。
 # 動詞を述語にすると「入る(主体=苦情)」となり、事象の同一性を失う。
+# サ変名詞に付いて「する」と同じ働きをする軽動詞。
+# 敬語・謙譲形（発送いたします / ご報告申し上げます）で現れる。
+# これらを述語に採ると、行為の内容が述語名から消える。
+_LIGHT_VERBS_AS_SURU = frozenset({"為る", "する", "致す", "申し上げる", "仕る"})
+
+# 述語探索で飛ばす補助的な動詞・助動詞の正規形。
+# 「確認できましたら」の ます を述語にすると意味が消える。
+_AUXILIARY_NORMALS = frozenset({"ます", "た", "だ", "です", "れる", "られる"})
+
 _OCCURRENCE_VERBS = frozenset(
     {
         "入る",
@@ -1904,7 +1991,9 @@ def _predicate_from_tokens(tokens: list[Token], pred_index: int) -> str:
     「施錠保管する」が「保管する」になり、別の述語になってしまう。
     """
     predicate = tokens[pred_index].normalized
-    if predicate in {"為る", "する"} and pred_index > 0:
+    # 「発送いたします」の 致す は謙譲の軽動詞であり、する と同じ働きをする。
+    # これを述語にすると 致す(対象=商品) になり、何をしたのかが消える。
+    if predicate in _LIGHT_VERBS_AS_SURU and pred_index > 0:
         end = pred_index - 1
         if tokens[end].pos == "名詞":
             start = end
