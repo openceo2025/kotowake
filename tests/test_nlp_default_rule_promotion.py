@@ -18,8 +18,8 @@ def jir(text: str) -> str:
 class TestPromotionWhenAnExceptionFollows:
     def test_reigai_toshite(self):
         assert jir("会員は割引を受けられる。例外として、セール期間中は受けられない。").splitlines() == [
-            "規則 R1: もし 会員() = 真 ならば 受ける(対象=割引) = 真",
-            "例外 R2: もし セール期間() = 真 ならば 受ける(対象=割引) = 偽",
+            "規則 R1: もし 会員() = 真 ならば 受ける(対象=割引, 可能) = 真",
+            "例外 R2: もし セール期間() = 真 ならば 受ける(対象=割引, 可能) = 偽",
         ]
 
     def test_tadashi(self):
@@ -35,7 +35,9 @@ class TestPromotionWhenAnExceptionFollows:
 
 class TestNoPromotionWithoutAnException:
     def test_plain_topic_sentence_stays_a_fact(self):
-        assert jir("会員は割引を受けられる。") == "事実 F1: 受ける(主体=会員, 対象=割引) = 真"
+        assert jir("会員は割引を受けられる。") == (
+            "事実 F1: 受ける(主体=会員, 対象=割引, 可能) = 真"
+        )
 
     def test_ordinary_fact_untouched(self):
         assert (

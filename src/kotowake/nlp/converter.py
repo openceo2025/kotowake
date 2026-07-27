@@ -1818,6 +1818,11 @@ def _sentence_to_literal_from_tokens(tokens: list[Token]) -> tuple[str, str] | N
     operator = parse_operators(suffix_tokens)
     truth = _apply_stranded_negation(core_tokens, operator.truth_result)
 
+    # 受身でない れる/られる は可能である。様相として載せる。
+    modality = operator.modality
+    if modality is None and _potential_from_rareru(content):
+        modality = "可能"
+
     # 生起の軽動詞では、主語の事象名詞そのものが命題である。
     # 「苦情が入った」-> 入る(主体=苦情) ではなく 苦情()。条件節と同じ扱い。
     if predicate in _OCCURRENCE_VERBS and args.get("主体") and len(args) == 1:
@@ -1841,7 +1846,7 @@ def _sentence_to_literal_from_tokens(tokens: list[Token]) -> tuple[str, str] | N
             str(truth),
         )
 
-    return _build_literal(predicate, args, operator.modality), str(truth)
+    return _build_literal(predicate, args, modality), str(truth)
 
 
 def _strip_question_marker(text: str) -> str | None:
@@ -2269,10 +2274,35 @@ def _topic_before_state(tokens: list[Token]) -> str:
 
 
 def _has_passive_auxiliary(tokens: list[Token]) -> bool:
-    """受身の助動詞（れる/られる）を含むか。"""
-    return any(
+    """受身の助動詞（れる/られる）を含むか。
+
+    れる/られる は受身とも可能とも読める。直接受身は目的語を主語へ繰り上げる
+    ので、「を」で標示された目的語が残っていれば受身ではない。
+    「割引を受けられる」は 受ける(対象=割引, 可能) であって受身ではない。
+    """
+    if not any(
         token.pos == "助動詞" and token.normalized in ("れる", "られる")
         for token in tokens
+    ):
+        return False
+    return not _has_accusative_object(tokens)
+
+
+def _has_accusative_object(tokens: list[Token]) -> bool:
+    """「を」で標示された項があるか。"""
+    return any(
+        token.pos == "助詞" and token.surface == "を" for token in tokens
+    )
+
+
+def _potential_from_rareru(tokens: list[Token]) -> bool:
+    """れる/られる が可能の読みか。受身でないことをもって可能とする。"""
+    return (
+        any(
+            token.pos == "助動詞" and token.normalized in ("れる", "られる")
+            for token in tokens
+        )
+        and _has_accusative_object(tokens)
     )
 
 
