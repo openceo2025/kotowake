@@ -33,6 +33,27 @@ class TestPromotionWhenAnExceptionFollows:
         )
 
 
+class TestDefaultRuleMarker:
+    """「原則として」は副詞句であって項ではない。"""
+
+    def test_gensoku_toshite_is_not_an_argument(self):
+        assert "共同=原則" not in jir("原則として立入を認める。")
+        assert jir("原則として立入を認める。") == "事実 F1: 認める(対象=立入) = 真"
+
+    def test_gensoku_with_exception_promotes(self):
+        # 主体が無いので条件は対象が担う。
+        assert jir("原則として立入を認める。一方で、粉じん作業中は認めない。").splitlines() == [
+            "規則 R1: もし 立入() = 真 ならば 認める(対象=立入) = 真",
+            "例外 R2: もし 粉じん作業() = 真 ならば 認める(対象=立入) = 偽",
+        ]
+
+    def test_toshite_as_a_real_role_is_kept(self):
+        # 「として」が本当に役割を担う文は壊さない。
+        assert jir("太郎は委員として出席した。") == (
+            "事実 F1: 出席する(主体=太郎, 共同=委員) = 真"
+        )
+
+
 class TestNoPromotionWithoutAnException:
     def test_plain_topic_sentence_stays_a_fact(self):
         assert jir("会員は割引を受けられる。") == (

@@ -88,6 +88,12 @@ _COND_AUX_PARTICLES = frozenset({"ば", "たら"})
 # ── 例外標識 ──
 _EXCEPTION_MARKERS = ("ただし", "ただ、", "ただ", "一方で", "例外として", "もっとも、")
 
+# ── 既定規則の標識 ──
+# 「原則として立入を認める」の 原則 は項ではなく、その主張が例外を許す
+# 規則であることを示す副詞句である。例外標識と同じ閉じた語類（§2.2）。
+# 落とさないと「として」が共同格に読まれ 認める(共同=原則) になる。
+_DEFAULT_RULE_MARKERS = ("原則として、", "原則として", "原則、", "一般に、", "一般に")
+
 # ── 否定推量パターン (〜ないだろう/〜ないはず) ──
 
 
@@ -415,7 +421,14 @@ def _promote_preceding_fact_to_rule(lines: list[str], rule_id: int) -> str:
         elif chunk:
             rest.append(chunk)
     if not subject:
-        return ""
+        # 主体が無い文（「原則として立入を認める」）では、条件は対象が担う。
+        # 「立入があれば立入を認める」という既定規則で、結論の対象は残す。
+        target = next(
+            (c.split("=", 1)[1] for c in rest if c.startswith("対象=")), ""
+        )
+        if not target:
+            return ""
+        subject = target
 
     conclusion = f"{parsed.group('pred').strip()}({', '.join(rest)})"
     lines[index] = f"規則 R{rule_id}: もし {subject}() = 真 ならば {conclusion} = 真"
@@ -919,6 +932,14 @@ def _classify_sentences(sentences: list[str]) -> list[ClassifiedSentence]:
 def _classify_one(sentence: str) -> ClassifiedSentence | None:
     """1文の種別を判定する。"""
     original = sentence
+
+    # 既定規則の標識は副詞句であって項ではない。落としてから解析する。
+    for marker in _DEFAULT_RULE_MARKERS:
+        if sentence.startswith(marker):
+            stripped = sentence[len(marker):].strip()
+            if stripped:
+                sentence = stripped
+            break
 
     # 優先宣言: 「〜が優先する」「〜を優先」「優先: R2 > R1」
     priority = _try_parse_priority(sentence)
