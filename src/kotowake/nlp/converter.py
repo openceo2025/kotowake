@@ -1853,7 +1853,12 @@ def _extract_np_before(tokens: list[Token], idx: int) -> str:
 
 
 def _split_sentences(text: str) -> list[str]:
-    """文境界で分割する。句点を含めたまま分割する。"""
+    """文境界で分割する。句点を含めたまま分割する。
+
+    句点だけでなく連用中止法（「〜で、」「〜し、」）でも切る。
+    連用中止は二つの命題を並べる形であり、切らないと
+    「会費は納付済で、停止処分は受けていない」が一つのアトムに潰れる。
+    """
     result: list[str] = []
     idx = 0
     for m in _SENTENCE_BOUNDARY.finditer(text):
@@ -1865,7 +1870,95 @@ def _split_sentences(text: str) -> list[str]:
         remainder = text[idx:].strip()
         if remainder:
             result.append(remainder)
-    return result
+
+    expanded: list[str] = []
+    for sentence in result:
+        expanded.extend(_split_coordinate_clauses(sentence))
+    return expanded
+
+
+def _split_coordinate_clauses(sentence: str) -> list[str]:
+    """連用中止法の読点で節を切る。
+
+    「測定は済み、再測定は不要だ。」→ 「測定は済み。」「再測定は不要だ。」
+    「会費は納付済で、停止処分は受けていない。」
+      → 「会費は納付済だ。」「停止処分は受けていない。」
+
+    切ってよい読点は、直前が連用形の用言か、名詞に続くコピュラの「で」の
+    ときだけ。並列の「と」や単なる列挙の読点では切らない。
+    切った後に両側とも主題か格を持つことを要求し、句の羅列を文に
+    見せかけないようにする。
+    """
+    if "、" not in sentence:
+        return [sentence]
+    try:
+        tokens = tokenize(sentence)
+    except Exception:
+        return [sentence]
+
+    parts: list[str] = []
+    start = 0
+    for i, token in enumerate(tokens):
+        if token.surface != "、" or i == 0:
+            continue
+        previous = tokens[i - 1]
+        head = tokens[start:i]
+        tail = tokens[i + 1 :]
+        if not _has_marked_argument(head) or not _has_marked_argument(tail):
+            continue
+        # 「原本が揃い、かつ手数料が納付されていれば受理する」の読点は
+        # 連言条件の区切りであって文境界ではない。切ると規則が壊れる。
+        if i + 1 < len(tokens) and tokens[i + 1].surface in _CONJUNCTION_MARKERS:
+            continue
+        # 「実測値は48で、上限は50である」「契約額は10,000円で、〜」は
+        # 二つの命題ではなく、一つの制約質問が消費する量の宣言である。
+        # 助数詞・コピュラを遡って数量の宣言かどうかを見る。
+        head_index = i - 1
+        while head_index >= 0 and (
+            tokens[head_index].pos in ("助動詞", "助詞", "接尾辞")
+            # 「48とし、」の し は軽動詞であって内容語ではない。
+            or tokens[head_index].normalized in _LIGHT_VERBS_AS_SURU
+        ):
+            head_index -= 1
+        if head_index >= 0 and tokens[head_index].pos_detail == "数詞":
+            continue
+
+        if previous.inflection.startswith("連用形") and previous.pos in (
+            "動詞",
+            "形容詞",
+            "助動詞",
+        ):
+            parts.append("".join(t.surface for t in head) + "。")
+            start = i + 1
+        elif (
+            previous.surface == "で"
+            and previous.pos in ("助詞", "助動詞")
+            and i >= 2
+            and tokens[i - 2].pos in ("名詞", "接尾辞")
+        ):
+            # 「納付済で、」のコピュラ連用形。終止形へ戻して文として閉じる。
+            body = "".join(t.surface for t in tokens[start : i - 1])
+            parts.append(body + "だ。")
+            start = i + 1
+
+    if not parts:
+        return [sentence]
+    rest = "".join(t.surface for t in tokens[start:]).strip()
+    if rest:
+        parts.append(rest)
+    return parts
+
+
+# 読点の直後に立って連言を導く語。ここで切ると条件が二文に割れる。
+_CONJUNCTION_MARKERS = frozenset({"かつ", "また", "または", "及び", "および", "並びに"})
+
+
+def _has_marked_argument(tokens: list[Token]) -> bool:
+    """節が助詞で標示された項を持つか。持たない断片は文にしない。"""
+    return any(
+        t.pos == "助詞" and t.surface in ("は", "が", "を", "に", "も")
+        for t in tokens
+    )
 
 
 # 状態を表す接尾辞。「配置済」「評価済」のように述語名の一部として残す。

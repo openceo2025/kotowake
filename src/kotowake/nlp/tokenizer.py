@@ -28,6 +28,9 @@ class Token:
     # 「今回は」の 今回 は 副詞可能 であり、場面を設定するだけで項ではない。
     # この区別は辞書が持っているので、語のリストを手で書く必要はない。
     pos_sub_detail: str = ""
+    # cForm（活用形: 連用形-一般/終止形-一般 等）。
+    # 連用中止法「測定は済み、再測定は不要だ」の節境界の判定に使う。
+    inflection: str = ""
 
 
 class TokenizeError(Exception):
@@ -72,6 +75,7 @@ def tokenize(text: str) -> list[Token]:
                 pos=f.pos1,
                 pos_detail=f.pos2,
                 pos_sub_detail=f.pos3 or "",
+                inflection=f.cForm or "",
             )
         )
     return tokens
