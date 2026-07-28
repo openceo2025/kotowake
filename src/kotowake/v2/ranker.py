@@ -162,15 +162,21 @@ def rank_candidate_set(
         _score_candidate(candidate, candidate_set.expected_jir, expected_logic, weights)
         for candidate in candidate_set.candidates
     ]
+    # 並び替えは安定でなければならない。同点のとき、候補が渡された順序が
+    # そのまま残る必要がある。規則層の候補を先頭に置く呼び出し側
+    # （models/repair.build_candidates）が、同点なら規則層を採るという
+    # 約束をこの安定性に賭けているからである。
+    # NN は候補を足すだけで、規則層を押しのけてはならない。
+    order = {item.candidate_id: index for index, item in enumerate(scored)}
     scored.sort(
         key=lambda item: (
-            item.score,
-            item.parse_ok,
-            item.valid_ok,
-            item.grounded,
-            item.model_score if item.model_score is not None else float("-inf"),
-        ),
-        reverse=True,
+            -item.score,
+            -int(item.parse_ok),
+            -int(item.valid_ok),
+            -int(item.grounded),
+            -(item.model_score if item.model_score is not None else float("-inf")),
+            order[item.candidate_id],
+        )
     )
     ranked = tuple(
         RankedCandidate(
