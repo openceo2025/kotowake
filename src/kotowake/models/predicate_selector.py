@@ -42,6 +42,55 @@ import torch
 import torch.nn as nn
 
 
+class BertPredicateSelector(nn.Module):
+    """事前学習済み BERT を符号化器にした版。
+
+    単語単独の埋め込み類似度は、文字の重なりにすら負けた
+    （10.7% 対 15.3%、docs/reports/v2-embedding-floor.md）。
+    だが埋め込みは `チェックする -> 確認する` のような文字を共有しない
+    同義を当て、文字の重なりは `出す -> 提出する` のような形態的な対を
+    当てる。**相補的である。**
+
+    そこで埋め込みを「辞書引き」ではなく「符号化器の初期値」として使う。
+    文脈を読ませたうえで述語を選ばせる方が、語を単独で見るより情報が多い。
+    """
+
+    def __init__(self, model_name: str, num_labels: int, dropout: float = 0.2) -> None:
+        super().__init__()
+        from transformers import AutoModel
+
+        self.encoder = AutoModel.from_pretrained(model_name)
+        hidden = self.encoder.config.hidden_size
+        self.dropout = nn.Dropout(dropout)
+        self.head = nn.Sequential(
+            nn.Linear(hidden * 2, hidden),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(hidden, num_labels),
+        )
+
+    def _pool(self, ids: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        hidden = self.encoder(input_ids=ids, attention_mask=mask).last_hidden_state
+        expanded = mask.unsqueeze(-1).float()
+        return (hidden * expanded).sum(1) / expanded.sum(1).clamp(min=1.0)
+
+    def forward(
+        self,
+        sentence: torch.Tensor,
+        sentence_mask: torch.Tensor,
+        rule: torch.Tensor,
+        rule_mask: torch.Tensor,
+    ) -> torch.Tensor:
+        pooled = torch.cat(
+            [
+                self._pool(sentence, sentence_mask.long()),
+                self._pool(rule, rule_mask.long()),
+            ],
+            dim=-1,
+        )
+        return self.head(self.dropout(pooled))
+
+
 @dataclass(frozen=True)
 class SelectorConfig:
     vocab_size: int

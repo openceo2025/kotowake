@@ -52,6 +52,37 @@ def predicates(jir: str) -> list[str]:
     return out
 
 
+def _rank_by_embedding(
+    rules: list[str], candidates: list[str]
+) -> dict[str, list[str]]:
+    """事前学習済み BERT の埋め込みで、候補を近い順に並べる。
+
+    語を単独で通し、padding を除いた平均プーリングを取る。
+    文脈は与えない — ここで測りたいのは「語の意味が空間に入っているか」
+    だけであり、文脈の利用は N3 の差分器の仕事である。
+    """
+    import torch
+    from transformers import AutoModel, AutoTokenizer
+
+    tokenizer = AutoTokenizer.from_pretrained(MODEL)
+    model = AutoModel.from_pretrained(MODEL).eval()
+
+    @torch.no_grad()
+    def embed(words: list[str]) -> "torch.Tensor":
+        batch = tokenizer(words, return_tensors="pt", padding=True, truncation=True)
+        hidden = model(**batch).last_hidden_state
+        mask = batch["attention_mask"].unsqueeze(-1).float()
+        pooled = (hidden * mask).sum(1) / mask.sum(1).clamp(min=1)
+        return torch.nn.functional.normalize(pooled, dim=-1)
+
+    similarity = embed(rules) @ embed(candidates).T
+    order = similarity.argsort(dim=-1, descending=True)
+    return {
+        rule: [candidates[i] for i in order[index].tolist()]
+        for index, rule in enumerate(rules)
+    }
+
+
 def load_pairs(path: Path) -> list[tuple[str, str]]:
     """(規則層の述語, gold の述語) のうち食い違うものを集める。"""
     pairs: list[tuple[str, str]] = []
@@ -75,6 +106,11 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Measure the embedding floor")
     ap.add_argument("--data", default="examples/v2_corpus_train.jsonl")
     ap.add_argument("--report", default="")
+    ap.add_argument(
+        "--no-embeddings",
+        action="store_true",
+        help="事前学習済みモデルを使わず、モデル不要の下限だけを出す",
+    )
     args = ap.parse_args()
 
     pairs = load_pairs(Path(args.data))
@@ -111,37 +147,48 @@ def main() -> int:
             candidates, key=lambda c: (-score(rule, c), c)
         )
 
-    top1 = top5 = total = 0
-    weighted_top1 = weighted_total = 0
-    for (rule, gold), n in counted.items():
-        ranked = ranked_for[rule][:5]
-        hit1 = ranked[0] == gold
-        top1 += hit1
-        top5 += gold in ranked
-        total += 1
-        weighted_top1 += n * hit1
-        weighted_total += n
+    embed_ranked: dict[str, list[str]] | None = None
+    if not args.no_embeddings:
+        embed_ranked = _rank_by_embedding(
+            sorted({r for r, _g in unique}), candidates
+        )
 
-    lines = [
-        "文字の重なり（モデル不要の下限）:",
-        f"  異なり対 {total}",
-        f"  top-1 : {top1}/{total} = {top1 / total:.1%}",
-        f"  top-5 : {top5}/{total} = {top5 / total:.1%}",
-        f"  レコード重み付き top-1: {weighted_top1}/{weighted_total}"
-        f" = {weighted_top1 / weighted_total:.1%}",
-        "",
-        "最も多い食い違い（上位20）:",
-    ]
+    def measure(ranking: dict[str, list[str]]) -> tuple[int, int, int, int, int]:
+        top1 = top5 = total = weighted_top1 = weighted_total = 0
+        for (rule, gold), n in counted.items():
+            ranked = ranking[rule][:5]
+            hit1 = ranked[0] == gold
+            top1 += hit1
+            top5 += gold in ranked
+            total += 1
+            weighted_top1 += n * hit1
+            weighted_total += n
+        return top1, top5, total, weighted_top1, weighted_total
+
+    lines: list[str] = []
+    methods = [("文字の重なり（モデル不要）", ranked_for)]
+    if embed_ranked is not None:
+        methods.append((f"事前学習済み埋め込み（{MODEL}）", embed_ranked))
+
+    for name, ranking in methods:
+        t1, t5, total, w1, wtotal = measure(ranking)
+        lines += [
+            f"{name}:",
+            f"  top-1 : {t1}/{total} = {t1 / total:.1%}",
+            f"  top-5 : {t5}/{total} = {t5 / total:.1%}",
+            f"  レコード重み付き top-1: {w1}/{wtotal} = {w1 / wtotal:.1%}",
+            "",
+        ]
+
+    lines.append("最も多い食い違い（上位20）:")
     for (rule, gold), n in counted.most_common(20):
-        best = ranked_for[rule][0]
-        mark = "○" if best == gold else "×"
-        lines.append(f"  {mark} {n:>4}  {rule} -> {gold}   文字重なりの最近傍: {best}")
-    lines += [
-        "",
-        "注: 事前学習済み埋め込みでの測定は未実施。",
-        f"    {MODEL} はトークナイザと config だけがキャッシュされており、",
-        "    重みが無い。取得はダウンロードを伴うので、明示的な許可を待つ。",
-    ]
+        char_best = ranked_for[rule][0]
+        row = f"  {n:>4}  {rule} -> {gold}"
+        row += f"   文字={'○' if char_best == gold else '×'}{char_best}"
+        if embed_ranked is not None:
+            emb_best = embed_ranked[rule][0]
+            row += f"   埋込={'○' if emb_best == gold else '×'}{emb_best}"
+        lines.append(row)
 
     text = "\n".join(lines)
     print(text)

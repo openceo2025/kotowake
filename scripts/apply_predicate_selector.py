@@ -44,14 +44,62 @@ def main() -> int:
     ap.add_argument("--data", default="examples/v2_corpus_dev.jsonl")
     ap.add_argument("--checkpoint", default="checkpoints/predicate_selector.pt")
     ap.add_argument("--report", default="")
+    ap.add_argument(
+        "--bert",
+        action="store_true",
+        help="BERT 符号化器の版を使う（checkpoints/selector_bert.pt）",
+    )
     args = ap.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    blob = torch.load(args.checkpoint, map_location=device, weights_only=False)
-    model = PredicateSelector(SelectorConfig(**blob["config"])).to(device).eval()
-    model.load_state_dict(blob["state_dict"])
-    vocab, label_names = blob["vocab"], blob["labels"]
-    max_len, rule_len = blob["max_len"], blob["rule_len"]
+    if args.bert:
+        from transformers import AutoTokenizer
+
+        from kotowake.models.predicate_selector import BertPredicateSelector
+
+        blob = torch.load(
+            "checkpoints/selector_bert.pt", map_location=device, weights_only=False
+        )
+        label_names = blob["labels"]
+        model = (
+            BertPredicateSelector(blob["model_name"], len(label_names)).to(device).eval()
+        )
+        model.load_state_dict(blob["state_dict"])
+        tokenizer = AutoTokenizer.from_pretrained(blob["model_name"])
+
+        def make_batch(text: str, preds: list[str]):
+            sent = tokenizer(
+                [text] * len(preds),
+                padding="max_length",
+                truncation=True,
+                max_length=96,
+                return_tensors="pt",
+            )
+            rule = tokenizer(
+                preds,
+                padding="max_length",
+                truncation=True,
+                max_length=12,
+                return_tensors="pt",
+            )
+            return (
+                sent["input_ids"].to(device),
+                sent["attention_mask"].bool().to(device),
+                rule["input_ids"].to(device),
+                rule["attention_mask"].bool().to(device),
+            )
+
+    else:
+        blob = torch.load(args.checkpoint, map_location=device, weights_only=False)
+        model = PredicateSelector(SelectorConfig(**blob["config"])).to(device).eval()
+        model.load_state_dict(blob["state_dict"])
+        vocab, label_names = blob["vocab"], blob["labels"]
+        max_len, rule_len = blob["max_len"], blob["rule_len"]
+
+        def make_batch(text: str, preds: list[str]):
+            sent = torch.tensor([encode(text, vocab, max_len)] * len(preds)).to(device)
+            rule = torch.tensor([encode(p, vocab, rule_len) for p in preds]).to(device)
+            return sent, sent != PAD, rule, rule != PAD
 
     rows = [
         json.loads(x)
@@ -77,10 +125,9 @@ def main() -> int:
             continue
 
         text = str(record["input"])
-        sent = torch.tensor([encode(text, vocab, max_len)] * len(preds)).to(device)
-        rule = torch.tensor([encode(p, vocab, rule_len) for p in preds]).to(device)
+        sent, smask, rule, rmask = make_batch(text, preds)
         with torch.no_grad():
-            choice = model(sent, sent != PAD, rule, rule != PAD).argmax(dim=-1)
+            choice = model(sent, smask, rule, rmask).argmax(dim=-1)
 
         patched = rule_jir
         for original, index in zip(preds, choice.tolist()):
