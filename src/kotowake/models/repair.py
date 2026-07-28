@@ -67,6 +67,23 @@ def apply_repairs(jir: str, repairs: Sequence[RepairProposal]) -> str:
     return patched
 
 
+def candidate_pool_from(jir: str, gold_vocabulary: Sequence[str] = ()) -> list[str]:
+    """照合器に渡す候補述語の集合を組む。
+
+    照合器は出力層に語彙を持たないので、候補集合は推論時に決められる。
+    そこに未知の述語を入れておけば選べる — 分類器には出来ないことである。
+
+    出所は二つ。
+    1. 文書自身に現れた述語（規則層が既に立てたもの）
+    2. 呼び出し側が渡す語彙（業務辞書、過去の gold、対話状態など）
+
+    どちらも規則層と文書が決めるものであり、NN は点を付けるだけである
+    （CLAUDE.md §2.1）。
+    """
+    pool = list(dict.fromkeys(list(predicates_in(jir)) + list(gold_vocabulary)))
+    return [p for p in pool if p]
+
+
 def build_candidates(
     rule_jir: str,
     repairs: Sequence[RepairProposal],
