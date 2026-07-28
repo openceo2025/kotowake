@@ -1003,6 +1003,12 @@ def _promote_generic_topics(lines: list[str]) -> None:
                 subject_values.add(arg.split("=", 1)[1])
     classes = predicates & subject_values
     if not classes:
+        # 受身の総称文ではクラス名が対象格に立つ。
+        # 「継続契約は自動更新される」→ 自動更新する(対象=継続契約)
+        # このときクラス名はどの事実の主体値にもならないので、
+        # 述語として個体を取っていることだけを証拠にする。
+        classes = predicates & _role_values(lines, "対象")
+    if not classes:
         return
 
     rule_seq = 1
@@ -1017,19 +1023,34 @@ def _promote_generic_topics(lines: list[str]) -> None:
             continue
         predicate = matched.group("pred").strip()
         args = [a.strip() for a in matched.group("args").split(",") if a.strip()]
-        subject = next((a for a in args if a.startswith("主体=")), "")
-        if not subject:
-            continue
-        value = subject.split("=", 1)[1]
-        if value not in classes:
-            continue  # 主体がクラス名でなければ総称文ではない
+        # クラス名を担っている格を探す。能動なら主体、受身なら対象。
+        holder = next(
+            (
+                a
+                for a in args
+                if a.startswith(("主体=", "対象="))
+                and a.split("=", 1)[1] in classes
+            ),
+            "",
+        )
+        if not holder:
+            continue  # クラス名を取る格が無ければ総称文ではない
+        holder_role, value = holder.split("=", 1)
 
         # 主体をクラス名から変数へ置き換え、他の引数はそのまま残す。
         # ただし同じ述語を質問側が 対象 で使っているなら、そちらへ揃える。
         # 「危険物は施錠保管する。…施錠保管されるか？」の 危険物 は
         # 保管する主体ではなく被保管物である。文書内の証拠だけで決める。
-        variable_role = "対象" if _query_uses_role(lines, predicate, "対象") else "主体"
-        rest = [a for a in args if not a.startswith("主体=")]
+        rest = [a for a in args if a is not holder]
+        occupied = {a.split("=", 1)[0] for a in rest if "=" in a}
+        prefer_object = holder_role == "対象" or _query_uses_role(
+            lines, predicate, "対象"
+        )
+        # 既に他の引数が使っている格を変数に割り当てると、同じ役割が
+        # 二つ並んだ壊れたアトムになる（「受ける(対象=?X, 対象=検疫)」）。
+        variable_role = "対象" if prefer_object and "対象" not in occupied else "主体"
+        if variable_role in occupied:
+            continue
         role_args = [a for a in rest if "=" in a]
         modality = [a for a in rest if "=" not in a]
         conclusion = (
@@ -1039,6 +1060,21 @@ def _promote_generic_topics(lines: list[str]) -> None:
             f"規則 R{rule_seq}: もし {value}(主体=?X) = 真 ならば {conclusion} = 真"
         )
         rule_seq += 1
+
+
+def _role_values(lines: list[str], role: str) -> set[str]:
+    """事実行の指定した格に現れる値を集める。"""
+    values: set[str] = set()
+    prefix = f"{role}="
+    for line in lines:
+        matched = _FACT_LINE.match(line.strip())
+        if not matched:
+            continue
+        for arg in matched.group("args").split(","):
+            arg = arg.strip()
+            if arg.startswith(prefix):
+                values.add(arg.split("=", 1)[1])
+    return values
 
 
 def _generalise_class_rules(lines: list[str]) -> None:
@@ -1219,6 +1255,11 @@ def _classify_one(sentence: str) -> ClassifiedSentence | None:
     exc = _try_parse_exception(sentence)
     if exc is not None:
         return exc
+
+    # 語彙的な条件標識（〜に限り / 〜をもって / 〜て初めて）
+    lexical = _try_parse_lexical_conditional(sentence)
+    if lexical is not None:
+        return lexical
 
     # 条件文
     rule = _try_parse_conditional(sentence)
@@ -1526,6 +1567,81 @@ def _is_bare_impossibility(text: str) -> bool:
             if not head:
                 return True
     return False
+
+
+# 条件を語彙で標示する言い回し。活用語尾ではなく句が条件を作る形。
+# 長いものから順に見る（「を経てはじめて」が「て初めて」に食われないように）。
+_LEXICAL_CONDITION_MARKERS = (
+    "を経てはじめて",
+    "を経て初めて",
+    "を経て",
+    "てはじめて",
+    "て初めて",
+    "に限って",
+    "に限り、",
+    "に限り",
+    "をもって",
+    "を以て",
+    "次第で",
+)
+
+# 条件の複合状態名詞に含めない形式名詞。内容を担っていない。
+_FORMAL_NOUNS = ("者", "物", "もの", "時", "とき", "場合", "こと", "事")
+
+
+def _try_parse_lexical_conditional(text: str) -> ClassifiedSentence | None:
+    """語彙で条件を標示する文をパースする。
+
+    「研修を修了した者に限り、実務に就くことができる。」
+      -> もし 研修修了() = 真 ならば 就く(相手=実務, 可能) = 真
+
+    条件は標識より左の内容名詞を連結した複合状態名詞にする。日本語が
+    条件を名詞化して述べる標準的な形で、`_build_cond_literal` のサ変条件と
+    同じ扱いである。形式名詞（者・時）は内容を担っていないので落とす。
+
+    帰結が解析できなければ規則にしない（条件だけの規則は意味を持たない）。
+    """
+    for marker in _LEXICAL_CONDITION_MARKERS:
+        index = text.find(marker)
+        if index <= 0:
+            continue
+        head, tail = text[:index], text[index + len(marker):].lstrip("、 　")
+        if not tail.strip("。！？ 　"):
+            continue
+        condition = _state_noun_from_phrase(head)
+        if not condition:
+            continue
+        conc = _sentence_to_literal(tail)
+        if conc is None:
+            continue
+        return ClassifiedSentence(
+            kind=SentenceKind.RULE,
+            text="",
+            original_text=text,
+            cond_text=f"{condition}()",
+            conc_text=conc[0],
+            cond_negated=False,
+            conc_value=conc[1],
+        )
+    return None
+
+
+def _state_noun_from_phrase(phrase: str) -> str:
+    """句の内容名詞を連結して複合状態名詞にする。
+
+    「研修を修了した者」-> 研修修了 / 「台風接近時」-> 台風接近
+    形式名詞と助詞は落とす。名詞が無ければ空文字列。
+    """
+    try:
+        tokens = tokenize(phrase)
+    except Exception:
+        return ""
+    nouns = [
+        t.surface
+        for t in tokens
+        if t.pos in ("名詞", "接頭辞", "接尾辞") and t.surface not in _FORMAL_NOUNS
+    ]
+    return "".join(nouns)
 
 
 def _try_parse_exception(text: str) -> ClassifiedSentence | None:
@@ -2415,6 +2531,11 @@ def _split_coordinate_clauses(sentence: str) -> list[str]:
         # 連言条件の区切りであって文境界ではない。切ると規則が壊れる。
         if i + 1 < len(tokens) and tokens[i + 1].surface in _CONJUNCTION_MARKERS:
             continue
+        # 「研修を修了した者に限り、…」の 限り は条件標識の一部である。
+        # 連用形に見えるが、ここで切ると条件と帰結が別の文になる。
+        before = "".join(t.surface for t in tokens[:i])
+        if before.endswith(_LEXICAL_CONDITION_MARKERS):
+            continue
         # 「実測値は48で、上限は50である」「契約額は10,000円で、〜」は
         # 二つの命題ではなく、一つの制約質問が消費する量の宣言である。
         # 助数詞・コピュラを遡って数量の宣言かどうかを見る。
@@ -2711,10 +2832,16 @@ def _find_predicate_index(tokens: list[Token]) -> int | None:
             if _is_aspectual_auxiliary(tokens, i):
                 continue
             return i
-    # 見つからなければ形状詞を探す
+    # 見つからなければ形状詞を探す。
+    # ただし直後が名詞なら複合名詞の一部である。「希少種」の 希少 を
+    # 述語に採ると 種 が落ちて 希少(主体=カワウソ) になり、
+    # 別の文の 希少種 と同じクラスを指せなくなる。
     for i in range(len(tokens) - 1, -1, -1):
-        if tokens[i].pos == "形状詞":
-            return i
+        if tokens[i].pos != "形状詞":
+            continue
+        if i + 1 < len(tokens) and tokens[i + 1].pos in ("名詞", "接尾辞"):
+            continue
+        return i
     return None
 
 
