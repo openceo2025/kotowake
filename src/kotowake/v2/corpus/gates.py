@@ -126,12 +126,52 @@ def _tokens(text: str) -> dict[str, set[str]]:
     }
 
 
-def run_mechanical_checks(original: str, paraphrase: str) -> MechanicalChecks:
+_GOLD_ROLE_VALUE = re.compile(r"[^\s(,]+=([^,)\s]+)")
+
+
+def _traceable(value: str, text: str) -> bool:
+    """役割値が、略記を許して本文に辿れるか。
+
+    「VPNサービス」→「VPN契約」、「品質記録」→「記録」のような短縮は
+    正当な言い換えなので、連続部分文字列（長さ2以上）が現れれば保存とみなす。
+    どの部分も現れないなら、その値は本文から復元できない。
+    """
+    if value in text:
+        return True
+    for size in range(len(value) - 1, 1, -1):
+        for start in range(len(value) - size + 1):
+            if value[start : start + size] in text:
+                return True
+    return False
+
+
+def _gold_argument_values(gold_jir: str) -> set[str]:
+    """gold の役割値のうち、本文に現れるべきものを集める。
+
+    変数（?X）・数値・集合の区切りは対象外。1 文字の値も、偶然の一致が
+    多すぎるので見ない。
+    """
+    values: set[str] = set()
+    for raw in _GOLD_ROLE_VALUE.findall(gold_jir):
+        for part in raw.strip().split("|"):
+            part = part.strip()
+            if len(part) >= 2 and not part.startswith("?") and not part.isdigit():
+                values.add(part)
+    return values
+
+
+def run_mechanical_checks(
+    original: str, paraphrase: str, gold_jir: str = ""
+) -> MechanicalChecks:
     """LLM を使わない決定的な検査。judge とは独立の証拠になる。
 
     保存を要求するのは「原文にあったもの」だけである。パラフレーズ側の
     追加は、意味を変えない言い換え（「2件」→「二件」等）を潰さないために
     ここでは咎めない。
+
+    `gold_jir` を渡すと、gold の役割値が本文から辿れるかも検査する。
+    gold が 対象=稟議書 と言うのに本文のどこにも稟議書が無ければ、
+    その gold はその文の gold ではない。渡さなければこの検査は行わない。
     """
     failures: list[str] = []
 
@@ -179,10 +219,20 @@ def run_mechanical_checks(original: str, paraphrase: str) -> MechanicalChecks:
         removed = sorted(original_modality - paraphrase_modality)
         failures.append(f"modality_changed:added={added},removed={removed}")
 
+    gold_traceable = True
+    if gold_jir.strip():
+        lost = sorted(
+            v for v in _gold_argument_values(gold_jir) if not _traceable(v, paraphrase)
+        )
+        if lost:
+            gold_traceable = False
+            failures.append(f"gold_arguments_lost:{','.join(lost)}")
+
     return MechanicalChecks(
         single_line=single_line,
         non_empty=non_empty,
         differs_from_original=differs,
+        gold_arguments_traceable=gold_traceable,
         numbers_preserved=numbers_ok,
         dates_preserved=dates_ok,
         entities_preserved=entities_ok,

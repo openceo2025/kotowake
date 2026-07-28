@@ -194,6 +194,10 @@ class MechanicalChecks:
     entities_preserved: bool = True
     negation_preserved: bool = True
     modality_preserved: bool = True
+    # gold の役割値が本文から辿れるか。gold が 対象=稟議書 と言うのに
+    # 本文のどこにも稟議書が無ければ、その gold はその文の gold ではない。
+    # gold_jir を渡さずに検査したときは判定不能なので既定は True。
+    gold_arguments_traceable: bool = True
     failures: tuple[str, ...] = ()
 
     @property
@@ -210,6 +214,7 @@ class MechanicalChecks:
             "entities_preserved": self.entities_preserved,
             "negation_preserved": self.negation_preserved,
             "modality_preserved": self.modality_preserved,
+            "gold_arguments_traceable": self.gold_arguments_traceable,
             "failures": list(self.failures),
             "ok": self.ok,
         }
@@ -225,6 +230,7 @@ class MechanicalChecks:
             entities_preserved=bool(obj.get("entities_preserved", True)),
             negation_preserved=bool(obj.get("negation_preserved", True)),
             modality_preserved=bool(obj.get("modality_preserved", True)),
+            gold_arguments_traceable=bool(obj.get("gold_arguments_traceable", True)),
             failures=tuple(str(x) for x in obj.get("failures", [])),
         )
 

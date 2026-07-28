@@ -47,7 +47,9 @@ def main() -> int:
 
     rechecked = []
     for record in records:
-        checks = run_mechanical_checks(record.original, record.paraphrase)
+        checks = run_mechanical_checks(
+            record.original, record.paraphrase, record.gold_jir
+        )
         updated = replace(record, mechanical_checks=checks)
         rechecked.append(updated)
 
