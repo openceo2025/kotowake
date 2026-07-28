@@ -52,7 +52,7 @@ class TestGoldArgumentsTraceable:
         assert checks.gold_arguments_traceable
         assert checks.ok
 
-    def test_single_character_values_are_ignored(self):
+    def test_single_character_values_are_ignored_by_traceability(self):
         # 1 文字の値は偶然の一致が多すぎるので見ない。
         gold = "事実 F1: 出席する(主体=甲) = 真"
         checks = run_mechanical_checks("甲が出席した。", "出席がありました。", gold)

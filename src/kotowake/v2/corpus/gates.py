@@ -160,6 +160,34 @@ def _gold_argument_values(gold_jir: str) -> set[str]:
     return values
 
 
+_QUESTION_END = re.compile(r"(か|かな|かい|の|でしょうか|ますか|ですか)\s*[?？]?\s*$")
+# 逆接・並列で節を繋ぐ語。ここで切らないと、主張と問いが一文に同居した
+# 「〜取れたけど、〜確認したの？」を「問いだけ」と誤読する。
+_CLAUSE_JOIN = re.compile(
+    r"(?:けれども|けれど|けど|ものの|のに|ですが|が、|は、|て、|で、)"
+)
+
+
+def _asks(text: str) -> bool:
+    """本文が問うているか。"""
+    if "?" in text or "？" in text:
+        return True
+    for sentence in re.split(r"[。！!]", text):
+        if sentence.strip() and _QUESTION_END.search(sentence.strip()):
+            return True
+    return False
+
+
+def _asserts(text: str) -> bool:
+    """本文が何かを述べているか（問い以外の節があるか）。"""
+    for sentence in re.split(r"[。！!？?]", text):
+        for clause in _CLAUSE_JOIN.split(sentence):
+            stripped = clause.strip()
+            if len(stripped) >= 4 and not _QUESTION_END.search(stripped):
+                return True
+    return False
+
+
 def run_mechanical_checks(
     original: str, paraphrase: str, gold_jir: str = ""
 ) -> MechanicalChecks:
@@ -220,6 +248,7 @@ def run_mechanical_checks(
         failures.append(f"modality_changed:added={added},removed={removed}")
 
     gold_traceable = True
+    speech_acts = True
     if gold_jir.strip():
         lost = sorted(
             v for v in _gold_argument_values(gold_jir) if not _traceable(v, paraphrase)
@@ -228,11 +257,27 @@ def run_mechanical_checks(
             gold_traceable = False
             failures.append(f"gold_arguments_lost:{','.join(lost)}")
 
+        # gold が問いを含むなら本文も問うていなければならず、
+        # 主張を含むなら本文も述べていなければならない。
+        # 「〜かと問う」のような間接話法は問いではない。
+        lines = [x.strip() for x in gold_jir.splitlines() if x.strip()]
+        wants_question = any(x.startswith(("質問", "量化")) for x in lines)
+        wants_assertion = any(
+            x.startswith(("事実", "規則", "例外", "限定", "閉世界")) for x in lines
+        )
+        if wants_question and not _asks(paraphrase):
+            speech_acts = False
+            failures.append("question_lost")
+        if wants_assertion and not _asserts(paraphrase):
+            speech_acts = False
+            failures.append("assertion_lost")
+
     return MechanicalChecks(
         single_line=single_line,
         non_empty=non_empty,
         differs_from_original=differs,
         gold_arguments_traceable=gold_traceable,
+        speech_acts_preserved=speech_acts,
         numbers_preserved=numbers_ok,
         dates_preserved=dates_ok,
         entities_preserved=entities_ok,

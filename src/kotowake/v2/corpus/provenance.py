@@ -198,6 +198,10 @@ class MechanicalChecks:
     # 本文のどこにも稟議書が無ければ、その gold はその文の gold ではない。
     # gold_jir を渡さずに検査したときは判定不能なので既定は True。
     gold_arguments_traceable: bool = True
+    # gold が要求する発話行為（問い／主張）が本文に残っているか。
+    # gold に 質問 行があるのに本文が何も問うていなければ、その gold は
+    # その文の gold ではない。gold_jir 無しでは判定しないので既定は True。
+    speech_acts_preserved: bool = True
     failures: tuple[str, ...] = ()
 
     @property
@@ -215,6 +219,7 @@ class MechanicalChecks:
             "negation_preserved": self.negation_preserved,
             "modality_preserved": self.modality_preserved,
             "gold_arguments_traceable": self.gold_arguments_traceable,
+            "speech_acts_preserved": self.speech_acts_preserved,
             "failures": list(self.failures),
             "ok": self.ok,
         }
@@ -231,6 +236,7 @@ class MechanicalChecks:
             negation_preserved=bool(obj.get("negation_preserved", True)),
             modality_preserved=bool(obj.get("modality_preserved", True)),
             gold_arguments_traceable=bool(obj.get("gold_arguments_traceable", True)),
+            speech_acts_preserved=bool(obj.get("speech_acts_preserved", True)),
             failures=tuple(str(x) for x in obj.get("failures", [])),
         )
 
