@@ -2326,10 +2326,13 @@ def _sentence_to_literal_from_tokens(tokens: list[Token]) -> tuple[str, str] | N
         predicate, args = aspectual
 
     # 事象名詞の存在も同じ。「落雷があった」-> 有る(主体=落雷) ではなく 落雷()。
-    # 場所などを伴う存在文（「太郎が部屋にいる」）は対象外にする。
-    if predicate in ("有る", "ある") and set(args) == {"主体"}:
+    # 「経理部から通達がある」のように出所や場所を伴っても、命題は 通達 で
+    # あって 有る ではない。残りの格はその事象の引数として持ち上げる。
+    # 「太郎が部屋にいる」の 居る は所在の主張なので対象外（述語が違う）。
+    if predicate in ("有る", "ある") and "主体" in args:
+        rest = {k: v for k, v in args.items() if k != "主体"}
         return (
-            _build_literal(args["主体"], {}, operator.modality),
+            _build_literal(args["主体"], rest, operator.modality),
             str(truth),
         )
 

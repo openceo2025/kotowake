@@ -81,6 +81,24 @@ class TestPassiveGenericPromotion:
         )
 
 
+class TestExistentialEventNoun:
+    """「Xがある」の命題は X であって 有る ではない。"""
+
+    def test_bare_existential(self):
+        assert jir("落雷があった。") == "事実 F1: 落雷() = 真"
+
+    def test_existential_with_source(self):
+        # 出所を伴っても命題は事象名詞。残りの格はその引数へ持ち上げる。
+        assert jir("経理部から通達がある。") == "事実 F1: 通達(起点=経理部) = 真"
+
+    def test_existential_with_location(self):
+        assert jir("憲法には納税の義務がある。") == "事実 F1: 義務(相手=憲法) = 真"
+
+    def test_iru_is_not_folded(self):
+        # 「いる」は所在の主張であって存在事象ではない。
+        assert jir("太郎は席にいる。") == "事実 F1: 居る(主体=太郎, 相手=席) = 真"
+
+
 class TestCompoundNounWithAdjectivalNoun:
     """形状詞 + 名詞 は複合名詞であって述語ではない。"""
 
