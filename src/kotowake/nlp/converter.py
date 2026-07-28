@@ -43,6 +43,7 @@ from enum import Enum, auto
 from typing import Any
 
 from ..logic.truth_values import TruthValue, negate
+from . import markers
 from .constraints_nl import parse_constraint_query, quantity_facts
 from .operator_stack import (
     split_suffix,
@@ -80,19 +81,19 @@ _QUESTION_PLAIN = re.compile(r"(か|かな|かい)\s*[？?。]?$")
 #   → 帰結: 納期短縮できる → 納期短縮(可能) = 真
 
 # 条件接続詞として使われる接続助詞
-_COND_PARTICLES = frozenset({"ば", "たら", "なら", "と"})
+_COND_PARTICLES = markers.CONDITION_PARTICLES
 
 # 「ならば」は なら(助動詞) + ば(接続助詞) と分割されることがある
 _COND_AUX_PARTICLES = frozenset({"ば", "たら"})
 
 # ── 例外標識 ──
-_EXCEPTION_MARKERS = ("ただし", "ただ、", "ただ", "一方で", "例外として", "もっとも、")
+_EXCEPTION_MARKERS = markers.EXCEPTION_MARKERS
 
 # ── 既定規則の標識 ──
 # 「原則として立入を認める」の 原則 は項ではなく、その主張が例外を許す
 # 規則であることを示す副詞句である。例外標識と同じ閉じた語類（§2.2）。
 # 落とさないと「として」が共同格に読まれ 認める(共同=原則) になる。
-_DEFAULT_RULE_MARKERS = ("原則として、", "原則として", "原則、", "一般に、", "一般に")
+_DEFAULT_RULE_MARKERS = markers.DEFAULT_RULE_MARKERS
 
 # ── 否定推量パターン (〜ないだろう/〜ないはず) ──
 
@@ -441,19 +442,8 @@ def _apply_priority_declarations(lines: list[str], descriptors: list[str]) -> No
 
 # 領域の全体を指す言い方。個体名ではないので、そのまま役割値にはできない。
 # 「両便とも延着した」の 両便 は第一便と第二便の両方を指している。
-_UNIVERSAL_VALUE_PREFIXES = ("両", "全", "各")
-_UNIVERSAL_VALUE_WORDS = (
-    "どちら",
-    "どれ",
-    "いずれ",
-    "みんな",
-    "みな",
-    "皆",
-    "全員",
-    "全部",
-    "双方",
-    "両者",
-)
+_UNIVERSAL_VALUE_PREFIXES = markers.UNIVERSAL_VALUE_PREFIXES
+_UNIVERSAL_VALUE_WORDS = markers.UNIVERSAL_VALUES
 
 
 def _is_universal_value(value: str) -> bool:
@@ -770,34 +760,11 @@ _FACT_LINE = re.compile(r"^事実 \S+: (?P<pred>[^()]+)\((?P<args>[^)]*)\) = \S+
 
 
 # 量化のトリガ語。文末の疑問文に現れたときだけ量化質問に変える。
-_EXISTS_MARKERS = (
-    "誰か",
-    "いずれか",
-    "だれか",
-    "一人でも",
-    "少なくとも一",
-    "少なくとも1",
-    "一名でも",
-    "どれか",
-)
-_FORALL_MARKERS = (
-    "全員",
-    "すべて",
-    "全て",
-    "皆",
-    "みな",
-    "いずれも",
-    "全部",
-    "一人残らず",
-    "ひとり残らず",
-    "もれなく",
-    "漏れなく",
-    "例外なく",
-    "軒並み",
-)
+_EXISTS_MARKERS = markers.EXISTS_MARKERS
+_FORALL_MARKERS = markers.FORALL_MARKERS
 # 否定と呼応して全称否定を作る語。「誰も出していない」は
 # 「全員が出していない」であり、存在の否定ではない。
-_NEGATIVE_FORALL_MARKERS = ("誰も", "だれも", "何も", "どれも", "一人も", "一つも")
+_NEGATIVE_FORALL_MARKERS = markers.NEGATIVE_FORALL_MARKERS
 
 
 def _domain_predicate(lines: list[str]) -> str:
@@ -1324,11 +1291,19 @@ def _try_parse_priority(text: str) -> ClassifiedSentence | None:
     return None
 
 
+# 標識は markers.py（= docs/japanese-logical-markers.md）から組み立てる。
+# 長いものから並べて最長一致にする。
 _PRIORITY_TAIL = re.compile(
-    r"(?:が|を|は)?\s*(?:優先する|優先される|優先とする|を優先|優先)\s*[。．!！]?$"
+    r"(?:が|を|は)?\s*(?:"
+    + "|".join(sorted(markers.PRIORITY_TAILS, key=len, reverse=True))
+    + r")\s*[。．!！]?$"
 )
 # 「〜の規則」「〜のルール」は指示の器であって内容ではない。
-_PRIORITY_HOLDER = re.compile(r"(?:の)?(?:規則|ルール|規定|定め|条項|方)$")
+_PRIORITY_HOLDER = re.compile(
+    r"(?:の)?(?:"
+    + "|".join(sorted(markers.PRIORITY_HOLDERS, key=len, reverse=True))
+    + r")$"
+)
 
 
 def _priority_descriptor(text: str) -> str:
@@ -1351,22 +1326,12 @@ def _priority_descriptor(text: str) -> str:
 # 帰結が省略されていることを示す裸の不能標識。
 # 「ただし悪天候の場合は不可」の「不可」は述語ではなく、
 # 直前の規則の結論を否定せよという指示である。
-_BARE_IMPOSSIBILITY = (
-    "不可",
-    "不可能",
-    "不許可",
-    "認められない",
-    "できない",
-    "だめ",
-    "駄目",
-    "この限りでない",
-    "この限りではない",
-)
+_BARE_IMPOSSIBILITY = markers.BARE_IMPOSSIBILITY
 
 
 # 状態名詞にかかる接尾語で、述語名から落とすもの。
 # 「停止処分中」の「中」は状態の継続を示すだけで、命題の同一性には関与しない。
-_STATE_TRAILERS = ("中", "時", "際", "場合")
+_STATE_TRAILERS = markers.STATE_TRAILERS
 
 
 def _topic_condition(body: str) -> str:
@@ -1394,25 +1359,12 @@ def _topic_condition(body: str) -> str:
 # 閉世界を宣言する言い回し（L5）。
 # 「この範囲で閉じる」「この二名で閉じる」「記録はこれで全部」など、
 # 明示的に外延を閉じる宣言だけを受ける。通常の「不明」を偽に潰さない。
-_CLOSURE_MARKERS = (
-    "で閉じる",
-    "で閉じます",
-    "範囲で閉じ",
-    "に限られる",
-    "で尽きる",
-    "これで全部",
-    "で全部",
-    "に限る",
-    # 「範囲が確定している」も外延を閉じる宣言である。
-    "で確定している",
-    "で確定です",
-    "範囲で確定",
-)
+_CLOSURE_MARKERS = markers.CLOSURE_MARKERS
 
 # 「これ以外に〜ない」型の閉世界宣言。指示詞で既出の外延を指し、
 # それ以外が無いと述べる。上の語彙標識と違い、否定と組で初めて閉じる。
-_CLOSURE_EXHAUSTIVE = ("これ以外", "それ以外", "この他", "その他", "以外に")
-_CLOSURE_NEGATIONS = ("ない", "ありません", "いない", "いません", "存在しない")
+_CLOSURE_EXHAUSTIVE = markers.CLOSURE_EXHAUSTIVE
+_CLOSURE_NEGATIONS = markers.CLOSURE_NEGATIONS
 
 
 _QUERY_LINE = re.compile(r"^質問 \S+: (?P<pred>[^()]+)\((?P<args>[^)]*)\) = \?$")
@@ -1449,7 +1401,7 @@ def _is_closure_declaration(text: str) -> bool:
     )
 
 
-_DEMONSTRATIVES = ("この", "その", "これら", "それら", "上記", "以上の")
+_DEMONSTRATIVES = markers.DEMONSTRATIVES
 
 
 def _apply_closed_world(lines: list[str], closure_sentences: list[str]) -> None:
@@ -1498,7 +1450,7 @@ def _apply_closed_world(lines: list[str], closure_sentences: list[str]) -> None:
 
 
 # 並列した事実を区切る連用中止・接続の形。読点で切る前に語尾で判定する。
-_COORDINATION_ENDINGS = ("であり", "があり", "はあり", "がなく", "はなく", "であって", "でなく")
+_COORDINATION_ENDINGS = markers.COORDINATION_ENDINGS
 
 
 def _split_coordinated_facts(text: str) -> list[str]:
@@ -1571,22 +1523,10 @@ def _is_bare_impossibility(text: str) -> bool:
 
 # 条件を語彙で標示する言い回し。活用語尾ではなく句が条件を作る形。
 # 長いものから順に見る（「を経てはじめて」が「て初めて」に食われないように）。
-_LEXICAL_CONDITION_MARKERS = (
-    "を経てはじめて",
-    "を経て初めて",
-    "を経て",
-    "てはじめて",
-    "て初めて",
-    "に限って",
-    "に限り、",
-    "に限り",
-    "をもって",
-    "を以て",
-    "次第で",
-)
+_LEXICAL_CONDITION_MARKERS = markers.LEXICAL_CONDITION_MARKERS
 
 # 条件の複合状態名詞に含めない形式名詞。内容を担っていない。
-_FORMAL_NOUNS = ("者", "物", "もの", "時", "とき", "場合", "こと", "事")
+_FORMAL_NOUNS = markers.FORMAL_NOUNS
 
 
 def _try_parse_lexical_conditional(text: str) -> ClassifiedSentence | None:
@@ -1730,22 +1670,21 @@ def _try_parse_conditional(text: str) -> ClassifiedSentence | None:
         if tok.surface in ("なら", "ならば") and i < len(tokens) - 1:
             cond_idx = i
             break
-        # 「場合」: 〜た場合 / 〜る場合 → 接続詞として扱う
-        if tok.surface == "場合" and tok.pos == "名詞":
-            # 場合 の前の助動詞(た/る)+名詞(場合) → cond_idx = 場合のトークン位置
-            cond_idx = i
-            break
-        # 「とき」: 〜たとき / 〜するとき → 接続詞として扱う
-        if tok.surface == "とき" and tok.pos == "名詞":
-            cond_idx = i
-            break
-        # 「次第」「限り」も 場合/とき と同じ形式名詞の条件標識である。
-        # 「耐震診断が済み次第、改修に着手する」
-        # 「届出がなされない限り、営業は再開されない」（否定条件）
+        # 形式名詞による条件（場合 / とき / 限り / 次第 / 際 …）。
+        # 「〜た場合」「耐震診断が済み次第」「届出がなされない限り」。
         # 日本語の条件は活用語尾だけでなく形式名詞でも標示される。
-        if tok.surface in ("次第", "限り") and tok.pos == "名詞" and i >= 1:
-            cond_idx = i
-            break
+        # 在庫は markers.py（= docs/japanese-logical-markers.md）が持つ。
+        if tok.pos == "名詞" and i >= 1:
+            if tok.surface in markers.CONDITION_FORMAL_NOUNS:
+                cond_idx = i
+                break
+            # 用言にしか付かない形式名詞。名詞句に付くと別の意味になるので、
+            # 「50以上」「机の上」はここで落ちる。
+            if tok.surface in markers.CONDITION_FORMAL_NOUNS_VERBAL and tokens[
+                i - 1
+            ].pos in ("動詞", "助動詞", "形容詞"):
+                cond_idx = i
+                break
 
     if cond_idx < 1:
         return None
@@ -2579,7 +2518,7 @@ def _split_coordinate_clauses(sentence: str) -> list[str]:
 
 
 # 読点の直後に立って連言を導く語。ここで切ると条件が二文に割れる。
-_CONJUNCTION_MARKERS = frozenset({"かつ", "また", "または", "及び", "および", "並びに"})
+_CONJUNCTION_MARKERS = markers.CONJUNCTION_MARKERS
 
 
 def _has_marked_argument(tokens: list[Token]) -> bool:
