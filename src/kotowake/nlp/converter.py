@@ -54,6 +54,7 @@ from .particle_map import (
     ParticleMappingError,
     is_case_particle,
     is_topic_or_focus,
+    is_honorific,
     particle_to_role,
 )
 from .tokenizer import Token, tokenize
@@ -364,15 +365,27 @@ _ATOM_LINE_FULL = re.compile(
     r"(?P<suffix> only .+)?$"
 )
 
-# 省略補完で書き換えてよい行種。質問は参照元にはするが書き換えない。
+# 省略補完で書き換えてよい行種。
 #
-# 質問を書き換え先に含めると凍結が 97 -> 93 に落ちる。慣習の問題ではない:
-# gold の質問は事実と同じ役割を持つのが普通で（凍結 107 対 5、dev_v3 39 対 0）、
-# 補完という操作自体は正しい。落ちるのは、凍結では**予測側の質問がすでに
-# 役割を揃えている**ため、補完が働く余地が「gold が意図して役割を減らして
-# いる 5 件」しか残っておらず、得るものがなく失うだけになるからである。
+# 質問を無条件に書き換え先へ含めると凍結が 97 -> 93 に落ちる。慣習の問題では
+# ない: gold の質問は事実と同じ役割を持つのが普通で（凍結 107 対 5、
+# dev_v3 39 対 0）、補完という操作自体は正しい。落ちるのは、凍結では
+# **予測側の質問がすでに役割を揃えている**ため、補完が働く余地が
+# 「gold が意図して役割を減らしている 5 件」しか残っておらず、
+# 得るものがなく失うだけになるからである。
 # 事実側は逆で、予測が役割を落とすことが多いので補完が効く。
 _ELISION_TARGET_KINDS = ("事実", "限定")
+
+# 質問だけは、**役割が一つも無いとき**に限って補完する。
+#
+# 「杉本が品質記録を確認した。確認したのか？」の後半は主語も目的語も無い。
+# 日本語では文脈で決まる項を書かないので、これは欠陥ではなく通常の姿である
+# （CLAUDE.md §2.2「主語・目的語の省略 → 未束縛変数」）。
+#
+# 上の 5 件を壊さないために、条件を「役割がゼロ」に絞ってある。
+# それらは gold が意図して役割を**減らして**いる例であり、予測側も
+# 同じ数だけ持っている。ゼロではないので、この経路には入らない。
+_ELISION_TARGET_KINDS_WHEN_EMPTY = ("質問",)
 
 
 def _align_fact_atoms(lines: list[str], rule_atoms: list[str]) -> None:
@@ -702,7 +715,11 @@ def _restore_elided_roles(lines: list[str]) -> None:
 
     for position, (index, predicate, args, extras, value, suffix) in enumerate(facts):
         if not lines[index].startswith(_ELISION_TARGET_KINDS):
-            continue
+            # 質問は、役割が一つも無いときだけ補完する。
+            if not (
+                lines[index].startswith(_ELISION_TARGET_KINDS_WHEN_EMPTY) and not args
+            ):
+                continue
         richer = None
         for other_position, (_i, other_pred, other_args, _e, _v, _s) in enumerate(facts):
             if other_position == position or other_pred != predicate:
@@ -2903,6 +2920,11 @@ def _extract_arguments(
                     tok.surface,
                     value=value[0],
                     pos_detail=value[1],
+                    # 「〜について」「〜に関して」は複合助詞である。
+                    # 直後の語彙素を渡さないと既定の 相手 に落ちる。
+                    follower_lemma=(
+                        tokens[i + 1].normalized if i + 1 < len(tokens) else ""
+                    ),
                 )
             except ParticleMappingError:
                 continue
@@ -3038,7 +3060,26 @@ def _find_value_before_particle(
     while start > 0 and tokens[start - 1].pos in _ARG_VALUE_POS:
         start -= 1
 
-    return "".join(token.surface for token in tokens[start : end + 1]), prev.pos_detail
+    span = _strip_trailing_honorific(tokens[start : end + 1])
+    return "".join(token.surface for token in span), prev.pos_detail
+
+
+def _strip_trailing_honorific(span: list[Token]) -> list[Token]:
+    """名詞句の末尾に付いた敬称を落とす。
+
+    「杉本さん」と「杉本」が別のアトムになれば、一方についての事実と
+    他方についての質問がエンジンの中で結びつかない。同じ個体は
+    同じ名前でなければならない。
+
+    表層の後方一致では剥がさない。「お客様」の「様」は語の一部であり、
+    剥がせば「お客」という別語になる。**直前が固有名詞であること**を
+    UniDic に確かめてから落とす。
+    """
+    if len(span) < 2 or not is_honorific(span[-1].surface):
+        return span
+    if span[-2].pos_detail != "固有名詞":
+        return span
+    return span[:-1]
 
 
 @dataclass(frozen=True)
