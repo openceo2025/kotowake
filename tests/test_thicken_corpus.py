@@ -63,7 +63,9 @@ class TestGrammar:
         joined = "\n".join(o for o, _p, _g, _persona in build_examples())
         assert "議決が経" not in joined, "「議決が経られた」は非文"
         assert "定員が超え" not in joined, "「定員が超えた」は非文"
-        assert "議決を経" in joined, "正しい形が入っていない"
+        # 「定員を超えた」は正しい形として残してある。
+        # （「議決を経た」の方は文法ではなく gold の側の理由で外した。
+        #   経ることと成立することは同じでない。TestGoldAddsNothing 参照）
         assert "定員を超え" in joined, "正しい形が入っていない"
 
     def test_no_sentence_ends_on_a_bare_formal_noun(self):
@@ -71,6 +73,63 @@ class TestGrammar:
         for _o, paraphrase, _g, _persona in build_examples():
             for sentence in paraphrase.split("。"):
                 assert not sentence.endswith("場合"), f"非文: {paraphrase}"
+
+
+class TestLogicalForce:
+    """言い換えは論理の強さを変えてはならない。
+
+    v2 の scramble は「代替品を案内するのは、在庫が尽きた場合である」を
+    語順違いのつもりで出し、独立 judge に 23/23 全件落とされた。
+    分裂文は焦点化された条件を**必要条件**として主張するが、
+    原文の規則は**十分条件**である。別の命題になる。
+
+    機械チェックでは捕まらない。内容語は全部残っており、
+    変わったのは構造だけだからである。
+    """
+
+    def test_no_paraphrase_is_a_cleft(self):
+        for original, paraphrase, _g, _persona in build_examples():
+            assert "のは、" not in paraphrase, (
+                f"分裂文になっている（必要条件に変わる）: {paraphrase}"
+            )
+            assert not paraphrase.endswith("である。") or "場合である" not in paraphrase, (
+                f"分裂文になっている: {paraphrase}"
+            )
+
+    def test_the_condition_still_precedes_the_consequence(self):
+        # 条件文の条件と結論は入れ替えられない。入れ替えれば分裂文になる。
+        # CLAUDE.md §2.2 の「語順の自由」は項の語順の話であって、
+        # 条件節と主節の順序の話ではない。
+        for domain in DOMAINS:
+            for condition in domain.conditions:
+                for consequence in domain.consequences:
+                    for _o, paraphrase, _g, _persona in build_examples():
+                        if consequence.text in paraphrase and condition.subject in paraphrase:
+                            assert paraphrase.index(condition.subject) < paraphrase.index(
+                                consequence.text
+                            ), f"結論が条件より前に出ている: {paraphrase}"
+                            break
+
+
+class TestGoldAddsNothing:
+    """gold は本文に無い評価を足してはならない。
+
+    「菌数が規定を下回った」を 菌数適合 にしていた。「下回った」は
+    事実の記述であって「適合」は評価である（gpt-5 の指摘）。
+    """
+
+    def test_evaluative_nominalisations_need_an_evaluative_source(self):
+        # 「適合」を名乗る gold は、動詞側も適合を言っていること。
+        evaluative = ("適合", "合格", "成立", "可決")
+        for domain in DOMAINS:
+            for condition in domain.conditions:
+                noun = condition.gold_atom.split("(")[0]
+                if not any(word in noun for word in evaluative):
+                    continue
+                assert condition.lemma in ("満たす", "通る", "収まる"), (
+                    f"{noun} は評価だが、動詞 {condition.lemma} は"
+                    "評価を言っていない。本文に無い判断を足している"
+                )
 
 
 class TestRoles:
