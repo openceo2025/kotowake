@@ -1,0 +1,22 @@
+device      : cuda
+train       : 3792 例（examples/v2_corpus_train_v1.jsonl）
+語彙        : 162（train の gold から。dev/frozen は使わない）
+dev         : 471 文書 / 826 述語対
+候補集合    : 平均 168 件
+gold 到達率 : 404/471 = 85.8%   ← 候補に gold が入っている割合。上限になる
+
+seed 0 epoch 1  loss 0.7887
+seed 0 epoch 2  loss 0.7367
+seed 0 epoch 3  loss 0.7187
+seed 0 epoch 4  loss 0.7050
+seed 0 -> checkpoints/matcher_production.pt.0
+seed 1 epoch 1  loss 0.7934
+seed 1 epoch 2  loss 0.7355
+seed 1 epoch 3  loss 0.7138
+seed 1 epoch 4  loss 0.7048
+seed 1 -> checkpoints/matcher_production.pt.1
+seed 2 epoch 1  loss 0.7904
+seed 2 epoch 2  loss 0.7329
+seed 2 epoch 3  loss 0.7117
+seed 2 epoch 4  loss 0.6965
+seed 2 -> checkpoints/matcher_production.pt.2
