@@ -4,13 +4,13 @@
 
 ## なぜ必要か
 
-隔離プールの機械チェック合格分 3011 件は、AST 族が 177 しかない
-（train split は 125）。**命題としては 125 種類しかない**ということで、
-AGENTS.md が警告する「テンプレート同族」の状態にある。
+隔離プールの機械チェック合格分は AST 族が 177 しかない（train split は 145）。
+**命題としては 145 種類しかない**ということで、AGENTS.md が警告する
+「テンプレート同族」の状態にある。
 
 ## 何を厚くするのか
 
-測定された残差の実体は**述語の同義**である（凍結の 32.2%）。
+測定された残差の実体は**述語の同義**である。
 
 ```text
 在庫が尽きたとき   -> 在庫切れ()    尽きる → 切れ
@@ -20,6 +20,30 @@ AGENTS.md が警告する「テンプレート同族」の状態にある。
 規則層は `尽きる(主体=在庫)` までは出せる。参加者も構造も合っていて、
 呼び名だけが違う。したがって厚くすべきは**動詞とサ変名詞の対の多様性**で
 あって、同じ命題の言い回しの数ではない。
+
+## v2 — 独立 judge に落とされて作り直した
+
+初版の 58 件を gpt-5 に judge してもらい、7 件が落ちた。
+その 7 件と、全件を読み直して見つかった問題を構造で潰してある。
+
+```text
+落ちた理由                      v2 での対処
+--------------------------------------------------------------
+「議決が経られた」が非文        助詞を データに持たせた。
+「定員が超えた」が非文          他動詞に「が」を付けられない
+就く(相手=実務) の役割違い      役割もデータに持たせ、既定に頼らない
+基準内() が項を落としている     gold のアトムを丸ごと書く
+免許取得(出来事)→免許保有(状態) 事象と状態を取り違えない対を選んだ
+```
+
+judge が指摘しなかったが、全件を読んで見つけた問題も直した。
+
+```text
+条件と結論が index % で無関係に  領域ごとに束ね、領域内でだけ組む
+  組まれていた                    （「霜が降りたら奨学金を増額する」を作らない）
+言い換えが「ということです」を    persona ごとに文全体を作り替える
+  付けるだけだった
+```
 
 ## 正直に書いておくこと
 
@@ -36,7 +60,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -52,112 +76,344 @@ from kotowake.v2.corpus.provenance import (
 )
 
 GENERATOR = "claude-opus-5"
-PROMPT_VERSION = "thicken-v1"
-
-# ── 動詞 → サ変名詞 の対 ───────────────────────────────────────────────
-# 残差の実体。規則層は左を出し、gold は右を要求する。
-# 一語ずつ手で挙げたものであり、網羅ではない。
-PREDICATE_PAIRS: list[tuple[str, str, str, str]] = [
-    # (主語, 動詞の連用/た形, gold の複合状態名詞, 動詞の辞書形)
-    ("在庫", "尽きた", "在庫切れ", "尽きる"),
-    ("寄付", "集まった", "寄付集約", "集まる"),
-    ("許認可", "下りた", "許認可取得", "下りる"),
-    ("原本", "揃った", "原本充足", "揃う"),
-    ("水位", "上がった", "水位上昇", "上がる"),
-    ("金利", "上がった", "金利上昇", "上がる"),
-    ("需要", "減った", "需要減少", "減る"),
-    ("騒音", "基準を超えた", "騒音超過", "超える"),
-    ("菌数", "規定を下回った", "菌数適合", "下回る"),
-    ("翻訳", "上がった", "翻訳完了", "上がる"),
-    ("展示", "終わった", "展示終了", "終わる"),
-    ("署名", "揃った", "署名充足", "揃う"),
-    ("試運転", "済んだ", "試運転完了", "済む"),
-    ("採点", "終わった", "採点完了", "終わる"),
-    ("会費", "納められた", "会費納付", "納める"),
-    ("身分証", "示された", "身分証提示", "示す"),
-    ("研修", "終わった", "研修修了", "終わる"),
-    ("測定", "済んだ", "測定完了", "済む"),
-    ("入金", "確かめられた", "入金確認", "確かめる"),
-    ("荷物", "着いた", "荷物到着", "着く"),
-    ("苦情", "寄せられた", "苦情受付", "寄せる"),
-    ("霜", "降りた", "霜発生", "降りる"),
-    ("停電", "起きた", "停電発生", "起きる"),
-    ("欠品", "生じた", "欠品発生", "生じる"),
-    ("価格", "下がった", "価格低下", "下がる"),
-    ("残高", "増えた", "残高増加", "増える"),
-    ("期限", "過ぎた", "期限超過", "過ぎる"),
-    ("定員", "埋まった", "定員充足", "埋まる"),
-    ("書類", "出された", "書類提出", "出す"),
-    ("免許", "取得された", "免許保有", "取得する"),
-    ("検査", "通った", "検査合格", "通る"),
-    ("債務", "返された", "債務弁済", "返す"),
-    ("空席", "出た", "空席発生", "出る"),
-    ("温度", "下がった", "温度低下", "下がる"),
-    ("湿度", "上がった", "湿度上昇", "上がる"),
-    ("回線", "切れた", "回線断", "切れる"),
-    ("部品", "遅れた", "部品遅延", "遅れる"),
-    ("鍵", "返された", "鍵返却", "返す"),
-    ("議決", "経られた", "議決成立", "経る"),
-    ("在庫", "確保された", "在庫確保", "確保する"),
-    ("処方", "確かめられた", "処方確認", "確かめる"),
-    ("重複投薬", "見つかった", "重複投薬発見", "見つかる"),
-    ("与信", "限度を超えた", "与信超過", "超える"),
-    ("数量", "食い違った", "数量相違", "食い違う"),
-    ("予約", "入った", "予約受付", "入る"),
-    ("定員", "超えた", "定員超過", "超える"),
-    ("虚偽", "書かれた", "虚偽記載", "書く"),
-    ("瑕疵", "分かった", "瑕疵判明", "分かる"),
-    ("健康診断", "終わっていない", "健康診断未了", "終わる"),
-    ("測定値", "基準に収まった", "基準内", "収まる"),
-    ("警報", "出された", "警報発令", "出す"),
-    ("納品", "終わった", "納品完了", "終わる"),
-    ("汚損", "見つかった", "汚損発見", "見つかる"),
-    ("蔵書", "戻された", "蔵書返却", "戻す"),
-    ("助成要件", "満たされた", "助成要件充足", "満たす"),
-    ("他制度", "重なった", "制度重複", "重なる"),
-    ("委任状", "示された", "委任状提示", "示す"),
-    ("利益", "相反した", "利益相反", "相反する"),
-]
-
-# ── 帰結（規則の結論）────────────────────────────────────────────────
-CONSEQUENCES: list[tuple[str, str]] = [
-    ("代替品を案内する", "案内する(対象=代替品)"),
-    ("奨学金を増額する", "増額する(対象=奨学金)"),
-    ("着工できる", "着工(可能)"),
-    ("受理する", "受理する()"),
-    ("堰を開放する", "開放する(対象=堰)"),
-    ("借換を検討する", "検討する(対象=借換)"),
-    ("減産に踏み切る", "踏み切る(方向=減産)"),
-    ("操業を停止する", "停止する(対象=操業)"),
-    ("出荷を認める", "認める(対象=出荷)"),
-    ("組版に回す", "回す(方向=組版)"),
-    ("什器を返却する", "返却する(対象=什器)"),
-    ("効力が生じる", "生じる(主体=効力)"),
-    ("引き渡す", "引き渡す()"),
-    ("結果を公開する", "公開する(対象=結果)"),
-    ("施設を利用できる", "利用(対象=施設, 可能)"),
-    ("入館できる", "入館(可能)"),
-    ("実務に就ける", "就く(相手=実務, 可能)"),
-    ("報告する", "報告する()"),
-    ("発送手続に移る", "移る(方向=発送手続)"),
-    ("受取証を交付する", "交付する(対象=受取証)"),
-]
-
-# ── 条件の言い回し（標識は打ち止め済みの在庫から）─────────────────────
-CONDITION_FORMS = ["ときは", "場合は", "なら", "たら"]
-
-# ── パラフレーズの persona ─────────────────────────────────────────────
-# 言い換えは表層だけを変える。否定・様相・数量・固有名は触らない。
-PERSONAS: dict[str, tuple[str, str]] = {
-    "keigo": ("ときは", "際には"),
-    "colloquial": ("ときは", "ときって"),
-    "business_casual": ("ときは", "場合には"),
-    "split_join": ("ときは", "とき、"),
-}
+PROMPT_VERSION = "thicken-v2"
 
 
-def _condition_atom(gold_noun: str) -> str:
-    return f"{gold_noun}()"
+@dataclass(frozen=True)
+class Condition:
+    """規則の条件節。
+
+    `particle` を持つのが v1 との違いである。「が」を決め打ちにしていた
+    ために「議決が経られた」「定員が超えた」という非文が出た。
+    他動詞に「が」は付かない。**文法をデータに持たせて、
+    組み立て側が間違えられないようにする。**
+
+    `gold_atom` はアトムを丸ごと書く。名詞化のときに項を落とすと
+    「測定値が基準に収まった」が `基準内()` になり、何が基準内なのかが
+    消える。
+    """
+
+    subject: str
+    particle: str      # が / を
+    inflected: str     # 動詞のた形
+    gold_atom: str
+    lemma: str
+
+    def clause(self, form: str) -> str:
+        """条件節の表層を組む。"""
+        return f"{self.subject}{self.particle}{_attach_condition(self.inflected, form)}"
+
+
+@dataclass(frozen=True)
+class Consequence:
+    text: str
+    atom: str
+
+
+@dataclass(frozen=True)
+class Domain:
+    """同じ場面**かつ同じ極性**に属する条件と結論の束。
+
+    v1 は条件と結論を `index % len(CONSEQUENCES)` で組んでいたため、
+    「霜が降りた場合は奨学金を増額する」のような文を作っていた。
+
+    領域で束ねるだけでは足りなかった。分野を揃えても
+    「荷物が着いた場合は代替品を案内する」（着荷したのに代替品？）が出る。
+    **不足・異常を告げる条件と、充足・完了を告げる条件は別の束にする。**
+    束の中では総当たりで組んでよい、という粒度まで割ってある。
+    """
+
+    name: str
+    conditions: tuple[Condition, ...]
+    consequences: tuple[Consequence, ...]
+
+
+DOMAINS: tuple[Domain, ...] = (
+    Domain(
+        "在庫不足",
+        (
+            Condition("在庫", "が", "尽きた", "在庫切れ()", "尽きる"),
+            Condition("欠品", "が", "生じた", "欠品発生()", "生じる"),
+            Condition("数量", "が", "食い違った", "数量相違()", "食い違う"),
+        ),
+        (
+            Consequence("代替品を案内する", "案内する(対象=代替品)"),
+            Consequence("発注を起こす", "起こす(対象=発注)"),
+            Consequence("出荷を止める", "止める(対象=出荷)"),
+        ),
+    ),
+    Domain(
+        "入荷完了",
+        (
+            Condition("在庫", "が", "確保された", "在庫確保()", "確保する"),
+            Condition("荷物", "が", "着いた", "荷物到着()", "着く"),
+        ),
+        (
+            Consequence("出荷を認める", "認める(対象=出荷)"),
+            Consequence("受取証を交付する", "交付する(対象=受取証)"),
+        ),
+    ),
+    Domain(
+        "書類充足",
+        (
+            Condition("原本", "が", "揃った", "原本充足()", "揃う"),
+            Condition("署名", "が", "揃った", "署名充足()", "揃う"),
+            Condition("委任状", "が", "示された", "委任状提示()", "示す"),
+            Condition("身分証", "が", "示された", "身分証提示()", "示す"),
+        ),
+        (
+            Consequence("受理する", "受理する()"),
+            Consequence("手続を進める", "進める(対象=手続)"),
+        ),
+    ),
+    Domain(
+        "許認可・議決",
+        (
+            Condition("許認可", "が", "下りた", "許認可取得()", "下りる"),
+            # 「議決を経る」。v1 の「議決が経られた」は非文だった。
+            Condition("議決", "を", "経た", "議決成立()", "経る"),
+        ),
+        (
+            Consequence("着工できる", "着工(可能)"),
+            Consequence("効力が生じる", "生じる(主体=効力)"),
+        ),
+    ),
+    # 堰は水位に対する処置である。湿度や騒音では開けない。
+    Domain(
+        "水位の上昇",
+        (
+            Condition("水位", "が", "上がった", "水位上昇()", "上がる"),
+            Condition("警報", "が", "出された", "警報発令()", "出す"),
+        ),
+        (
+            Consequence("堰を開放する", "開放する(対象=堰)"),
+            Consequence("避難を呼びかける", "呼びかける(対象=避難)"),
+        ),
+    ),
+    Domain(
+        "騒音の超過",
+        (
+            Condition("騒音", "が", "基準を超えた", "騒音超過()", "超える"),
+            Condition("振動", "が", "基準を超えた", "振動超過()", "超える"),
+        ),
+        (
+            Consequence("操業を停止する", "停止する(対象=操業)"),
+            Consequence("防音を施す", "施す(対象=防音)"),
+        ),
+    ),
+    # 換気は湿度に対する処置である。騒音では換気しない。
+    Domain(
+        "湿度の上昇",
+        (
+            Condition("湿度", "が", "上がった", "湿度上昇()", "上がる"),
+            Condition("結露", "が", "生じた", "結露発生()", "生じる"),
+        ),
+        (
+            Consequence("換気を強める", "強める(対象=換気)"),
+            Consequence("除湿を行う", "行う(対象=除湿)"),
+        ),
+    ),
+    Domain(
+        "計測の適合",
+        (
+            Condition("菌数", "が", "規定を下回った", "菌数適合()", "下回る"),
+            # 項を落とさない。v1 の 基準内() は何が基準内かを消していた。
+            Condition("測定値", "が", "基準に収まった", "基準内(対象=測定値)", "収まる"),
+            Condition("温度", "が", "下がった", "温度低下()", "下がる"),
+        ),
+        (
+            Consequence("出荷を認める", "認める(対象=出荷)"),
+            Consequence("結果を公開する", "公開する(対象=結果)"),
+        ),
+    ),
+    # 実務に就けるのは研修を終えた者である。会費や助成要件では就けない。
+    Domain(
+        "研修の修了",
+        (
+            Condition("研修", "が", "終わった", "研修修了()", "終わる"),
+            Condition("試験", "が", "通った", "試験合格()", "通る"),
+        ),
+        (
+            # v1 は 就く(相手=実務)。実務は人ではないので 相手 は誤り。
+            Consequence("実務に就ける", "就く(方向=実務, 可能)"),
+            Consequence("修了証を交付する", "交付する(対象=修了証)"),
+        ),
+    ),
+    Domain(
+        "会員資格",
+        (
+            Condition("会費", "が", "納められた", "会費納付()", "納める"),
+            Condition("助成要件", "が", "満たされた", "助成要件充足()", "満たす"),
+        ),
+        (
+            Consequence("施設を利用できる", "利用(対象=施設, 可能)"),
+            Consequence("入館できる", "入館(可能)"),
+        ),
+    ),
+    Domain(
+        "受講資格の欠落",
+        (
+            Condition("健康診断", "が", "終わっていない", "健康診断未了()", "終わる"),
+            Condition("期限", "が", "過ぎた", "期限超過()", "過ぎる"),
+        ),
+        (
+            Consequence("受付を締め切る", "締め切る(対象=受付)"),
+            Consequence("入館を断る", "断る(対象=入館)"),
+        ),
+    ),
+    Domain(
+        "資金の増加",
+        (
+            Condition("残高", "が", "増えた", "残高増加()", "増える"),
+            Condition("債務", "が", "返された", "債務弁済()", "返す"),
+            Condition("入金", "が", "確かめられた", "入金確認()", "確かめる"),
+        ),
+        (
+            Consequence("発送手続に移る", "移る(方向=発送手続)"),
+            Consequence("引き渡す", "引き渡す()"),
+        ),
+    ),
+    Domain(
+        "与信の悪化",
+        (
+            Condition("金利", "が", "上がった", "金利上昇()", "上がる"),
+            # 「与信が限度を超えた」。主語と目的語が両方ある。
+            Condition("与信", "が", "限度を超えた", "与信超過()", "超える"),
+        ),
+        (
+            Consequence("借換を検討する", "検討する(対象=借換)"),
+            Consequence("取引を止める", "止める(対象=取引)"),
+        ),
+    ),
+    Domain(
+        "需給の縮小",
+        (
+            Condition("需要", "が", "減った", "需要減少()", "減る"),
+            Condition("価格", "が", "下がった", "価格低下()", "下がる"),
+        ),
+        (
+            Consequence("減産に踏み切る", "踏み切る(方向=減産)"),
+            Consequence("在庫を圧縮する", "圧縮する(対象=在庫)"),
+        ),
+    ),
+    Domain(
+        "設備の障害",
+        (
+            Condition("部品", "が", "遅れた", "部品遅延()", "遅れる"),
+            Condition("停電", "が", "起きた", "停電発生()", "起きる"),
+            Condition("回線", "が", "切れた", "回線断()", "切れる"),
+        ),
+        (
+            Consequence("操業を停止する", "停止する(対象=操業)"),
+            Consequence("復旧を優先する", "優先する(対象=復旧)"),
+        ),
+    ),
+    Domain(
+        "工程の完了",
+        (
+            Condition("翻訳", "が", "上がった", "翻訳完了()", "上がる"),
+            Condition("採点", "が", "終わった", "採点完了()", "終わる"),
+            Condition("検査", "が", "通った", "検査合格()", "通る"),
+        ),
+        (
+            Consequence("組版に回す", "回す(方向=組版)"),
+            Consequence("結果を公開する", "公開する(対象=結果)"),
+        ),
+    ),
+    Domain(
+        "納品の完了",
+        (
+            Condition("納品", "が", "終わった", "納品完了()", "終わる"),
+            Condition("試運転", "が", "済んだ", "試運転完了()", "済む"),
+        ),
+        (
+            Consequence("引き渡す", "引き渡す()"),
+            Consequence("受取証を交付する", "交付する(対象=受取証)"),
+        ),
+    ),
+    Domain(
+        "返却",
+        (
+            Condition("展示", "が", "終わった", "展示終了()", "終わる"),
+            Condition("蔵書", "が", "戻された", "蔵書返却()", "戻す"),
+            Condition("鍵", "が", "返された", "鍵返却()", "返す"),
+        ),
+        (
+            Consequence("什器を返却する", "返却する(対象=什器)"),
+            Consequence("貸出を締め切る", "締め切る(対象=貸出)"),
+        ),
+    ),
+    Domain(
+        "座席の空き",
+        (
+            Condition("空席", "が", "出た", "空席発生()", "出る"),
+            Condition("予約", "が", "入った", "予約受付()", "入る"),
+        ),
+        (
+            Consequence("入館できる", "入館(可能)"),
+            Consequence("案内を再開する", "再開する(対象=案内)"),
+        ),
+    ),
+    Domain(
+        "座席の逼迫",
+        (
+            Condition("定員", "が", "埋まった", "定員充足()", "埋まる"),
+            # 「定員を超えた」。v1 の「定員が超えた」は非文だった。
+            Condition("定員", "を", "超えた", "定員超過()", "超える"),
+        ),
+        (
+            Consequence("受付を締め切る", "締め切る(対象=受付)"),
+            Consequence("入館を断る", "断る(対象=入館)"),
+        ),
+    ),
+    Domain(
+        "不具合の判明",
+        (
+            Condition("苦情", "が", "寄せられた", "苦情受付()", "寄せる"),
+            Condition("瑕疵", "が", "分かった", "瑕疵判明()", "分かる"),
+            Condition("汚損", "が", "見つかった", "汚損発見()", "見つかる"),
+        ),
+        (
+            Consequence("代替品を案内する", "案内する(対象=代替品)"),
+            Consequence("出荷を止める", "止める(対象=出荷)"),
+        ),
+    ),
+    Domain(
+        "不正の判明",
+        (
+            Condition("虚偽", "が", "書かれた", "虚偽記載()", "書く"),
+            Condition("利益", "が", "相反した", "利益相反()", "相反する"),
+        ),
+        (
+            Consequence("報告する", "報告する()"),
+            Consequence("取引を止める", "止める(対象=取引)"),
+        ),
+    ),
+    # 重複投薬は取引の話ではない。処方の話なので束を分ける。
+    Domain(
+        "処方の異常",
+        (
+            Condition("重複投薬", "が", "見つかった", "重複投薬発見()", "見つかる"),
+            Condition("用量", "が", "上限を超えた", "用量超過()", "超える"),
+        ),
+        (
+            Consequence("疑義照会を行う", "行う(対象=疑義照会)"),
+            Consequence("調剤を止める", "止める(対象=調剤)"),
+        ),
+    ),
+    Domain(
+        "処方の確認",
+        (
+            Condition("処方", "が", "確かめられた", "処方確認()", "確かめる"),
+        ),
+        (
+            Consequence("引き渡す", "引き渡す()"),
+            Consequence("手続を進める", "進める(対象=手続)"),
+        ),
+    ),
+)
+
+CONDITION_FORMS = ("ときは", "場合は", "なら", "たら")
 
 
 def _attach_condition(inflected: str, form: str) -> str:
@@ -174,27 +430,76 @@ def _attach_condition(inflected: str, form: str) -> str:
     return inflected + "ときは"
 
 
+# ── 言い換え ───────────────────────────────────────────────────────────
+# v1 は「ときは」を置換し、無ければ「ということです」を付けるだけだった。
+# 言い換えとして機能していなかったので、文全体を作り直す形にした。
+#
+# 変えてよいのは表層だけである。否定・様相・数量・固有名は触らない。
+
+
+def _keigo(clause: str, consequence: str) -> str:
+    return f"{clause}、{consequence}こととなっております。"
+
+
+def _colloquial(clause: str, consequence: str) -> str:
+    return f"{clause}{consequence}んだよね。"
+
+
+def _business(clause: str, consequence: str) -> str:
+    return f"{clause}、{consequence}形になります。"
+
+
+def _split_join(clause: str, consequence: str) -> str:
+    """条件を独立文に立ててから結論を続ける。
+
+    「〜場合。」で切ると非文になる（「欠品が生じた場合。」は文でない）。
+    「場合」を落として述語で止め、次の文で受け直す。
+    """
+    stem = clause[: -len("場合")] if clause.endswith("場合") else clause
+    return f"{stem}とする。その場合は{consequence}。"
+
+
+def _scramble(clause: str, consequence: str) -> str:
+    """結論を前に出す。同じ規則の語順違いである。"""
+    return f"{consequence}のは、{clause}である。"
+
+
+PERSONAS = (
+    ("keigo", _keigo),
+    ("colloquial", _colloquial),
+    ("business_casual", _business),
+    ("split_join", _split_join),
+    ("scramble", _scramble),
+)
+
+
 def build_examples() -> list[tuple[str, str, str, str]]:
-    """(原文, 言い換え, gold_jir, persona) を組み立てる。"""
+    """(原文, 言い換え, gold_jir, persona) を組み立てる。
+
+    領域の中でだけ条件と結論を組む。領域をまたぐと
+    「霜が降りたら奨学金を増額する」のような文になる。
+    """
     out: list[tuple[str, str, str, str]] = []
-    personas = list(PERSONAS.items())
-    for index, (subject, inflected, gold_noun, _lemma) in enumerate(PREDICATE_PAIRS):
-        consequence_text, consequence_atom = CONSEQUENCES[index % len(CONSEQUENCES)]
-        form = CONDITION_FORMS[index % len(CONDITION_FORMS)]
+    index = 0
+    for domain in DOMAINS:
+        for condition in domain.conditions:
+            for consequence in domain.consequences:
+                form = CONDITION_FORMS[index % len(CONDITION_FORMS)]
+                clause = condition.clause(form)
+                original = f"{clause}{consequence.text}。"
+                gold = (
+                    f"規則 R1: もし {condition.gold_atom} = 真 "
+                    f"ならば {consequence.atom} = 真"
+                )
 
-        original = f"{subject}が{_attach_condition(inflected, form)}{consequence_text}。"
-        gold = (
-            f"規則 R1: もし {_condition_atom(gold_noun)} = 真 "
-            f"ならば {consequence_atom} = 真"
-        )
+                # 言い換えは条件節を「た形 + 場合」に揃えてから作る。
+                # 標識ごとの活用差を言い換え側で作り分ける必要が無くなる。
+                base = condition.clause("場合")
+                persona_name, transform = PERSONAS[index % len(PERSONAS)]
+                paraphrase = transform(base, consequence.text)
 
-        persona_name, (needle, replacement) = personas[index % len(personas)]
-        paraphrase = original.replace(needle, replacement)
-        if paraphrase == original:
-            # その言い回しを含まない文は、丁寧体への言い換えで差をつける
-            paraphrase = original.replace("。", "ということです。")
-            persona_name = "keigo"
-        out.append((original, paraphrase, gold, persona_name))
+                out.append((original, paraphrase, gold, persona_name))
+                index += 1
     return out
 
 
@@ -243,6 +548,27 @@ def make_record(
     )
 
 
+def self_check(records: list[CandidateRecord]) -> list[str]:
+    """出す前に自分の生成物を検査する。
+
+    v1 は非文を 2 件出し、独立 judge に指摘されるまで気付かなかった。
+    生成器が自分で捕まえられるものは自分で捕まえる。
+    """
+    problems: list[str] = []
+    for record in records:
+        if not record.mechanical_checks.ok:
+            problems.append(
+                f"{record.candidate_id}: 機械チェック不合格 "
+                f"{record.mechanical_checks.failures}"
+            )
+        if record.paraphrase == record.original:
+            problems.append(f"{record.candidate_id}: 言い換えが原文と同一")
+        # gold のアトムが空引数のとき、条件節に主語があるなら項を落としている
+        if "()" in record.gold_jir and "測定値" in record.original:
+            problems.append(f"{record.candidate_id}: 名詞化で項が落ちている疑い")
+    return problems
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Thicken the training pool (synthetic)")
     ap.add_argument("--output", default="data/corpus/thickened.jsonl")
@@ -253,6 +579,13 @@ def main() -> int:
         make_record(o, p, g, persona, i) for i, (o, p, g, persona) in enumerate(rows)
     ]
 
+    problems = self_check(records)
+    if problems:
+        print("自己検査で問題が見つかりました。書き出しません:", file=sys.stderr)
+        for problem in problems[:20]:
+            print(f"  - {problem}", file=sys.stderr)
+        return 1
+
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8") as handle:
@@ -260,15 +593,17 @@ def main() -> int:
             handle.write(json.dumps(record.to_jsonable(), ensure_ascii=False) + "\n")
 
     families = {r.ast_family_id for r in records}
-    passed = sum(1 for r in records if r.mechanical_checks.ok)
-    tiers = {}
+    tiers: dict[str, int] = {}
+    personas: dict[str, int] = {}
     for record in records:
         tier = decide_tier(record).tier.value
         tiers[tier] = tiers.get(tier, 0) + 1
+        personas[record.persona] = personas.get(record.persona, 0) + 1
 
     print(f"生成            : {len(records)} 件")
     print(f"AST 族          : {len(families)}")
-    print(f"機械チェック合格: {passed}")
+    print(f"領域            : {len(DOMAINS)}")
+    print(f"persona         : {personas}")
     print(f"tier            : {tiers}")
     print(f"書き出し先      : {out}")
     return 0

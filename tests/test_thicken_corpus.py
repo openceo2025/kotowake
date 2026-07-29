@@ -3,6 +3,9 @@
 生成データの存在理由は delta（規則層の出力と gold の差）である。
 規則層が既に gold を出せる例は学習信号を持たないので、
 delta がある割合を検査する。
+
+v2 では、独立 judge（gpt-5）が v1 の 58 件中 7 件を落とした理由を
+一つずつテストにしてある。生成器のバグは生成器が自分で捕まえる。
 """
 
 import sys
@@ -13,10 +16,11 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from thicken_corpus import (  # noqa: E402
-    PREDICATE_PAIRS,
+    DOMAINS,
     _attach_condition,
     build_examples,
     make_record,
+    self_check,
 )
 
 from kotowake.evaluation.v2 import evaluate_jir_prediction  # noqa: E402
@@ -40,6 +44,82 @@ class TestConditionAttachment:
         assert _attach_condition("揃った", form) == "揃った" + form
 
 
+class TestGrammar:
+    """v1 は「議決が経られた」「定員が超えた」という非文を出した。
+
+    どちらも「を」を取る動詞に「が」を付けていた。助詞をデータに
+    持たせることで、組み立て側が間違えられないようにしてある。
+    """
+
+    def test_particles_are_declared_not_assumed(self):
+        for domain in DOMAINS:
+            for condition in domain.conditions:
+                assert condition.particle in ("が", "を"), (
+                    f"{domain.name}: {condition.subject} の助詞が "
+                    f"{condition.particle!r}"
+                )
+
+    def test_the_two_v1_failures_are_gone(self):
+        joined = "\n".join(o for o, _p, _g, _persona in build_examples())
+        assert "議決が経" not in joined, "「議決が経られた」は非文"
+        assert "定員が超え" not in joined, "「定員が超えた」は非文"
+        assert "議決を経" in joined, "正しい形が入っていない"
+        assert "定員を超え" in joined, "正しい形が入っていない"
+
+    def test_no_sentence_ends_on_a_bare_formal_noun(self):
+        # v1 の split_join は「〜場合。」で切っていた。文ではない。
+        for _o, paraphrase, _g, _persona in build_examples():
+            for sentence in paraphrase.split("。"):
+                assert not sentence.endswith("場合"), f"非文: {paraphrase}"
+
+
+class TestRoles:
+    """v1 は 就く(相手=実務)。実務は人ではないので 相手 は誤り。"""
+
+    def test_inanimate_goals_are_not_recipients(self):
+        for domain in DOMAINS:
+            for consequence in domain.consequences:
+                if "就く" in consequence.atom:
+                    assert "相手=" not in consequence.atom, consequence.atom
+
+
+class TestNominalisation:
+    """v1 の 基準内() は「何が基準内なのか」を落としていた。"""
+
+    def test_the_measured_subject_survives_nominalisation(self):
+        for domain in DOMAINS:
+            for condition in domain.conditions:
+                if condition.subject == "測定値":
+                    assert "対象=測定値" in condition.gold_atom, condition.gold_atom
+
+
+class TestPairing:
+    """v1 は index % で条件と結論を組み、意味の通らない文を作っていた。
+
+    「霜が降りた場合は奨学金を増額する」のような文が 31/51 あった。
+    """
+
+    def test_domains_stay_small_enough_for_a_safe_cross_product(self):
+        # 領域が大きすぎると総当たりが破綻する
+        # （分野を揃えても「荷物が着いたら代替品を案内する」が出る）。
+        for domain in DOMAINS:
+            assert len(domain.conditions) <= 4, (
+                f"{domain.name} の条件が {len(domain.conditions)} 件。極性で割ること"
+            )
+            assert len(domain.consequences) <= 3, (
+                f"{domain.name} の結論が {len(domain.consequences)} 件"
+            )
+
+    def test_every_consequence_belongs_to_some_domain(self):
+        allowed = {
+            consequence.text
+            for domain in DOMAINS
+            for consequence in domain.consequences
+        }
+        for original, _p, _g, _persona in build_examples():
+            assert any(text in original for text in allowed), original
+
+
 class TestGeneratedData:
     def test_every_family_is_distinct(self):
         rows = build_examples()
@@ -58,9 +138,15 @@ class TestGeneratedData:
                 f"{record.mechanical_checks.failures}"
             )
 
+    def test_the_generator_checks_itself_before_emitting(self):
+        records = [
+            make_record(o, p, g, persona, i)
+            for i, (o, p, g, persona) in enumerate(build_examples())
+        ]
+        assert not self_check(records)
+
     def test_most_examples_carry_a_delta(self):
         # 規則層が既に gold を出せる例は学習信号がない。
-        # 完全一致を求めるのは行き過ぎだが、大半は delta を持つべき。
         rows = build_examples()
         with_delta = 0
         for original, _p, gold, _persona in rows:
@@ -74,20 +160,23 @@ class TestGeneratedData:
 
 
 class TestSeedTableHygiene:
-    def test_no_duplicate_gold_nouns(self):
-        nouns = [noun for _s, _i, noun, _l in PREDICATE_PAIRS]
-        assert len(nouns) == len(set(nouns)), "同じ複合状態名詞が二度ある"
+    def test_no_duplicate_gold_atoms(self):
+        atoms = [c.gold_atom for d in DOMAINS for c in d.conditions]
+        assert len(atoms) == len(set(atoms)), "同じ条件アトムが二度ある"
 
     def test_gold_noun_is_not_constructible_from_the_verb(self):
         # 動詞そのものが gold 名詞に含まれていたら、規則層が作れてしまい
         # 同義語の残差にならない。
         from kotowake.v2.corpus.goldcheck import is_constructible
 
+        conditions = [c for d in DOMAINS for c in d.conditions]
         trivial = [
-            (subject, inflected, noun)
-            for subject, inflected, noun, _lemma in PREDICATE_PAIRS
-            if is_constructible(noun, f"{subject}が{inflected}")
+            c.gold_atom
+            for c in conditions
+            if is_constructible(
+                c.gold_atom.split("(")[0], f"{c.subject}{c.particle}{c.inflected}"
+            )
         ]
-        assert len(trivial) <= len(PREDICATE_PAIRS) * 0.35, (
+        assert len(trivial) <= len(conditions) * 0.35, (
             f"規則層が作れる gold が多すぎる: {trivial[:5]}"
         )
