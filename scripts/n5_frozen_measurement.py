@@ -1,4 +1,4 @@
-"""N5 — 凍結セットを一度だけ測る。
+"""N5 — 凍結セットを一度だけ測る（現在は消費済みのため封印）。
 
     python3 scripts/n5_frozen_measurement.py --report docs/reports/n5-frozen.txt
 
@@ -43,23 +43,42 @@ import statistics
 import sys
 from pathlib import Path
 
-import torch
-
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-
-from kotowake.evaluation.v2 import evaluate_jir_prediction
-from kotowake.models.candidate_pool import candidate_pool, predicates_in
-from kotowake.models.predicate_matcher import PredicateMatcher
-from kotowake.models.predicate_selector import BertPredicateSelector
-from kotowake.models.repair import RepairProposal, build_candidates
-from kotowake.nlp.converter import natural_to_jir
-from kotowake.v2.ranker import Candidate, CandidateSet, rank_candidate_set
 
 SELECTOR_THRESHOLD = 0.5   # N4 で dev 上に決定
 MATCHER_THRESHOLD = 0.98   # N6 で dev 上に決定
+CANONICAL_SEAL = (
+    Path(__file__).resolve().parent.parent
+    / "docs"
+    / "reports"
+    / "v2-eval-phaseA-seal.json"
+)
+EXPECTED_FROZEN_SHA256 = (
+    "c715a0e09d603f7e6ea38513a699692e825e0d33d86af8af64d6ca71dbba6865"
+)
+
+
+def sealed_measurement_error() -> str:
+    """Return the fail-closed reason this historical evaluator cannot run."""
+
+    if not CANONICAL_SEAL.is_file():
+        return f"required canonical seal is missing: {CANONICAL_SEAL}"
+    try:
+        seal = json.loads(CANONICAL_SEAL.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return f"canonical seal is unreadable or malformed: {type(exc).__name__}"
+    if seal.get("dataset_id") != "v2_eval_phaseA":
+        return "canonical seal has the wrong dataset_id"
+    if seal.get("dataset_sha256") != EXPECTED_FROZEN_SHA256:
+        return "canonical seal has the wrong dataset commitment"
+    if seal.get("state") != "consumed":
+        return "canonical seal does not contain the consumed receipt"
+    return "v2_eval_phaseA is sealed and already consumed"
 
 
 def rule_layer_outputs(rows: list[dict]) -> list[str]:
+    from kotowake.nlp.converter import natural_to_jir
+
     out = []
     for record in rows:
         try:
@@ -70,6 +89,8 @@ def rule_layer_outputs(rows: list[dict]) -> list[str]:
 
 
 def score(rows: list[dict], predictions: list[str]) -> dict:
+    from kotowake.evaluation.v2 import evaluate_jir_prediction
+
     matched = 0
     role_f1 = 0.0
     for record, predicted in zip(rows, predictions):
@@ -87,7 +108,11 @@ def score(rows: list[dict], predictions: list[str]) -> dict:
 
 
 def run_selector(checkpoint: Path, rows, rule_jirs, device) -> list[str]:
+    import torch
     from transformers import AutoTokenizer
+
+    from kotowake.models.predicate_selector import BertPredicateSelector
+    from kotowake.models.repair import RepairProposal
 
     blob = torch.load(checkpoint, map_location=device, weights_only=False)
     labels = blob["labels"]
@@ -135,7 +160,12 @@ def run_selector(checkpoint: Path, rows, rule_jirs, device) -> list[str]:
 
 
 def run_matcher(checkpoint: Path, rows, rule_jirs, device) -> list[str]:
+    import torch
     from transformers import AutoTokenizer
+
+    from kotowake.models.candidate_pool import candidate_pool, predicates_in
+    from kotowake.models.predicate_matcher import PredicateMatcher
+    from kotowake.models.repair import RepairProposal
 
     blob = torch.load(checkpoint, map_location=device, weights_only=False)
     model = PredicateMatcher(blob["model_name"]).to(device).eval()
@@ -208,6 +238,9 @@ def run_matcher(checkpoint: Path, rows, rule_jirs, device) -> list[str]:
 
 def pick(rule_jir: str, repairs, threshold: float, record) -> str:
     """ranker に決めさせる。規則層を先頭に置き、同点なら規則層が勝つ。"""
+    from kotowake.models.repair import build_candidates
+    from kotowake.v2.ranker import Candidate, CandidateSet, rank_candidate_set
+
     built = build_candidates(rule_jir, repairs, rule_confidence=threshold)
     result = rank_candidate_set(
         CandidateSet(
@@ -224,6 +257,17 @@ def pick(rule_jir: str, repairs, threshold: float, record) -> str:
 
 
 def main() -> int:
+    # This check is intentionally before argparse, torch, transformers, model
+    # classes, or frozen bytes.  There is no CLI flag that can redirect or
+    # disable the canonical consumed receipt.
+    print(sealed_measurement_error(), file=sys.stderr)
+    return 2
+
+    # Historical implementation below is retained as an audit record only.
+    # The canonical seal above makes it unreachable.
+    import torch
+    from kotowake.evaluation.v2 import evaluate_jir_prediction
+
     ap = argparse.ArgumentParser(description="N5: measure frozen once")
     ap.add_argument("--frozen", default="examples/v2_eval_phaseA.jsonl")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
@@ -294,7 +338,7 @@ def main() -> int:
         lines += [
             f"{name}:",
             f"  content_match : 平均 {statistics.mean(matches):.1%}"
-            f"  分散 {statistics.pstdev(matches) if len(matches) > 1 else 0:.4f}"
+            f"  標準偏差 {statistics.pstdev(matches) if len(matches) > 1 else 0:.4f}"
             f"   [{' '.join(f'{v:.1%}' for v in matches)}]",
             f"  role_f1       : 平均 {statistics.mean(roles):.3f}"
             f"   [{' '.join(f'{v:.3f}' for v in roles)}]",

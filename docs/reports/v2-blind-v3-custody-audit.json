@@ -1,0 +1,40 @@
+{
+  "all_zero": true,
+  "audit_sha256": "sha256:2814a3d91370274a51c99b42b4e03c78840e491d8372313a26e4fb9d5d7bec03",
+  "gold_decrypted": false,
+  "manifest_file_sha256": "009307c68383b588e595a14b814dd42c0e65cfec2662719b239e529f8b3631d9",
+  "manifest_sha256": "sha256:0f45b850b7bb3e1869b1837c9c072085c8a9549a0859d20196db23bc07242c2a",
+  "materialization_audit_file_sha256": "404061e069710afd97ceade8dcddfb4faf1269f777fb58e6fb532e46f27bad1a",
+  "materialization_audit_sha256": "sha256:2ce8468ceea36a05e2d632e7f822bd825ae96dafaf77883ce3e0e4f1af68b7b8",
+  "missing_public_fields": [],
+  "package_id": "blindv2-b68894f8ba802a32",
+  "package_label": "kotowake-blind-v2-20260801-v3",
+  "public_field_allowlist": [
+    "id",
+    "input",
+    "package_id",
+    "schema_version"
+  ],
+  "public_inputs_sha256": "fa17e86417189eba913e8cfd7a9f43b49533bd8929f45b44433ddd52f4f27df6",
+  "receipt_present": false,
+  "record_count": 180,
+  "reviewed_source_sha256": "56f997fe64c5fccb47ccd56f1efdecc6f0d67185a5929c1c045dc4f699916bb0",
+  "schema_version": "kotowake.blind-v2-public-custody-audit.v2",
+  "sealed_gold_sha256": "4a7597dccd138bc41ce50be100efd721aeeef7a8c7aa8668d9c8074ce28df7bf",
+  "sealed_tracked_generator_isolation_sha256": "sha256:0ee0cc3094ec85762106264f2ac82ede2f5fa19b2a15b6ad7b76222dfae60548",
+  "tracked_generator_candidate_counts": {
+    "kotowake-public-eval-seeds-20260801-v1": 2100,
+    "kotowake-public-eval-seeds-20260801-v2": 2100,
+    "kotowake-residual-eval-supplement-20260801-v1": 300,
+    "kotowake-rule-safe-eval-supplement-20260801-v1": 1200,
+    "kotowake-rule-safe-eval-supplement-20260801-v2": 1200
+  },
+  "tracked_generator_exact_overlap": {
+    "ast_family_id": 0,
+    "candidate_id": 0,
+    "normalized_input": 0,
+    "root_example_id": 0
+  },
+  "tracked_generator_reconstructible_public_rows": 0,
+  "unexpected_public_fields": []
+}

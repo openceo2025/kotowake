@@ -14,13 +14,20 @@ import argparse
 import json
 import sys
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Sequence
 
 from ..dialogue.questions import render_hole_questions
 from ..nlp.converter import natural_to_jir_result
 from ..nlp.holes import HoleProposal
+from .inference_policy import (
+    DEFAULT_PRODUCTION_POLICY,
+    InferenceMode,
+    InferencePolicy,
+    OverrideGateDecision,
+    rank_candidate_set_for_inference,
+)
 from .pipeline import V2PipelineResult, run_jir_pipeline
-from .ranker import Candidate, CandidateSet, RankingResult, rank_candidate_set
+from .ranker import Candidate, CandidateSet, RankingResult
 
 
 @dataclass(frozen=True)
@@ -32,6 +39,9 @@ class NaturalE2EResult:
     selected_jir: str = ""
     holes: tuple[dict[str, Any], ...] = ()
     ranking: RankingResult | None = None
+    inference_policy: str = InferenceMode.RULE_ONLY.value
+    override_gate: OverrideGateDecision | None = None
+    override_applied: bool = False
     pipeline: V2PipelineResult | None = None
     error: str = ""
 
@@ -48,6 +58,13 @@ class NaturalE2EResult:
                 if self.ranking is not None
                 else None
             ),
+            "inference_policy": self.inference_policy,
+            "override_gate": (
+                self.override_gate.to_jsonable()
+                if self.override_gate is not None
+                else None
+            ),
+            "override_applied": self.override_applied,
             "pipeline": (
                 self.pipeline.to_jsonable()
                 if self.pipeline is not None
@@ -57,8 +74,18 @@ class NaturalE2EResult:
         }
 
 
-def run_natural_e2e(text: str) -> NaturalE2EResult:
-    """Run the full natural-input path and return an auditable result."""
+def run_natural_e2e(
+    text: str,
+    *,
+    policy: InferencePolicy = DEFAULT_PRODUCTION_POLICY,
+    additional_candidates: Sequence[Candidate] = (),
+) -> NaturalE2EResult:
+    """Run the full natural-input path and return an auditable result.
+
+    The shipped default is rule-only.  Alternative parser/NN candidates may be
+    supplied by an integration, but they pass through the production override
+    gate and cannot displace a valid rule result merely because of model score.
+    """
     try:
         conversion = natural_to_jir_result(text)
     except Exception as e:
@@ -66,6 +93,7 @@ def run_natural_e2e(text: str) -> NaturalE2EResult:
             input=text,
             accepted=False,
             answer=f"入力エラー:\n自然文をJIRへ変換できません: {e}",
+            inference_policy=policy.mode.value,
             error=str(e),
         )
 
@@ -76,9 +104,22 @@ def run_natural_e2e(text: str) -> NaturalE2EResult:
     candidate = Candidate(
         "rule-bridge",
         conversion.jir,
-        metadata={"source": "rule_bridge", "holes": list(holes)},
+        metadata={
+            "source": "rule_bridge",
+            "holes": list(holes),
+            "rule_low_confidence": False,
+        },
     )
-    ranking = rank_candidate_set(CandidateSet("natural-input", text, (candidate,)))
+    selection = rank_candidate_set_for_inference(
+        CandidateSet(
+            "natural-input",
+            text,
+            (candidate,) + tuple(additional_candidates),
+        ),
+        policy=policy,
+        rule_candidate_id="rule-bridge",
+    )
+    ranking = selection.ranking
     best = ranking.best
     if best is None:
         return NaturalE2EResult(
@@ -87,6 +128,9 @@ def run_natural_e2e(text: str) -> NaturalE2EResult:
             answer="入力エラー:\nJIR候補が生成されなかった。",
             holes=holes,
             ranking=ranking,
+            inference_policy=policy.mode.value,
+            override_gate=selection.gate,
+            override_applied=selection.override_applied,
             error="no candidates",
         )
 
@@ -101,6 +145,9 @@ def run_natural_e2e(text: str) -> NaturalE2EResult:
             selected_jir=best.jir,
             holes=holes,
             ranking=ranking,
+            inference_policy=policy.mode.value,
+            override_gate=selection.gate,
+            override_applied=selection.override_applied,
             error=str(e),
         )
 
@@ -115,6 +162,9 @@ def run_natural_e2e(text: str) -> NaturalE2EResult:
             selected_jir=best.jir,
             holes=holes,
             ranking=ranking,
+            inference_policy=policy.mode.value,
+            override_gate=selection.gate,
+            override_applied=selection.override_applied,
             pipeline=pipeline,
             error="holes require clarification",
         )
@@ -128,6 +178,9 @@ def run_natural_e2e(text: str) -> NaturalE2EResult:
         selected_jir=best.jir,
         holes=holes,
         ranking=ranking,
+        inference_policy=policy.mode.value,
+        override_gate=selection.gate,
+        override_applied=selection.override_applied,
         pipeline=pipeline,
         error="" if accepted else "; ".join(pipeline.grounding_errors),
     )
@@ -141,10 +194,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--format", choices=("text", "json"), default="text")
     parser.add_argument("--top-k", type=int, default=None)
     parser.add_argument("--show-jir", action="store_true")
+    parser.add_argument(
+        "--inference-policy",
+        choices=tuple(mode.value for mode in InferenceMode),
+        default=InferenceMode.RULE_ONLY.value,
+        help="Production candidate policy (default: rule_only).",
+    )
     args = parser.parse_args(argv)
 
     text = args.input if args.input is not None else sys.stdin.read()
-    result = run_natural_e2e(text)
+    result = run_natural_e2e(
+        text,
+        policy=InferencePolicy(InferenceMode(args.inference_policy)),
+    )
 
     if args.format == "json":
         print(json.dumps(result.to_jsonable(top_k=args.top_k), ensure_ascii=False, indent=2))

@@ -1,0 +1,77 @@
+{
+  "all_zero": true,
+  "ast_family_count": 2100,
+  "boundary_isolation": {
+    "all_zero": true,
+    "boundary_manifests": {
+      "existing_dev": {
+        "dataset_id": "active-dev-tierfix-v4",
+        "derivations": {
+          "ast_family_id": "exact",
+          "candidate_id": "candidate_id_or_example_id",
+          "normalized_input": "normalized_input",
+          "root_example_id": "exact"
+        },
+        "manifest_sha256": "sha256:0ade6067f244b352b8c3e49fe53cecf0589f006a0d7219977856b2a00620904b",
+        "record_count": 366
+      },
+      "frozen": {
+        "dataset_id": "v2_eval_phaseA",
+        "derivations": {
+          "ast_family_id": "canonical_ast_family_from_consumed_seal",
+          "candidate_id": "legacy_example_id_from_consumed_seal",
+          "normalized_input": "sha256_of_normalized_input_from_consumed_seal",
+          "root_example_id": "legacy_example_id_root_from_consumed_seal"
+        },
+        "manifest_sha256": "sha256:b0844f1e2a54a07909f9820068a0f1ae02cae33c871e13bbb6a61a315b561196",
+        "record_count": 369
+      },
+      "train": {
+        "dataset_id": "active-train-v3",
+        "derivations": {
+          "ast_family_id": "exact",
+          "candidate_id": "candidate_id_or_example_id",
+          "normalized_input": "normalized_input",
+          "root_example_id": "exact"
+        },
+        "manifest_sha256": "sha256:ad19b48c9172f8229fc7e01f8d017f87f51fd2bcff3965f210739c961c58d590",
+        "record_count": 2370
+      }
+    },
+    "boundary_overlap": {
+      "existing_dev|frozen": {},
+      "train|existing_dev": {},
+      "train|frozen": {}
+    },
+    "candidate_overlap": {
+      "existing_dev": {},
+      "frozen": {},
+      "train": {}
+    },
+    "required_roles": [
+      "train",
+      "existing_dev",
+      "frozen"
+    ]
+  },
+  "candidate_count": 2100,
+  "candidate_files": {
+    "blind_frozen_v2.pending.jsonl": "a17ec2a8cc90041dde1eed12fd9bb545d0eb673700cbb68fc612018434a9dba5",
+    "calibration.pending.jsonl": "56c8b5ca8b91d276ecb088d60a2a74b87f1af3e4c54c0d0953a0b07218052e12",
+    "internal_test.pending.jsonl": "09f4397ed4bc2b88cdc2b5a91c9329fdab66d072a98ac3b2f1d4c245767ddae6"
+  },
+  "candidate_id_unique": true,
+  "normalized_input_unique": true,
+  "root_count": 2100,
+  "schema_version": "kotowake.eval-isolation-audit.v1",
+  "split_counts": {
+    "blind_frozen_v2": 702,
+    "calibration": 702,
+    "internal_test": 696
+  },
+  "split_overlap": {
+    "calibration|blind_frozen_v2": {},
+    "calibration|internal_test": {},
+    "internal_test|blind_frozen_v2": {}
+  }
+}

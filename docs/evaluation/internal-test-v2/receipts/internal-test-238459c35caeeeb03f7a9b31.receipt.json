@@ -1,0 +1,38 @@
+{
+  "allowed_source_datasets": [
+    "kotowake-residual-eval-supplement-20260801-v1",
+    "kotowake-rule-safe-eval-supplement-20260801-v2"
+  ],
+  "alternatives_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "boundary_manifests": {
+    "existing_dev": {
+      "dataset_id": "active-dev-tierfix-v4",
+      "manifest_sha256": "sha256:0ade6067f244b352b8c3e49fe53cecf0589f006a0d7219977856b2a00620904b"
+    },
+    "frozen": {
+      "dataset_id": "v2_eval_phaseA",
+      "manifest_sha256": "sha256:b0844f1e2a54a07909f9820068a0f1ae02cae33c871e13bbb6a61a315b561196"
+    },
+    "train": {
+      "dataset_id": "active-train-v3",
+      "manifest_sha256": "sha256:ad19b48c9172f8229fc7e01f8d017f87f51fd2bcff3965f210739c961c58d590"
+    }
+  },
+  "dataset_id": "kotowake-evaluation-v2-20260801-v1",
+  "dataset_sha256": "sha256:238459c35caeeeb03f7a9b310212578f7ca3d713baaabd5b7951874234de75d4",
+  "isolation_audit_commitment": "sha256:3e73daa84ecaeb2001b811dfc3c6f3a743c7ec7cd286556bbb3a5af0778ebe41",
+  "isolation_audit_sha256": "sha256:457b003b4fcc31ce0bff4a4be303261fba48339d93f848a938240c5a6e07df83",
+  "isolation_source_files_sha256": "sha256:477353b3e8756f9b23fab72c650fd34e6fc3dae2572c36916bdeec9942c547a5",
+  "manifest_sha256": "sha256:3a21685148218e24ac9474bca14741c3915b646a8075b7521b7f97bc769e741b",
+  "measurement_id": "internal-measure-c6a15d4b6d042d7575c6",
+  "one_shot_policy": "exclusive_receipt_before_scoring_no_retry_on_failure",
+  "policies": [
+    "rule_only",
+    "conservative_override"
+  ],
+  "run_nonce": "80ca5d5cceae0c85312f4ff8e56837eb",
+  "schema_version": "kotowake.internal-test-receipt.v1",
+  "split": "internal_test",
+  "started_at": "2026-08-01T12:10:46.913477+00:00",
+  "status": "claimed"
+}
