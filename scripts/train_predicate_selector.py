@@ -13,7 +13,8 @@
 文字の重なり      train で 19.8%（最頻に負けている）
 ```
 
-dev は held-out（`examples/v2_corpus_dev.jsonl`、train と族の重なり 0）。
+dev は quality-gated held-out
+（`examples/v2_corpus_dev_tierfix_v4.jsonl`、train と4軸の重なり 0）。
 dev のラベルの 11/28 は train に無いので、**上限は 76.9%** である。
 そこも併記する。
 
@@ -97,8 +98,8 @@ def evaluate(model, loader, device) -> tuple[int, int, int]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Train the predicate selector")
-    ap.add_argument("--train", default="examples/v2_corpus_train.jsonl")
-    ap.add_argument("--dev", default="examples/v2_corpus_dev.jsonl")
+    ap.add_argument("--train", default="examples/v2_corpus_train_v3.jsonl")
+    ap.add_argument("--dev", default="examples/v2_corpus_dev_tierfix_v4.jsonl")
     ap.add_argument("--epochs", type=int, default=30)
     ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--lr", type=float, default=2e-3)

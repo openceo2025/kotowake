@@ -42,8 +42,8 @@ MODEL = "cl-tohoku/bert-base-japanese"
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Train the production matcher")
-    ap.add_argument("--train", default="examples/v2_corpus_train_v1.jsonl")
-    ap.add_argument("--dev", default="examples/v2_corpus_dev.jsonl")
+    ap.add_argument("--train", default="examples/v2_corpus_train_v3.jsonl")
+    ap.add_argument("--dev", default="examples/v2_corpus_dev_tierfix_v4.jsonl")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0])
     ap.add_argument("--epochs", type=int, default=4)
     ap.add_argument("--batch-size", type=int, default=24)

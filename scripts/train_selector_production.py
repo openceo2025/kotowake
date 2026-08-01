@@ -30,7 +30,7 @@ MODEL = "cl-tohoku/bert-base-japanese"
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Train production selectors")
-    ap.add_argument("--train", default="examples/v2_corpus_train_v1.jsonl")
+    ap.add_argument("--train", default="examples/v2_corpus_train_v3.jsonl")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--epochs", type=int, default=6)
     ap.add_argument("--batch-size", type=int, default=16)

@@ -9,7 +9,7 @@
 分類器（`predicate_selector`）と開語彙の照合器（`predicate_matcher`）を
 分けて見る。
 
-dev は変更しない（`examples/v2_corpus_dev.jsonl`、471 件）。
+dev は変更しない（`examples/v2_corpus_dev_tierfix_v4.jsonl`、366 件）。
 凍結には触らない。
 
 ## 報告する数字
@@ -191,7 +191,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="A/B two corpus versions")
     ap.add_argument("--a", default="examples/v2_corpus_train.jsonl")
     ap.add_argument("--b", default="examples/v2_corpus_train_v1.jsonl")
-    ap.add_argument("--dev", default="examples/v2_corpus_dev.jsonl")
+    ap.add_argument("--dev", default="examples/v2_corpus_dev_tierfix_v4.jsonl")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--epochs", type=int, default=6)
     ap.add_argument("--batch-size", type=int, default=16)

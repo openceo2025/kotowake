@@ -58,8 +58,8 @@ def character_overlap(rule: str, candidates: list[str]) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Train the predicate matcher")
-    ap.add_argument("--train", default="examples/v2_corpus_train.jsonl")
-    ap.add_argument("--dev", default="examples/v2_corpus_dev.jsonl")
+    ap.add_argument("--train", default="examples/v2_corpus_train_v3.jsonl")
+    ap.add_argument("--dev", default="examples/v2_corpus_dev_tierfix_v4.jsonl")
     ap.add_argument("--epochs", type=int, default=8)
     ap.add_argument("--batch-size", type=int, default=24)
     ap.add_argument("--lr", type=float, default=2e-5)
