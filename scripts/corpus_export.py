@@ -1,6 +1,9 @@
 """tier ごとに学習・評価用のデータセットを書き出す。
 
-    python3 scripts/corpus_export.py --records data/corpus/judged.jsonl
+    python3 scripts/corpus_export.py \
+      --records data/corpus/judged_tierfix_v4.jsonl \
+      --train-output examples/v2_corpus_train_tierfix_v4.jsonl \
+      --dev-output examples/v2_corpus_dev_tierfix_v4.jsonl
 
 `V2Example.from_jir` が AST・論理実行結果・Trace・回答を決定論的に埋める
 ので、ここが持つのは input / target_jir / 由来のメタデータだけである。
@@ -29,28 +32,43 @@ from kotowake.v2.corpus.migrate import read_records
 from kotowake.v2.corpus.provenance import CorpusTier
 from kotowake.v2.dataset import V2Example
 
-EXPORTS = {
-    CorpusTier.TRAIN: "examples/v2_corpus_train.jsonl",
-    CorpusTier.DEV_EVAL: "examples/v2_corpus_dev.jsonl",
-}
-
-
 def main() -> int:
     ap = argparse.ArgumentParser(description="Export corpus tiers as datasets")
-    ap.add_argument("--records", default="data/corpus/judged.jsonl")
+    ap.add_argument("--records", default="data/corpus/judged_tierfix_v4.jsonl")
+    ap.add_argument(
+        "--train-output", default="examples/v2_corpus_train_tierfix_v4.jsonl"
+    )
+    ap.add_argument(
+        "--dev-output", default="examples/v2_corpus_dev_tierfix_v4.jsonl"
+    )
     ap.add_argument("--report", default="")
     args = ap.parse_args()
 
-    records = read_records(Path(args.records))
+    source = Path(args.records)
+    if not source.is_file():
+        ap.error(f"records file does not exist: {source}")
+    exports = {
+        CorpusTier.TRAIN: Path(args.train_output),
+        CorpusTier.DEV_EVAL: Path(args.dev_output),
+    }
+    targets = list(exports.values()) + ([Path(args.report)] if args.report else [])
+    if len({path.resolve() for path in targets}) != len(targets):
+        ap.error("output and report paths must be distinct")
+    for path in targets:
+        if path.resolve() == source.resolve():
+            ap.error(f"refusing to overwrite input: {path}")
+        if path.exists():
+            ap.error(f"refusing to overwrite existing artifact: {path}")
+
+    records = read_records(source)
     lines_out: list[str] = []
 
-    for tier, path in EXPORTS.items():
+    for tier, out in exports.items():
         subset = [r for r in records if r.corpus_tier is tier]
         written = 0
         skipped: Counter[str] = Counter()
         with_delta = 0
 
-        out = Path(path)
         out.parent.mkdir(parents=True, exist_ok=True)
         with out.open("w", encoding="utf-8") as handle:
             for record in subset:
@@ -78,6 +96,7 @@ def main() -> int:
                             "source_split": record.source_split,
                             "persona": record.persona,
                             "ast_family_id": record.ast_family_id,
+                            "root_example_id": record.root_example_id,
                             "generator_model": record.generator_model,
                             "judge_model": record.judge_model,
                             "review_method": record.review_method,
@@ -97,7 +116,7 @@ def main() -> int:
 
         families = len({r.ast_family_id for r in subset})
         lines_out += [
-            f"{path}",
+            f"{out}",
             f"  レコード   : {written}/{len(subset)}",
             f"  AST 族     : {families}",
             f"  delta あり : {with_delta} ({with_delta / max(len(subset), 1):.1%})",

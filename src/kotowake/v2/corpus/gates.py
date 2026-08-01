@@ -329,10 +329,6 @@ def decide_tier(
     """
     reasons: list[str] = []
 
-    held_out = _HELD_OUT_SPLITS.get(record.source_split)
-    if held_out is not None:
-        return PromotionDecision(held_out, (f"held_out_split:{record.source_split}",))
-
     # gold JIR はあるのに族が定まらない = JIR がパースできない。
     # 「フィールドを書き忘れた」とは別の失敗なので、先に固有の理由で落とす。
     if record.gold_jir.strip() and not record.ast_family_id:
@@ -364,7 +360,29 @@ def decide_tier(
             CorpusTier.QUARANTINE, ("mechanical_checks_not_run",)
         )
 
-    # ここから先は構造的に妥当。学習に使えるかどうかだけが残る。
+    # held-out は「ゲートを免除する指定」ではない。schema / review / duplicate /
+    # leak / mechanical checks をすべて通った候補だけを評価 tier に置く。
+    # この順序を逆にすると、意味が壊れた候補が dev_eval に混入してしまう。
+    held_out = _HELD_OUT_SPLITS.get(record.source_split)
+    if held_out is not None:
+        if record.judge_verdict != VERDICT_ACCEPT:
+            return PromotionDecision(
+                CorpusTier.QUARANTINE,
+                (f"held_out_judge_verdict:{record.judge_verdict or 'missing'}",),
+            )
+        if record.review_status is not ReviewStatus.APPROVED:
+            return PromotionDecision(
+                CorpusTier.QUARANTINE,
+                (f"held_out_review_status:{record.review_status}",),
+            )
+        if not record.review_method.strip():
+            return PromotionDecision(
+                CorpusTier.QUARANTINE,
+                ("held_out_review_method_not_recorded",),
+            )
+        return PromotionDecision(held_out, (f"held_out_split:{record.source_split}",))
+
+    # ここから先は構造的に妥当な非 held-out 候補。学習に使えるかだけが残る。
     if record.judge_verdict != VERDICT_ACCEPT:
         return PromotionDecision(
             CorpusTier.PROBE, (f"judge_verdict:{record.judge_verdict or 'missing'}",)

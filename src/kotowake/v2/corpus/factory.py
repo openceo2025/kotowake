@@ -204,6 +204,13 @@ def generate_candidates(
         else:
             verdict = JudgeVerdict(reason="skipped: mechanical checks failed")
 
+        independent_approval = bool(
+            checks.ok
+            and verdict.verdict == "ACCEPT"
+            and generator_model
+            and judge_model
+            and generator_model != judge_model
+        )
         record = CandidateRecord(
             schema_version=SCHEMA_VERSION,
             source_example_id=source_example_id,
@@ -223,7 +230,16 @@ def generate_candidates(
             judge_confidence=verdict.confidence,
             judge_reason=verdict.reason,
             mechanical_checks=checks,
-            review_status=ReviewStatus.NONE,
+            review_status=(
+                ReviewStatus.APPROVED
+                if independent_approval
+                else ReviewStatus.NONE
+            ),
+            review_method=(
+                f"independent_model:{judge_model}"
+                if independent_approval
+                else ""
+            ),
             corpus_tier=CorpusTier.QUARANTINE,
             generated_at=timestamp,
         ).with_computed_ids()

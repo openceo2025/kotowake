@@ -1,0 +1,13 @@
+判定成果物（撤回反映）: data/corpus/thickened_judged_v2.jsonl
+  撤回した候補: ['cand-af32f96380053994']
+
+追加できる件数: 89
+既存: train=2281, dev=366, frozen=369（hash-only seal）
+
+重複検査（candidate ID / 正規化入力 / root ID / AST 族 × train/dev/frozen）:
+  すべてゼロ
+
+併合先: examples/v2_corpus_train_v2.jsonl
+  レコード: 2281 -> 2370
+  AST 族  : 234
+  persona : {'predicate_variant': 469, 'split_join': 412, 'scramble': 373, 'zero_pronoun': 329, 'keigo': 277, 'colloquial': 275, 'business_casual': 235}

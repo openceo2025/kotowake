@@ -1,0 +1,10 @@
+examples/v2_corpus_train_tierfix_v3.jsonl
+  レコード   : 2281/2281
+  AST 族     : 145
+  delta あり : 2180 (95.6%)
+
+examples/v2_corpus_dev_tierfix_v3.jsonl
+  レコード   : 366/366
+  AST 族     : 28
+  delta あり : 337 (92.1%)
+

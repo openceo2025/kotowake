@@ -1,9 +1,10 @@
-"""dev set v3 の健全性テスト（roadmap-v3 G3 / 道1）。
+"""dev set v3 の構造的な健全性テスト（roadmap-v3 G3 / 道1）。
 
-このセットは「凍結セットを予測する開発セット」として作られた。
-その性質が壊れたら検出できるように固定する。
+このセットは開発用の診断集合であり、消費済み凍結セットの代理分布とは
+みなさない。通常テストは凍結 gold を開いたり採点したりしない。
 """
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -14,7 +15,7 @@ from kotowake.v2.corpus.provenance import ast_family_id, normalize_text
 from kotowake.v2.dataset import load_jsonl, validate_example
 
 DEV_V3 = Path("examples/v2_dev_v3.jsonl")
-FROZEN = Path("examples/v2_eval_phaseA.jsonl")
+FROZEN_SEAL = Path("docs/reports/v2-eval-phaseA-seal.json")
 
 pytestmark = pytest.mark.skipif(
     not DEV_V3.exists(), reason="dev set v3 が未生成"
@@ -27,6 +28,12 @@ def rows(path: Path) -> list[dict]:
         for line in path.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
+
+
+def frozen_boundary() -> dict[str, list[str]]:
+    seal = json.loads(FROZEN_SEAL.read_text(encoding="utf-8"))
+    assert seal["state"] == "consumed"
+    return dict(seal["boundary"])
 
 
 class TestIntegrity:
@@ -58,23 +65,26 @@ class TestIntegrity:
 
 
 class TestNoFrozenContamination:
-    """凍結セットとの汚染がゼロであること（最重要）。"""
+    """hash-only 境界で凍結セットとの汚染がゼロであることを確認する。"""
 
-    @pytest.mark.skipif(not FROZEN.exists(), reason="凍結セットが無い")
+    @pytest.mark.skipif(not FROZEN_SEAL.exists(), reason="凍結 seal が無い")
     def test_no_shared_input(self):
-        mine = {normalize_text(str(r["input"])) for r in rows(DEV_V3)}
-        frozen = {normalize_text(str(r["input"])) for r in rows(FROZEN)}
+        mine = {
+            hashlib.sha256(normalize_text(str(r["input"])).encode("utf-8")).hexdigest()
+            for r in rows(DEV_V3)
+        }
+        frozen = set(frozen_boundary()["normalized_input_sha256"])
         assert mine & frozen == set()
 
-    @pytest.mark.skipif(not FROZEN.exists(), reason="凍結セットが無い")
+    @pytest.mark.skipif(not FROZEN_SEAL.exists(), reason="凍結 seal が無い")
     def test_no_shared_ast_family(self):
         mine = {ast_family_id(str(r["target_jir"])) for r in rows(DEV_V3)} - {""}
-        frozen = {ast_family_id(str(r["target_jir"])) for r in rows(FROZEN)} - {""}
+        frozen = set(frozen_boundary()["ast_family_id"])
         assert mine & frozen == set()
 
 
 class TestDistribution:
-    """凍結セットの分布に寄せていること。"""
+    """開発集合単体の能力層・述語・表現の偏りを検出する。"""
 
     def test_capability_distance_is_small(self):
         # 旧 dev_tune は 0.580、旧 dev_eval は 0.567 だった
@@ -101,30 +111,3 @@ class TestDistribution:
     def test_registers_are_varied(self):
         registers = {r["metadata"]["register"] for r in rows(DEV_V3)}
         assert len(registers) >= 5, registers
-
-
-class TestPredictiveValidity:
-    """凍結セットを予測すること — このセットの存在理由。"""
-
-    @pytest.mark.skipif(not FROZEN.exists(), reason="凍結セットが無い")
-    def test_rule_bridge_score_is_close_to_frozen(self):
-        from kotowake.evaluation.v2 import evaluate_jir_prediction
-        from kotowake.nlp.converter import natural_to_jir
-
-        def rate(data: list[dict]) -> float:
-            hit = 0
-            for row in data:
-                try:
-                    predicted = natural_to_jir(str(row["input"]))
-                    if evaluate_jir_prediction(
-                        predicted, str(row["target_jir"])
-                    ).content_match:
-                        hit += 1
-                except Exception:
-                    pass
-            return hit / len(data)
-
-        mine = rate(rows(DEV_V3))
-        frozen = rate(rows(FROZEN))
-        # 旧 dev_eval は +38.3pt ずれていた。15pt 以内なら代理として使える。
-        assert abs(mine - frozen) < 0.15, f"dev_v3={mine:.1%} frozen={frozen:.1%}"

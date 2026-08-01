@@ -141,7 +141,10 @@ class TestProvenance:
         assert record.missing_provenance() == ()
 
     def test_clean_candidate_reaches_train_with_independent_judge(self):
-        assert _run(["言い換えA。"]).records[0].corpus_tier is CorpusTier.TRAIN
+        record = _run(["言い換えA。"]).records[0]
+        assert record.corpus_tier is CorpusTier.TRAIN
+        assert record.review_status.value == "approved"
+        assert record.review_method == "independent_model:model-b"
 
     def test_same_model_cannot_reach_train(self):
         outcome = _run(

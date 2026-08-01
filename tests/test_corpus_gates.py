@@ -233,4 +233,58 @@ class TestTierDecision:
         ],
     )
     def test_held_out_splits_never_train(self, split, expected):
-        assert decide_tier(_record(source_split=split)).tier is expected
+        record = _record(
+            source_split=split,
+            review_status=ReviewStatus.APPROVED,
+            review_method="independent_model:review-session-2",
+        )
+        assert decide_tier(record).tier is expected
+
+    @pytest.mark.parametrize(
+        "overrides,kwargs,reason",
+        [
+            ({"paraphrase": "A。\nB。"}, {}, "paraphrase_contains_newline"),
+            ({"generator_model": ""}, {}, "missing_provenance:generator_model"),
+            ({"review_status": ReviewStatus.REJECTED}, {}, "human_review_rejected"),
+            ({"review_status": ReviewStatus.PENDING}, {}, "human_review_pending"),
+            ({"mechanical_checks": MechanicalChecks()}, {}, "mechanical_checks_not_run"),
+            ({}, {"duplicate": True}, "duplicate"),
+            ({}, {"leaked": True}, "split_leak"),
+        ],
+    )
+    def test_invalid_held_out_record_is_quarantined(
+        self, overrides, kwargs, reason
+    ):
+        record = _record(source_split="dev_eval", **overrides)
+        decision = decide_tier(record, **kwargs)
+        assert decision.tier is CorpusTier.QUARANTINE
+        assert reason in decision.reasons
+
+    def test_mechanical_failure_precedes_frozen_assignment(self):
+        record = _record(
+            source_split="eval_frozen",
+            mechanical_checks=run_mechanical_checks("提出した。", "提出していない。"),
+        )
+        decision = decide_tier(record)
+        assert decision.tier is CorpusTier.QUARANTINE
+        assert "mechanical_checks_failed" in decision.reasons
+
+    @pytest.mark.parametrize(
+        "overrides,reason",
+        [
+            ({"judge_verdict": ""}, "held_out_judge_verdict:missing"),
+            ({"judge_verdict": "REJECT"}, "held_out_judge_verdict:REJECT"),
+            (
+                {"review_status": ReviewStatus.NONE},
+                "held_out_review_status:none",
+            ),
+            (
+                {"review_status": ReviewStatus.APPROVED, "review_method": ""},
+                "held_out_review_method_not_recorded",
+            ),
+        ],
+    )
+    def test_held_out_requires_individual_approval_evidence(self, overrides, reason):
+        decision = decide_tier(_record(source_split="dev_eval", **overrides))
+        assert decision.tier is CorpusTier.QUARANTINE
+        assert reason in decision.reasons

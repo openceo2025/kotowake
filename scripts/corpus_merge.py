@@ -25,10 +25,9 @@ train / dev / frozen の間に重なりが無いことを確かめる。
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
-import re
 import sys
-import unicodedata
 from collections import Counter
 from dataclasses import replace
 from pathlib import Path
@@ -36,7 +35,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from kotowake.v2.corpus.migrate import read_records
-from kotowake.v2.corpus.provenance import CorpusTier, ReviewStatus, ast_family_id
+from kotowake.v2.corpus.provenance import (
+    CorpusTier,
+    ReviewStatus,
+    ast_family_id,
+    normalize_text,
+)
 
 WITHDRAWN_NOTE = (
     "判定者は通したが撤回した。"
@@ -47,8 +51,7 @@ WITHDRAWN_NOTE = (
 
 def normalise(text: str) -> str:
     """入力の正規化。表記の揺れで重複を見逃さないため。"""
-    text = unicodedata.normalize("NFKC", text)
-    return re.sub(r"\s+", "", text)
+    return normalize_text(text)
 
 
 def load_jsonl(path: Path) -> list[dict]:
@@ -60,7 +63,9 @@ def load_jsonl(path: Path) -> list[dict]:
 
 
 def overlap_report(
-    additions: list, corpora: dict[str, list[dict]]
+    additions: list,
+    corpora: dict[str, list[dict]],
+    frozen_seal: dict,
 ) -> tuple[list[str], dict[str, int]]:
     """4 つの軸で重なりを測る。重なれば併合しない。
 
@@ -99,7 +104,32 @@ def overlap_report(
                     f"{name} と {axis} が {len(shared)} 件重なる: {sorted(shared)[:3]}"
                 )
 
+    if frozen_seal.get("state") != "consumed":
+        raise ValueError("frozen boundary is not sealed as consumed")
+    boundary = frozen_seal.get("boundary") or {}
+    frozen_axes = {
+        "candidate ID": set(boundary.get("candidate_id", [])),
+        "正規化入力": set(boundary.get("normalized_input_sha256", [])),
+        "root ID": set(boundary.get("root_example_id", [])),
+        "AST 族": set(boundary.get("ast_family_id", [])),
+    }
+    addition_axes = {
+        "candidate ID": add_ids,
+        "正規化入力": {
+            hashlib.sha256(normalise(text).encode("utf-8")).hexdigest()
+            for record in additions
+            for text in (record.paraphrase, record.original)
+        },
+        "root ID": add_roots,
+        "AST 族": add_families,
+    }
+    for axis in addition_axes:
+        shared = (addition_axes[axis] & frozen_axes[axis]) - {""}
+        if shared:
+            problems.append(f"frozen と {axis} が {len(shared)} 件重なる")
+
     counts = {name: len(rows) for name, rows in corpora.items()}
+    counts["frozen"] = int(frozen_seal.get("record_count", 0))
     counts["追加"] = len(additions)
     return problems, counts
 
@@ -107,9 +137,11 @@ def overlap_report(
 def main() -> int:
     ap = argparse.ArgumentParser(description="Merge judged synthetic data")
     ap.add_argument("--judged", default="data/corpus/thickened_judged.jsonl")
-    ap.add_argument("--train", default="examples/v2_corpus_train.jsonl")
-    ap.add_argument("--dev", default="examples/v2_corpus_dev.jsonl")
-    ap.add_argument("--frozen", default="examples/v2_eval_phaseA.jsonl")
+    ap.add_argument("--train", default="examples/v2_corpus_train_tierfix_v4.jsonl")
+    ap.add_argument("--dev", default="examples/v2_corpus_dev_tierfix_v4.jsonl")
+    ap.add_argument(
+        "--frozen-seal", default="docs/reports/v2-eval-phaseA-seal.json"
+    )
     ap.add_argument("--version", required=True, help="出力の版（v1 など）")
     ap.add_argument(
         "--withdraw",
@@ -138,6 +170,11 @@ def main() -> int:
 
     # 撤回を反映した判定成果物を、旧成果物を残したまま新しく書く
     revised = Path(f"data/corpus/thickened_judged_{args.version}.jsonl")
+    out = Path(f"examples/v2_corpus_train_{args.version}.jsonl")
+    report_path = Path(args.report) if args.report else None
+    for path in (revised, out, report_path):
+        if path is not None and path.exists():
+            ap.error(f"refusing to overwrite existing artifact: {path}")
     with revised.open("w", encoding="utf-8") as handle:
         for record in corrected:
             handle.write(json.dumps(record.to_jsonable(), ensure_ascii=False) + "\n")
@@ -147,16 +184,19 @@ def main() -> int:
     corpora = {
         "train": existing,
         "dev": load_jsonl(Path(args.dev)),
-        "frozen": load_jsonl(Path(args.frozen)),
     }
+    frozen_seal = json.loads(Path(args.frozen_seal).read_text(encoding="utf-8"))
 
-    problems, counts = overlap_report(additions, corpora)
+    problems, counts = overlap_report(additions, corpora, frozen_seal)
     lines = [
         f"判定成果物（撤回反映）: {revised}",
         f"  撤回した候補: {sorted(withdrawn) or 'なし'}",
         "",
         f"追加できる件数: {len(additions)}",
-        "既存: " + ", ".join(f"{k}={len(v)}" for k, v in corpora.items()),
+        "既存: "
+        + ", ".join(
+            f"{name}={counts[name]}" for name in ("train", "dev", "frozen")
+        ),
         "",
         "重複検査（candidate ID / 正規化入力 / root ID / AST 族 × train/dev/frozen）:",
     ]
@@ -208,7 +248,6 @@ def main() -> int:
         )
         merged.append(example.to_jsonable())
 
-    out = Path(f"examples/v2_corpus_train_{args.version}.jsonl")
     with out.open("w", encoding="utf-8") as handle:
         for row in merged:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
