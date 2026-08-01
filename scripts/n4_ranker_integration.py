@@ -84,7 +84,7 @@ def load_selector(device: str):
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="N4 ranker integration")
-    ap.add_argument("--data", default="examples/v2_corpus_dev.jsonl")
+    ap.add_argument("--data", default="examples/v2_corpus_dev_tierfix_v4.jsonl")
     ap.add_argument("--sweep", action="store_true", help="閾値を掃引する")
     ap.add_argument("--threshold", type=float, default=0.9)
     ap.add_argument("--report", default="")

@@ -41,7 +41,7 @@ def encode(text: str, vocab: dict[str, int], length: int) -> list[int]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Apply the selector to rule output")
-    ap.add_argument("--data", default="examples/v2_corpus_dev.jsonl")
+    ap.add_argument("--data", default="examples/v2_corpus_dev_tierfix_v4.jsonl")
     ap.add_argument("--checkpoint", default="checkpoints/predicate_selector.pt")
     ap.add_argument("--report", default="")
     ap.add_argument(

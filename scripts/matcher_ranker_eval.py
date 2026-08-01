@@ -231,7 +231,7 @@ def evaluate_one(
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Matcher into the ranker")
-    ap.add_argument("--dev", default="examples/v2_corpus_dev.jsonl")
+    ap.add_argument("--dev", default="examples/v2_corpus_dev_tierfix_v4.jsonl")
     ap.add_argument("--checkpoint", default="checkpoints/matcher_production.pt")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD)

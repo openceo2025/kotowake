@@ -24,6 +24,8 @@ class TestLexiconRefusesEvaluationCorpora:
         "name",
         [
             "v2_corpus_dev.jsonl",
+            "v2_corpus_dev_tierfix_v3.jsonl",
+            "v2_corpus_dev_tierfix_v4.jsonl",
             "v2_eval_phaseA.jsonl",
             "something_frozen.jsonl",
             "held_out_test.jsonl",

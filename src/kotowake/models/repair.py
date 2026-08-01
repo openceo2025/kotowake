@@ -19,6 +19,10 @@ docs/nn-input-layer-design.md §6 N4。
 
 torch を要するのはこの階層だけである。`v2/ranker.py` は
 候補を受け取るだけで、NN の存在を知らない。
+
+`build_candidates` は過去の閾値実験との互換用である。出荷経路では
+`build_inference_candidates` と `v2.inference_policy` を使い、規則候補の
+状態を確認する前に NN 確率だけで置換を許してはならない。
 """
 
 from __future__ import annotations
@@ -26,6 +30,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from typing import Sequence
+
+from ..v2.ranker import Candidate
 
 ATOM = re.compile(r"([^\s(,=?]+)\(")
 
@@ -110,3 +116,45 @@ def build_candidates(
         candidates.append(("rule+repair", patched, confidence))
 
     return candidates
+
+
+def build_inference_candidates(
+    rule_jir: str,
+    repairs: Sequence[RepairProposal],
+    *,
+    explicit_rule_low_confidence: bool = False,
+) -> tuple[Candidate, ...]:
+    """Build typed candidates for the production inference-policy boundary.
+
+    Unlike the legacy experiment helper ``build_candidates``, this function
+    does not assign a synthetic model score to the rule candidate.  The only
+    low-confidence signal understood by the production gate is the explicit
+    rule-layer metadata flag below; an NN score cannot create that signal.
+    """
+
+    candidates = [
+        Candidate(
+            candidate_id="rule",
+            jir=rule_jir,
+            model_score=None,
+            metadata={
+                "source": "rule_layer",
+                "rule_low_confidence": explicit_rule_low_confidence,
+            },
+        )
+    ]
+    applied = [repair for repair in repairs if repair.changes_anything]
+    if not applied:
+        return tuple(candidates)
+
+    patched = apply_repairs(rule_jir, applied)
+    if patched != rule_jir:
+        candidates.append(
+            Candidate(
+                candidate_id="rule+repair",
+                jir=patched,
+                model_score=min(repair.confidence for repair in applied),
+                metadata={"source": "neural_repair"},
+            )
+        )
+    return tuple(candidates)
