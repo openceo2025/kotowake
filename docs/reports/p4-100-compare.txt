@@ -1,0 +1,97 @@
+device      : cuda
+train       : 2370 件（examples/v2_corpus_train_v3.jsonl）
+calibration : 1187 件（examples/evaluation_v2/20260801-v2/calibration.v2.jsonl）
+語彙        : 162
+候補数      : 平均 16.0 / 最大 16
+予算        : {'epochs': 3, 'batch_size': 24, 'lr': 2e-05, 'max_len': 96}
+
+rule-only  (1187 件)
+  top1_content_match      : 33.7%   (規則層 33.7%, 差 +0.0%)
+  top1_logic_result_match : 33.7%
+  predicate_accuracy      : 37.9%
+  role_f1                 : 0.369
+  truth_value_accuracy    : 70.2%
+  hole rate               : 0.0%
+  parse / validate / Trace: 100.0% / 100.0% / 100.0%
+  oracle@k                : @1 33.7%  @3 33.7%  @5 33.7%  @10 33.7%
+  fix / break             : 0 / 0
+  時間 / VRAM             : 3.2s / 0MB
+
+候補集合の gold 到達率: 400/1187 = 33.7%   ← 上限
+
+A seed0  (1187 件)
+  top1_content_match      : 33.7%   (規則層 33.7%, 差 +0.0%)
+  top1_logic_result_match : 33.7%
+  predicate_accuracy      : 37.9%
+  role_f1                 : 0.369
+  truth_value_accuracy    : 70.2%
+  hole rate               : 0.0%
+  parse / validate / Trace: 100.0% / 100.0% / 100.0%
+  oracle@k                : @1 33.7%  @3 33.7%  @5 33.7%  @10 33.7%
+  fix / break             : 0 / 0
+  時間 / VRAM             : 3.2s / 22MB
+B seed0  (1187 件)
+  top1_content_match      : 33.7%   (規則層 33.7%, 差 +0.0%)
+  top1_logic_result_match : 33.7%
+  predicate_accuracy      : 37.9%
+  role_f1                 : 0.369
+  truth_value_accuracy    : 70.2%
+  hole rate               : 0.0%
+  parse / validate / Trace: 100.0% / 100.0% / 100.0%
+  oracle@k                : @1 33.7%  @3 33.7%  @5 33.7%  @10 33.7%
+  fix / break             : 0 / 0
+  時間 / VRAM             : 3.1s / 886MB
+A seed1  (1187 件)
+  top1_content_match      : 33.7%   (規則層 33.7%, 差 +0.0%)
+  top1_logic_result_match : 33.7%
+  predicate_accuracy      : 37.9%
+  role_f1                 : 0.369
+  truth_value_accuracy    : 70.2%
+  hole rate               : 0.0%
+  parse / validate / Trace: 100.0% / 100.0% / 100.0%
+  oracle@k                : @1 33.7%  @3 33.7%  @5 33.7%  @10 33.7%
+  fix / break             : 0 / 0
+  時間 / VRAM             : 3.0s / 887MB
+B seed1  (1187 件)
+  top1_content_match      : 33.7%   (規則層 33.7%, 差 +0.0%)
+  top1_logic_result_match : 33.7%
+  predicate_accuracy      : 37.9%
+  role_f1                 : 0.369
+  truth_value_accuracy    : 70.2%
+  hole rate               : 0.0%
+  parse / validate / Trace: 100.0% / 100.0% / 100.0%
+  oracle@k                : @1 33.7%  @3 33.7%  @5 33.7%  @10 33.7%
+  fix / break             : 0 / 0
+  時間 / VRAM             : 6.2s / 887MB
+A seed2  (1187 件)
+  top1_content_match      : 33.7%   (規則層 33.7%, 差 +0.0%)
+  top1_logic_result_match : 33.7%
+  predicate_accuracy      : 37.9%
+  role_f1                 : 0.369
+  truth_value_accuracy    : 70.2%
+  hole rate               : 0.0%
+  parse / validate / Trace: 100.0% / 100.0% / 100.0%
+  oracle@k                : @1 33.7%  @3 33.7%  @5 33.7%  @10 33.7%
+  fix / break             : 0 / 0
+  時間 / VRAM             : 6.1s / 886MB
+B seed2  (1187 件)
+  top1_content_match      : 33.7%   (規則層 33.7%, 差 +0.0%)
+  top1_logic_result_match : 33.7%
+  predicate_accuracy      : 37.9%
+  role_f1                 : 0.369
+  truth_value_accuracy    : 70.2%
+  hole rate               : 0.0%
+  parse / validate / Trace: 100.0% / 100.0% / 100.0%
+  oracle@k                : @1 33.7%  @3 33.7%  @5 33.7%  @10 33.7%
+  fix / break             : 0 / 0
+  時間 / VRAM             : 3.3s / 890MB
+
+======================================================================
+まとめ
+======================================================================
+規則層のみ: 33.7%
+A 形態素+小型: 平均 33.7%  分散 0.0000  fix [0, 0, 0]  break [0, 0, 0]
+B 日本語BERT: 平均 33.7%  分散 0.0000  fix [0, 0, 0]  break [0, 0, 0]
+
+破壊件数の合計: 0
+selection へ進める方式: **なし → rule-only を維持**
