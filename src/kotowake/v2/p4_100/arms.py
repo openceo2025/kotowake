@@ -17,6 +17,7 @@ parse / validate / Trace-grounding をすべて通っているなら、
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import Sequence
 
 import torch
@@ -88,23 +89,50 @@ class ConservativeArm:
 
     N5 の教訓の実装である。**valid な規則結果を NN スコアだけで
     上書きしない**（指示 §2 の selection 条件）。
+
+    ## ゲートの開閉を数える
+
+    calibration 1187 件では**全件でゲートが閉じ**、NN の採点が一度も
+    使われなかった。それに気付かずに「A と B は同等」と報告したのが
+    P4-100 の誤りである。正しくは「このゲートでは A/B の能力は未測定」。
+
+    開閉と、閉じた理由を数えて外から見えるようにする。
+    数えていなければ、同じ誤りを繰り返す。
     """
 
     def __init__(self, inner: CandidateScorer) -> None:
         self._inner = inner
         self.name = f"conservative({inner.name})"
+        self.gate_open_count = 0
+        self.gate_closed_count = 0
+        self.close_reasons: Counter[str] = Counter()
+
+    def reset_counts(self) -> None:
+        self.gate_open_count = 0
+        self.gate_closed_count = 0
+        self.close_reasons = Counter()
 
     def score(self, sentence: str, candidates: Sequence[str]) -> Sequence[float]:
         if not candidates:
             return []
         rule_jir = candidates[0]
+        reason = ""
         try:
             result = run_jir_pipeline(rule_jir)
-            rule_is_sound = result.parse_ok and result.valid_ok and result.grounded
-        except Exception:
-            rule_is_sound = False
+            if not result.parse_ok:
+                reason = "規則出力が parse できない"
+            elif not result.valid_ok:
+                reason = "規則出力が validate を通らない"
+            elif not result.grounded:
+                reason = "規則出力が Trace-grounding を通らない"
+        except Exception as exc:
+            reason = f"pipeline が例外を投げた: {type(exc).__name__}"
 
-        if rule_is_sound:
+        if not reason:
             # 規則層が通っている。NN に上書きさせない。
+            self.gate_closed_count += 1
+            self.close_reasons["規則出力が健全（上書きしない）"] += 1
             return [1.0] + [0.0] * (len(candidates) - 1)
+
+        self.gate_open_count += 1
         return list(self._inner.score(sentence, candidates))

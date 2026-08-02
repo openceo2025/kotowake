@@ -66,6 +66,28 @@ _BINDING = re.compile(
 # 「価格80、予算100」のような助詞なしの並記
 _BARE_BINDING = re.compile(r"(?P<name>[^\s、。，,0-9]{2,10})\s*(?P<value>[0-9][0-9,]*)")
 
+# 助詞を挟まない「名前＋数値」は、量の宣言とも**名前に付いた ID** とも読める。
+#
+#   価格80、予算100        → 量の宣言
+#   担当者7788が装置7788を  → 名前の一部（7788 は量ではない）
+#
+# 形が同じなので、**数値の直後**で分ける。量の宣言はそこで句が切れるが、
+# 名前に付いた ID の後には格助詞か語の続きが来る。
+#
+# 許可リストにしてある。判断が付かないものは量として扱わない。
+# 量を取り逃すのは数値制約が一つ立たないだけだが、名前を量と誤れば
+# 偽の述語（`担当者(値=7788)`、`が装置(値=7788)`）が生まれ、
+# 命題そのものが壊れる。助詞まで述語名に取り込まれる。
+_BARE_VALUE_BOUNDARY = re.compile(
+    r"""\A(?:
+        \s*$                     # 文字列の終わり
+      | \s*[、。，,．\.]          # 読点・句点
+      | \s*(?:だ|です|である|でした|だった)\b   # コピュラ
+      | \s*(?:円|個|件|人|名|台|本|冊|回|日|時間|分|秒|％|%)  # 助数詞
+    )""",
+    re.VERBOSE,
+)
+
 _KANJI_DIGITS = {"〇": 0, "一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
 _KANJI_UNITS = {"十": 10, "百": 100, "千": 1000}
 _KANJI_BIG = {"万": 10**4, "億": 10**8}
@@ -142,6 +164,10 @@ def _collect_numeric_bindings(context: str) -> dict[str, str]:
             bindings.setdefault(name, value)
     for match in _BARE_BINDING.finditer(text):
         if _inside_date(match.start("value"), spans):
+            continue
+        # 数値の直後で、量の宣言か名前の一部かを分ける。
+        # 「担当者7788が」の 7788 は量ではない。
+        if not _BARE_VALUE_BOUNDARY.match(text[match.end("value") :]):
             continue
         name = _clean_name(match.group("name"))
         value = match.group("value").replace(",", "")

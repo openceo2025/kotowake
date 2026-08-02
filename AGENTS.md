@@ -1256,6 +1256,29 @@ parse/validate/Trace-grounding rate
 The frozen 369-example set is run only as a deliberate final measurement, not
 as the inner development loop.
 
+P4-100 status as of 2026-08-02: **A/B capability is unmeasured, not equal.**
+The conservative gate closed on all 1,187 calibration records, so neither
+arm's scores were ever adopted.  Reporting them as equivalent was wrong.
+Separating gated from ungated shows B scoring 10.8 points below the rule
+layer when allowed to choose.  Any comparison must report `gate_open_count`
+and the close reasons alongside the accuracy, or the same misreading recurs.
+
+### 19.6a Next Task: P4-101
+
+```text
+1. fail-closed dataset roles   -- verify from row metadata and audit hashes,
+                                  never from filenames
+2. separate the metrics        -- rule accuracy / scorer-independent oracle@k /
+                                  ungated ranker / production-gated /
+                                  gate_open_count / close reasons / fix / break
+3. numeric proper-noun parsing -- 担当者7788 is a name, not a quantity
+4. full calibration audit      -- exclusive categories summing to the error total
+5. stop and pick one candidate operation
+```
+
+Do not retrain A or B until the candidate set reaches `oracle > rule-only`.
+Shipping configuration stays `rule_only`.
+
 ### 19.7 Stop and Report Conditions
 
 Stop the implementation turn and report exact evidence instead of improvising if:

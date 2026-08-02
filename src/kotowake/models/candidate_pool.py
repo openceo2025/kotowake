@@ -40,8 +40,15 @@ from typing import Iterable, Sequence
 
 ATOM = re.compile(r"([^\s(,=?]+)\(")
 
-# 語彙を作ってよいコーパス。dev と frozen は測定用なので使わない。
-# 名前で弾くのは雑に見えるが、実際に踏みうる間違いはこの形をしている。
+# 名前による拒否。**これは第二の壁であって第一の壁ではない。**
+#
+# 最初は名前だけで守っていたが、`calibration.v2.jsonl` は dev / frozen /
+# eval / test のどれも名前に含まない。名前で守ると、名前が変わった
+# 瞬間に黙って破れる。役割の判定は `v2.dataset_roles` が
+# 行のメタデータと audit の hash・件数から行う。
+#
+# それでもこの表を残すのは、メタデータを持たない古い成果物に対する
+# 保険としてである。両方通ったものだけを語彙にする。
 _FORBIDDEN_SOURCES = ("dev", "frozen", "eval", "test")
 
 
@@ -55,21 +62,40 @@ def predicates_in(jir: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
-def build_lexicon(paths: Iterable[str | Path]) -> tuple[str, ...]:
+def build_lexicon(
+    paths: Iterable[str | Path], *, verify_role: bool = True
+) -> tuple[str, ...]:
     """訓練コーパスの gold から述語語彙を作る。
 
-    dev / frozen / eval / test を名前に含むパスは拒否する。
-    そこから語彙を作れば、評価対象の答えを候補に混ぜることになる。
+    **役割を中身から確かめてから読む。** `calibration.v2.jsonl` は
+    名前に禁止語を含まないので、名前だけで守ると通ってしまう。
+    行のメタデータで `corpus_tier=train` を確認し、違えば
+    **一行も読まずに**落とす。
+
+    `verify_role=False` は、メタデータを持たない古い成果物のためだけの
+    逃げ道である。新しい経路では使わない。
     """
-    vocabulary: set[str] = set()
-    for path in paths:
-        path = Path(path)
+    resolved = [Path(p) for p in paths]
+
+    for path in resolved:
         lowered = path.name.lower()
         if any(word in lowered for word in _FORBIDDEN_SOURCES):
             raise GoldLeakError(
                 f"{path.name} からは語彙を作れない。"
                 "評価用コーパスの gold を候補に混ぜることになる"
             )
+
+    if verify_role:
+        from ..v2.dataset_roles import DatasetRoleError, require_training_source
+
+        for path in resolved:
+            try:
+                require_training_source(path)
+            except DatasetRoleError as exc:
+                raise GoldLeakError(str(exc)) from exc
+
+    vocabulary: set[str] = set()
+    for path in resolved:
         for line in path.read_text(encoding="utf-8").splitlines():
             if not line.strip():
                 continue

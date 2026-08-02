@@ -41,12 +41,48 @@ class TestLexiconRefusesEvaluationCorpora:
         path = tmp_path / "v2_corpus_train.jsonl"
         path.write_text(
             json.dumps(
-                {"target_jir": "事実 F1: 確認する(主体=前田) = 真"}, ensure_ascii=False
+                {
+                    "target_jir": "事実 F1: 確認する(主体=前田) = 真",
+                    # 役割は中身から判定される。名前ではない。
+                    "metadata": {"corpus_tier": "train"},
+                },
+                ensure_ascii=False,
             )
             + "\n",
             encoding="utf-8",
         )
         assert build_lexicon([path]) == ("確認する",)
+
+    def test_a_corpus_without_role_metadata_is_refused(self, tmp_path):
+        # 役割を確認できないものは通さない（fail-closed）。
+        path = tmp_path / "v2_corpus_train.jsonl"
+        path.write_text(
+            json.dumps({"target_jir": "事実 F1: 確認する() = 真"}, ensure_ascii=False)
+            + "\n",
+            encoding="utf-8",
+        )
+        with pytest.raises(GoldLeakError):
+            build_lexicon([path])
+
+    def test_calibration_is_refused_despite_a_harmless_name(self, tmp_path):
+        # 監査が指摘した穴。名前に dev/frozen/eval/test を含まない。
+        path = tmp_path / "calibration.v2.jsonl"
+        path.write_text(
+            json.dumps(
+                {
+                    "target_jir": "事実 F1: 点検する(主体=検査担当1237) = 真",
+                    "metadata": {
+                        "corpus_tier": "evaluation_only",
+                        "eval_split": "calibration",
+                    },
+                },
+                ensure_ascii=False,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        with pytest.raises(GoldLeakError, match="学習・語彙構築に使うことはできない"):
+            build_lexicon([path])
 
 
 class TestMorphologicalCandidates:

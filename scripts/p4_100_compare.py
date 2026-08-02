@@ -47,6 +47,13 @@ from kotowake.models.morphology_encoder import (
 )
 from kotowake.models.predicate_matcher import PredicateMatcher
 from kotowake.nlp.converter import natural_to_jir
+from kotowake.v2.dataset_roles import (
+    DatasetRole,
+    assert_lexicon_came_from,
+    require_distinct,
+    require_role,
+    require_training_source,
+)
 from kotowake.v2.p4_100 import evaluate_arm, generate_candidates
 from kotowake.v2.p4_100.arms import ConservativeArm, bert_arm, morphology_arm
 from kotowake.v2.p4_100.scorers import OracleScorer, RuleOnlyScorer
@@ -111,11 +118,24 @@ def main() -> int:
         "--calibration",
         default="examples/evaluation_v2/20260801-v2/calibration.v2.jsonl",
     )
+    ap.add_argument(
+        "--audit",
+        default="examples/evaluation_v2/20260801-v2/materialization-audit.json",
+        help="calibration の件数を突き合わせる materialization audit",
+    )
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--limit", type=int, default=0, help="calibration の先頭 N 件")
     ap.add_argument("--max-candidates", type=int, default=16)
     ap.add_argument("--report", default="")
     args = ap.parse_args()
+
+    # 役割を中身から確かめてから読む。名前では守れない
+    # （`calibration.v2.jsonl` は禁止語を名前に含まない）。
+    require_distinct(args.train, args.calibration)
+    train_evidence = require_training_source(args.train)
+    calibration_evidence = require_role(
+        args.calibration, DatasetRole.CALIBRATION, audit=args.audit or None
+    )
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     train_rows = load_rows(Path(args.train))
@@ -124,6 +144,8 @@ def main() -> int:
         rows = rows[: args.limit]
 
     lexicon = build_lexicon([args.train])
+    # 語彙が訓練元だけから作られたことを、共有の有無ではなく出所で確かめる。
+    assert_lexicon_came_from(lexicon, args.train)
 
     # 候補集合は一度だけ作り、両 arm で使い回す。ここが同一でなければ比較にならない。
     candidate_sets = []
@@ -171,7 +193,8 @@ def main() -> int:
     lines += [ceiling, ""]
 
     pairs = training_pairs(train_rows)
-    results: dict[str, list] = {"A": [], "B": []}
+    results: dict[str, list] = {"A": [], "B": [], "A_ungated": [], "B_ungated": []}
+    gates: dict[str, list] = {"A": [], "B": []}
 
     for seed in args.seeds:
         # ---- A: 形態素 + 小型 encoder
@@ -189,15 +212,18 @@ def main() -> int:
             return ids, ids != vocabulary.PAD
 
         model_a = train_bi_encoder(model_a, encode_a, pairs, seed, device)
-        arm_a = ConservativeArm(
-            morphology_arm(model_a, vocabulary, device, max_len=BUDGET["max_len"])
-        )
-        metrics_a = evaluate_arm(
-            f"A seed{seed}", rows, candidate_sets, arm_a
-        )
+        raw_a = morphology_arm(model_a, vocabulary, device, max_len=BUDGET["max_len"])
+        # 診断用（ゲート無し）と出荷用（ゲート有り）を分けて測る。
+        # ゲートが全件で閉じるなら、出荷用の数字は NN の能力を含まない。
+        ungated_a = evaluate_arm(f"A seed{seed} ungated", rows, candidate_sets, raw_a)
+        arm_a = ConservativeArm(raw_a)
+        metrics_a = evaluate_arm(f"A seed{seed}", rows, candidate_sets, arm_a)
         results["A"].append(metrics_a)
-        print(metrics_a.render())
-        lines.append(metrics_a.render())
+        results["A_ungated"].append(ungated_a)
+        gates["A"].append((arm_a.gate_open_count, dict(arm_a.close_reasons)))
+        block = _render_pair(metrics_a, ungated_a, arm_a)
+        print(block)
+        lines.append(block)
         del model_a
         torch.cuda.empty_cache()
 
@@ -215,34 +241,57 @@ def main() -> int:
             return batch["input_ids"], batch["attention_mask"].bool()
 
         model_b = train_bi_encoder(model_b, encode_b, pairs, seed, device)
-        arm_b = ConservativeArm(
-            bert_arm(model_b, tokenizer, device, max_len=BUDGET["max_len"])
-        )
-        metrics_b = evaluate_arm(
-            f"B seed{seed}", rows, candidate_sets, arm_b
-        )
+        raw_b = bert_arm(model_b, tokenizer, device, max_len=BUDGET["max_len"])
+        ungated_b = evaluate_arm(f"B seed{seed} ungated", rows, candidate_sets, raw_b)
+        arm_b = ConservativeArm(raw_b)
+        metrics_b = evaluate_arm(f"B seed{seed}", rows, candidate_sets, arm_b)
         results["B"].append(metrics_b)
-        print(metrics_b.render())
-        lines.append(metrics_b.render())
+        results["B_ungated"].append(ungated_b)
+        gates["B"].append((arm_b.gate_open_count, dict(arm_b.close_reasons)))
+        block = _render_pair(metrics_b, ungated_b, arm_b)
+        print(block)
+        lines.append(block)
         del model_b
         torch.cuda.empty_cache()
 
-    lines += ["", "=" * 70, "まとめ", "=" * 70]
-    lines.append(f"規則層のみ: {baseline.top1_content_match:.1%}")
+    lines += ["", "=" * 70, "まとめ（指標を分離して報告する）", "=" * 70]
+    lines.append(f"1. 規則層の正解率        : {baseline.top1_content_match:.1%}")
+    lines.append(
+        "2. 候補集合の oracle@k   : "
+        + "  ".join(f"@{k} {v:.1%}" for k, v in sorted(baseline.oracle_at.items()))
+        + "   ← scorer に依らない"
+    )
+
+    total_open = sum(open_count for key in gates for open_count, _r in gates[key])
+    lines += ["", "3. ゲートの開閉:"]
+    for key, label in (("A", "A"), ("B", "B")):
+        for index, (open_count, reasons) in enumerate(gates[key]):
+            closed = len(rows) - open_count
+            lines.append(
+                f"   {label} seed{index}: 開 {open_count} / 閉 {closed}"
+                f"（{closed/len(rows):.1%} が規則層を強制採用）"
+            )
+            for reason, n in reasons.items():
+                lines.append(f"      閉じた理由: {reason} {n} 件")
+
+    lines += ["", "4. ゲート無し（診断用 ranker 成績） / ゲート有り（出荷用）:"]
     for key, label in (("A", "A 形態素+小型"), ("B", "B 日本語BERT")):
-        matches = [m.top1_content_match for m in results[key]]
-        broke = [m.broke for m in results[key]]
-        fixed = [m.fixed for m in results[key]]
+        ungated = [m.top1_content_match for m in results[f"{key}_ungated"]]
+        gated = [m.top1_content_match for m in results[key]]
         lines.append(
-            f"{label}: 平均 {statistics.mean(matches):.1%}"
-            f"  分散 {statistics.pstdev(matches) if len(matches) > 1 else 0:.4f}"
-            f"  fix {fixed}  break {broke}"
+            f"   {label}: ゲート無し 平均 {statistics.mean(ungated):.1%}"
+            f"   ゲート有り 平均 {statistics.mean(gated):.1%}"
+        )
+        lines.append(
+            f"      fix {[m.fixed for m in results[key]]}"
+            f"  break {[m.broke for m in results[key]]}"
+            f"  分散 {statistics.pstdev(gated) if len(gated) > 1 else 0:.4f}"
         )
 
-    all_broke = [m.broke for key in results for m in results[key]]
+    all_broke = [m.broke for key in ("A", "B") for m in results[key]]
     passes = [
         key
-        for key in results
+        for key in ("A", "B")
         if results[key]
         and all(m.broke == 0 for m in results[key])
         and all(
@@ -251,17 +300,40 @@ def main() -> int:
         )
         and any(m.fixed > 0 for m in results[key])
     ]
-    lines += [
-        "",
-        f"破壊件数の合計: {sum(all_broke)}",
-        "selection へ進める方式: " + (", ".join(passes) if passes else "**なし → rule-only を維持**"),
-    ]
+    lines += ["", f"破壊件数の合計: {sum(all_broke)}"]
+
+    if total_open == 0:
+        lines.append(
+            "**全件でゲートが閉じた。A/B の能力は未測定である。**"
+            "「同等」ではない。NN の採点は一度も採用されていない。"
+        )
+    lines.append(
+        "selection へ進める方式: "
+        + (", ".join(passes) if passes else "**なし → rule_only を維持**")
+    )
 
     text = "\n".join(lines)
     print("\n".join(lines[-8:]))
     if args.report:
         Path(args.report).write_text(text + "\n", encoding="utf-8")
     return 0
+
+
+def _render_pair(gated, ungated, arm) -> str:
+    """出荷用とゲート無しを並べる。ゲートの開閉も添える。
+
+    出荷用の数字だけを見ると、ゲートが閉じているとき「NN が何もしない」
+    ことを「NN と規則層が同等」と読み違える。
+    """
+    closed = gated.examples - arm.gate_open_count
+    return "\n".join(
+        [
+            gated.render(),
+            f"  ゲート                  : 開 {arm.gate_open_count} / 閉 {closed}",
+            f"  ゲート無しの top1       : {ungated.top1_content_match:.1%}"
+            f"（診断用。出荷はしない）",
+        ]
+    )
 
 
 def _matches(gold: str, candidate: str) -> bool:

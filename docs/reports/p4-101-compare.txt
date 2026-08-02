@@ -1,0 +1,129 @@
+device      : cuda
+train       : 2370 件（examples/v2_corpus_train_v3.jsonl）
+calibration : 1187 件（examples/evaluation_v2/20260801-v2/calibration.v2.jsonl）
+語彙        : 162
+候補数      : 平均 16.0 / 最大 16
+予算        : {'epochs': 3, 'batch_size': 24, 'lr': 2e-05, 'max_len': 96}
+
+rule-only  (1187 件)
+  top1_content_match      : 84.2%   (規則層 84.2%, 差 +0.0%)
+  top1_logic_result_match : 33.7%
+  predicate_accuracy      : 89.1%
+  role_f1                 : 0.880
+  truth_value_accuracy    : 95.4%
+  hole rate               : 0.0%
+  parse / validate / Trace: 100.0% / 100.0% / 100.0%
+  oracle@k                : @1 84.2%  @3 84.2%  @5 84.2%  @10 84.2%
+  fix / break             : 0 / 0
+  時間 / VRAM             : 3.6s / 0MB
+
+候補集合の gold 到達率: 1000/1187 = 84.2%   ← 上限
+
+A seed0  (1187 件)
+  top1_content_match      : 84.2%   (規則層 84.2%, 差 +0.0%)
+  top1_logic_result_match : 33.7%
+  predicate_accuracy      : 89.1%
+  role_f1                 : 0.880
+  truth_value_accuracy    : 95.4%
+  hole rate               : 0.0%
+  parse / validate / Trace: 100.0% / 100.0% / 100.0%
+  oracle@k                : @1 84.2%  @3 84.2%  @5 84.2%  @10 84.2%
+  fix / break             : 0 / 0
+  時間 / VRAM             : 2.3s / 22MB
+  ゲート                  : 開 0 / 閉 1187
+  ゲート無しの top1       : 84.2%（診断用。出荷はしない）
+B seed0  (1187 件)
+  top1_content_match      : 84.2%   (規則層 84.2%, 差 +0.0%)
+  top1_logic_result_match : 33.7%
+  predicate_accuracy      : 89.1%
+  role_f1                 : 0.880
+  truth_value_accuracy    : 95.4%
+  hole rate               : 0.0%
+  parse / validate / Trace: 100.0% / 100.0% / 100.0%
+  oracle@k                : @1 84.2%  @3 84.2%  @5 84.2%  @10 84.2%
+  fix / break             : 0 / 0
+  時間 / VRAM             : 2.2s / 886MB
+  ゲート                  : 開 0 / 閉 1187
+  ゲート無しの top1       : 73.4%（診断用。出荷はしない）
+A seed1  (1187 件)
+  top1_content_match      : 84.2%   (規則層 84.2%, 差 +0.0%)
+  top1_logic_result_match : 33.7%
+  predicate_accuracy      : 89.1%
+  role_f1                 : 0.880
+  truth_value_accuracy    : 95.4%
+  hole rate               : 0.0%
+  parse / validate / Trace: 100.0% / 100.0% / 100.0%
+  oracle@k                : @1 84.2%  @3 84.2%  @5 84.2%  @10 84.2%
+  fix / break             : 0 / 0
+  時間 / VRAM             : 2.2s / 887MB
+  ゲート                  : 開 0 / 閉 1187
+  ゲート無しの top1       : 84.2%（診断用。出荷はしない）
+B seed1  (1187 件)
+  top1_content_match      : 84.2%   (規則層 84.2%, 差 +0.0%)
+  top1_logic_result_match : 33.7%
+  predicate_accuracy      : 89.1%
+  role_f1                 : 0.880
+  truth_value_accuracy    : 95.4%
+  hole rate               : 0.0%
+  parse / validate / Trace: 100.0% / 100.0% / 100.0%
+  oracle@k                : @1 84.2%  @3 84.2%  @5 84.2%  @10 84.2%
+  fix / break             : 0 / 0
+  時間 / VRAM             : 2.2s / 889MB
+  ゲート                  : 開 0 / 閉 1187
+  ゲート無しの top1       : 79.5%（診断用。出荷はしない）
+A seed2  (1187 件)
+  top1_content_match      : 84.2%   (規則層 84.2%, 差 +0.0%)
+  top1_logic_result_match : 33.7%
+  predicate_accuracy      : 89.1%
+  role_f1                 : 0.880
+  truth_value_accuracy    : 95.4%
+  hole rate               : 0.0%
+  parse / validate / Trace: 100.0% / 100.0% / 100.0%
+  oracle@k                : @1 84.2%  @3 84.2%  @5 84.2%  @10 84.2%
+  fix / break             : 0 / 0
+  時間 / VRAM             : 2.3s / 888MB
+  ゲート                  : 開 0 / 閉 1187
+  ゲート無しの top1       : 84.2%（診断用。出荷はしない）
+B seed2  (1187 件)
+  top1_content_match      : 84.2%   (規則層 84.2%, 差 +0.0%)
+  top1_logic_result_match : 33.7%
+  predicate_accuracy      : 89.1%
+  role_f1                 : 0.880
+  truth_value_accuracy    : 95.4%
+  hole rate               : 0.0%
+  parse / validate / Trace: 100.0% / 100.0% / 100.0%
+  oracle@k                : @1 84.2%  @3 84.2%  @5 84.2%  @10 84.2%
+  fix / break             : 0 / 0
+  時間 / VRAM             : 2.3s / 886MB
+  ゲート                  : 開 0 / 閉 1187
+  ゲート無しの top1       : 70.9%（診断用。出荷はしない）
+
+======================================================================
+まとめ（指標を分離して報告する）
+======================================================================
+1. 規則層の正解率        : 84.2%
+2. 候補集合の oracle@k   : @1 84.2%  @3 84.2%  @5 84.2%  @10 84.2%   ← scorer に依らない
+
+3. ゲートの開閉:
+   A seed0: 開 0 / 閉 1187（100.0% が規則層を強制採用）
+      閉じた理由: 規則出力が健全（上書きしない） 1187 件
+   A seed1: 開 0 / 閉 1187（100.0% が規則層を強制採用）
+      閉じた理由: 規則出力が健全（上書きしない） 1187 件
+   A seed2: 開 0 / 閉 1187（100.0% が規則層を強制採用）
+      閉じた理由: 規則出力が健全（上書きしない） 1187 件
+   B seed0: 開 0 / 閉 1187（100.0% が規則層を強制採用）
+      閉じた理由: 規則出力が健全（上書きしない） 1187 件
+   B seed1: 開 0 / 閉 1187（100.0% が規則層を強制採用）
+      閉じた理由: 規則出力が健全（上書きしない） 1187 件
+   B seed2: 開 0 / 閉 1187（100.0% が規則層を強制採用）
+      閉じた理由: 規則出力が健全（上書きしない） 1187 件
+
+4. ゲート無し（診断用 ranker 成績） / ゲート有り（出荷用）:
+   A 形態素+小型: ゲート無し 平均 84.2%   ゲート有り 平均 84.2%
+      fix [0, 0, 0]  break [0, 0, 0]  分散 0.0000
+   B 日本語BERT: ゲート無し 平均 74.6%   ゲート有り 平均 84.2%
+      fix [0, 0, 0]  break [0, 0, 0]  分散 0.0000
+
+破壊件数の合計: 0
+**全件でゲートが閉じた。A/B の能力は未測定である。**「同等」ではない。NN の採点は一度も採用されていない。
+selection へ進める方式: **なし → rule_only を維持**
