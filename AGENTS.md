@@ -1295,6 +1295,21 @@ reachability       -- size a candidate operation from the joint distribution,
                       bounds before a generator exists to measure.
 ```
 
+### 19.6c Current State (2026-08-02, after P4-103A)
+
+```text
+rule layer on calibration : 1033/1187 = 87.0%   (was 1000/1187 = 84.2%)
+logic_result_match        : 633/787 = 80.4%     (unchanged, applicable 787)
+capability                : L0 1000/1000, L1 33/34, L2-L6 0
+shipping configuration    : rule_only
+```
+
+P4-103A preserved case roles in positive active sahen conditions: 67 predictions
+changed, 33 fixed, 0 broken, no regression in L0, parse, validate or grounding.
+Open separately: one L1 tokenizer case (`己が`) and L2's 34 records, whose
+condition literals are now correct while their conclusions, questions and place
+roles are not.
+
 ### 19.6b Next Task: P4-103
 
 P4-101 concluded "typed structural repair" was the single next operation.

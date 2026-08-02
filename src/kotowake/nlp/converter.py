@@ -1787,8 +1787,14 @@ def _try_parse_conditional(text: str) -> ClassifiedSentence | None:
         "なけれ", "なければ", "なく"
     )
 
+    # 述語と条件標識の間にあるトークン。過去・丁寧以外が挟まっていれば
+    # 正の能動サ変ではない（受身・使役・否定はここに現れる）。
+    cond_tail_tokens = tokens[cond_pred_index + 1 : cond_idx]
+
     # 条件部のJIRリテラルを構築
-    cond_result = _build_cond_literal(cond_arg_tokens, cond_pred_lemma, negated)
+    cond_result = _build_cond_literal(
+        cond_arg_tokens, cond_pred_lemma, negated, tail_tokens=cond_tail_tokens
+    )
     if cond_result is None or cond_result[0] is None:
         return None
     cond_literal, cond_is_negated = cond_result
@@ -1830,10 +1836,107 @@ def _try_parse_conditional(text: str) -> ClassifiedSentence | None:
     )
 
 
+# 正の能動サ変条件で、述語と条件標識の間に現れてよい助動詞。
+# 過去と丁寧だけである。受身・使役・否定が挟まればこの経路に入らない。
+_ACTIVE_SAHEN_ALLOWED_TAIL = frozenset({"た", "ます", "だ", "です"})
+
+# これが挟まれば正の能動ではない。
+_ACTIVE_SAHEN_BLOCKING_TAIL = frozenset(
+    {"れる", "られる", "せる", "させる", "ない", "無い", "ず"}
+)
+
+
+def _active_sahen_literal(
+    arg_tokens: list[Token], args: dict[str, str], tail_tokens: list[Token]
+) -> str | None:
+    """正の能動サ変条件から、格役割を保った literal を作る。
+
+    「監視員が報告書を提出した場合」を 監視員報告書提出() に潰さず、
+    提出する(主体=監視員, 対象=報告書) にする。**助詞が既に役割を
+    言っている**ので、そこを捨てる理由が無い。
+
+    適用は次を**すべて**満たすときだけである。満たさなければ None を返し、
+    既存の複合名詞化へ落とす。
+
+    ```text
+    格助詞「が」から主体が取れている
+    する の直前の連続名詞句が述語語幹として一意に取れる
+    語幹より前に、その主体を与えるトークンがある
+    ```
+
+    他の格（を・に・で…）は**任意**である。「警告灯が点灯した場合」の
+    ように が だけの文が対象の中心であり、そこを外すと何も直らない。
+
+    語幹と主体が同じ名詞を指す心配は要らない。語幹は `arg_tokens` の
+    末尾の連続名詞句で、引数は**その手前だけ**から取るので、
+    同じトークンを二度読むことがない。
+
+    受身・使役・否定は呼び出し側で別の lemma へ分岐しているので、
+    ここへは来ない（`れる` `られる` は `pred_lemma` が違う）。
+    """
+    if "主体" not in args:
+        return None
+
+    # する と条件標識の間に、過去・丁寧以外が挟まっていないこと。
+    # 「補助金が交付されれば」の されれ はここで落ちる。受身は
+    # 別の命題であり、この修正の対象外である。
+    for token in tail_tokens:
+        if token.normalized in _ACTIVE_SAHEN_BLOCKING_TAIL:
+            return None
+        if token.pos in ("助動詞", "動詞") and (
+            token.normalized not in _ACTIVE_SAHEN_ALLOWED_TAIL
+        ):
+            return None
+
+    # 述語語幹 = arg_tokens 末尾の連続名詞句
+    end = len(arg_tokens) - 1
+    while end >= 0 and not _is_nominal(arg_tokens[end]):
+        return None   # する の直前が名詞でなければサ変語幹ではない
+    if end < 0:
+        return None
+    start = _nominal_run_start(arg_tokens, end)
+    stem = _nominal_phrase(arg_tokens, start, end)
+    if not stem:
+        return None
+
+    # 語幹より前だけを引数に使う。語幹自身を引数へ混ぜない。
+    before = arg_tokens[:start]
+    if not before:
+        return None
+
+    roles: dict[str, str] = {}
+    for index, token in enumerate(before):
+        if not _is_argument_particle(token):
+            continue
+        value = _find_value_before_particle(before, index)
+        if value is None:
+            continue
+        try:
+            role = particle_to_role(
+                token.surface,
+                value=value[0],
+                pos_detail=value[1],
+                follower_lemma=(
+                    before[index + 1].normalized if index + 1 < len(before) else ""
+                ),
+            )
+        except ParticleMappingError:
+            continue
+        roles.setdefault(role, value[0])
+
+    if "主体" not in roles:
+        return None
+
+    role_strs = ", ".join(f"{k}={v}" for k, v in sorted(roles.items()))
+    return f"{stem}する({role_strs})"
+
+
 def _build_cond_literal(
     arg_tokens: list[Token],
     pred_lemma: str,
     negated: bool,
+    *,
+    tail_tokens: list[Token] | None = None,
 ) -> tuple[str | None, bool]:
     """条件部のトークン列から (JIRリテラル, is_negated) を構築する。
 
@@ -1902,10 +2005,19 @@ def _build_cond_literal(
             return None, False
 
     elif pred_lemma in ("為る", "する"):
-        # サ変動詞条件。条件節では名詞化された複合状態名詞になる。
+        # サ変動詞条件。既定では名詞化された複合状態名詞になる。
         # 「検査に合格すれば」-> 検査合格()   （合格する(相手=検査) ではない）
         # 「処方が確認できれば」-> 処方確認()
         # 日本語の複合名詞化そのもので、条件を状態として述べる標準的な形。
+        #
+        # **ただし、格助詞「が」で主体が明示されている正の能動形は別である。**
+        # 「監視員が報告書を提出した場合」を 監視員報告書提出() に潰すと、
+        # 誰が何を提出したのかが消える。助詞が役割を言っているのだから、
+        # 潰さずに読む（CLAUDE.md §2.2）。
+        active = _active_sahen_literal(arg_tokens, args, tail_tokens or [])
+        if active is not None:
+            return active, False
+
         nouns = [t.surface for t in arg_tokens if t.pos in ("名詞", "接尾辞", "接頭辞")]
         if len(nouns) >= 2:
             return f"{''.join(nouns)}()", False
