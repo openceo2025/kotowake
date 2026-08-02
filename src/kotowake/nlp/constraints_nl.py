@@ -57,6 +57,11 @@ _CARDINALITY: tuple[tuple[str, str], ...] = (
 _DATE = re.compile(
     r"(?P<y>\d{4})\s*[年/\-]\s*(?P<m>\d{1,2})\s*[月/\-]\s*(?P<d>\d{1,2})\s*日?"
 )
+
+# 「この◯◯」「その◯◯」「当該◯◯」— 前の文で束縛された量を、修飾部を落として
+# 指し直す形。質問文はこの形を取ることが多い（宣言文で名乗った長い名前を、
+# 質問では主要部だけで受ける）。指示対象は §_resolve_demonstrative で決める。
+_DEMONSTRATIVE = re.compile(r"\A(?:この|その|あの|当該|該)(?P<head>.+)\Z")
 _NUMBER = re.compile(r"(?P<num>[0-9][0-9,]*)")
 
 # 「Nは V」「N が V」「N: V」で量を束縛する形
@@ -209,6 +214,28 @@ def _collect_set_bindings(context: str) -> dict[str, str]:
     return bindings
 
 
+def _resolve_demonstrative(head: str, bindings: dict[str, str]) -> str | None:
+    """指示詞句が指す束縛を、主要部の名詞から決める。
+
+    「この水位」は「北棟の水位」を指す。修飾部が落ちているだけで主要部は同じ
+    であり、日本語では修飾部が「の」で付く。だから **主要部が一致する束縛が
+    ちょうど一つ** のときは、それが指示対象である。
+
+    二つ以上あるときは、どちらを指すかは談話の問題であって、
+    宣言文の形からは決まらない。決まらないものは解かない
+    （近い方・先の方を取る、といった当て推量をしない）。
+    """
+    head = _clean_name(head)
+    if not head:
+        return None
+    hits = [
+        value
+        for name, value in bindings.items()
+        if name == head or name.endswith(f"の{head}")
+    ]
+    return hits[0] if len(hits) == 1 else None
+
+
 def _resolve(operand: str, bindings: dict[str, str]) -> str | None:
     """質問文中の名前または直値を、値へ解決する。"""
     operand = operand.strip("、。 　")
@@ -220,6 +247,11 @@ def _resolve(operand: str, bindings: dict[str, str]) -> str | None:
     date = _DATE.search(normalized)
     if date:
         return _canonical_date(date)
+    demonstrative = _DEMONSTRATIVE.match(normalized)
+    if demonstrative:
+        # 指示詞句は素の名前と混ぜない。「この◯◯」が下の部分一致に落ちると、
+        # 主要部の違う束縛を拾いうる。一意に決まらなければ解決しない。
+        return _resolve_demonstrative(demonstrative.group("head"), bindings)
     for name, value in bindings.items():
         if name and (name in normalized or normalized in name):
             return value

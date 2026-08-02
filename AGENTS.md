@@ -1295,17 +1295,44 @@ reachability       -- size a candidate operation from the joint distribution,
                       bounds before a generator exists to measure.
 ```
 
-### 19.6c Current State (2026-08-02, after P4-103A)
+### 19.6c Current State (2026-08-02, after P4-104A)
 
 ```text
 rule layer on calibration : 1033/1187 = 87.0%   (was 1000/1187 = 84.2%)
-logic_result_match        : 633/787 = 80.4%     (unchanged, applicable 787)
-capability                : L0 1000/1000, L1 33/34, L2-L6 0
+logic_result_match        : 667/787 = 84.8%     (was 633/787 = 80.4%, applicable 787)
+capability (content)      : L0 1000/1000, L1 33/34, L2-L6 0
+capability (logic)        : L0 600, L1 33, L6 34, L2-L5 0
 shipping configuration    : rule_only
 ```
 
 P4-103A preserved case roles in positive active sahen conditions: 67 predictions
 changed, 33 fixed, 0 broken, no regression in L0, parse, validate or grounding.
+
+P4-104A resolved demonstrative reference to a declared quantity (`この`/`その`/
+`当該` + head noun), only when exactly one binding shares the head noun.  34
+predictions changed, all L6; logic_result +34, content unchanged, break 0, and
+the statement count and kind distribution are identical for all 1187 records.
+
+**The support-fact suppression half of that task was not implemented.**  The
+proposed contract (consume the declaration when one following ground-constraint
+question uses all its bindings and nothing else refers to them) does not explain
+how gold is written, because gold is not written consistently:
+
+```text
+value facts absent   evaluation_v2 calibration 34, internal_test 16
+value facts present  v2_corpus_train 49, v2_corpus_dev 15
+```
+
+A train record with the same `この` + head-noun anaphora keeps its value facts,
+so anaphora is not the discriminator, and both sides satisfy all four proposed
+conditions.  Measured: suppressing gains 34 on calibration, loses all 6 dev
+records that currently pass, and contradicts an existing test.  That is the
+stop condition "suppression cannot be explained as a contract other than
+gold-fitting".  A quantity declaration is an assertion in its own right; being
+referenced by exactly one question does not stop it being one.
+
+L6's 34 calibration records are a single surface template.  Its logic 34/34 is
+not evidence that constraint questions in general are read correctly.
 
 Report metrics separately, because conflating them overstates progress:
 

@@ -1,0 +1,31 @@
+P4-104A — 封印 baseline との比較
+==================================================================
+封印時の HEAD : 3a39be68cda1
+現在の HEAD   : 3a39be68cda1
+dataset       : 167c40422de4b39e…  1187 件（一致）
+
+changed       : 34   {'L6': 34}
+命題数・種別の変化: 0   {}
+
+content_match  前 1033/1187   後 1033/1187
+  fix   : 0   {}
+  break : 0   {}
+
+logic_result   前 633/787   後 667/787
+  fix   : 34   {'L6': 34}
+  break : 0   {}
+  applicable_count 前 787 / 後 787
+
+pipeline（自己整合性。gold 意味との一致ではない）:
+  parse_ok   前 1187 / 後 1187   break 0   {}
+  valid_ok   前 1187 / 後 1187   break 0   {}
+  grounded   前 1187 / 後 1187   break 0   {}
+
+capability 別:
+  L0: content 前 1000/1000  後 1000/1000   |  logic 前 600  後 600
+  L1: content 前 33/34  後 33/34   |  logic 前 33  後 33
+  L2: content 前 0/34  後 0/34   |  logic 前 0  後 0
+  L3: content 前 0/17  後 0/17   |  logic 前 0  後 0
+  L4: content 前 0/34  後 0/34   |  logic 前 0  後 0
+  L5: content 前 0/34  後 0/34   |  logic 前 0  後 0
+  L6: content 前 0/34  後 0/34   |  logic 前 0  後 34
