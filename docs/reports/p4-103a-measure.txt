@@ -8,10 +8,14 @@ content_match  前: 1000/1187 = 84.2%
   fix   : 33   {'L1': 33}
   break : 0   {}
 
-条件 literal の一致  前: 0  後: 33
-  fix   : 33
-  break : 0
-  ※ 文書全体の一致とは別に数えている
+条件集合（condition_changed と condition_gold_match は別物）:
+  condition_changed    : 67   {'L1': 33, 'L2': 34}
+      出力が変わっただけ。gold と一致したとは言っていない
+  condition_gold_match 前: 0   {}
+  condition_gold_match 後: 33   {'L1': 33}
+    fix   : 33   {'L1': 33}
+    break : 0   {}
+  ※ 文書全体の一致とはさらに別に数えている
 
 logic_result_match  前: 633/787
                     後: 633/787

@@ -204,8 +204,19 @@ def main() -> int:
     content_broke = before["content"] - after["content"]
     logic_fixed = after["logic_ok"] - before["logic_ok"]
     logic_broke = before["logic_ok"] - after["logic_ok"]
-    condition_fixed = after["condition_ok"] - before["condition_ok"]
-    condition_broke = before["condition_ok"] - after["condition_ok"]
+
+    # **二つは別のものである。**
+    #   condition_changed    : 条件集合の出力が変わった
+    #   condition_gold_match : 条件集合が gold と一致した
+    # 前者を後者と読み替えると「直った」と言えないものを直ったと数える。
+    # P4-103A の報告で実際にその取り違えをした。
+    condition_changed = {
+        p["id"]
+        for p in predictions
+        if _conditions_of(before_by_id[p["id"]]["jir"]) != _conditions_of(p["jir"])
+    }
+    condition_gold_fixed = after["condition_ok"] - before["condition_ok"]
+    condition_gold_broke = before["condition_ok"] - after["condition_ok"]
 
     total = len(rows)
     lines = [
@@ -221,11 +232,17 @@ def main() -> int:
         f"  fix   : {len(content_fixed)}   {split(content_fixed)}",
         f"  break : {len(content_broke)}   {split(content_broke)}",
         "",
-        f"条件 literal の一致  前: {len(before['condition_ok'])}"
-        f"  後: {len(after['condition_ok'])}",
-        f"  fix   : {len(condition_fixed)}",
-        f"  break : {len(condition_broke)}",
-        "  ※ 文書全体の一致とは別に数えている",
+        "条件集合（condition_changed と condition_gold_match は別物）:",
+        f"  condition_changed    : {len(condition_changed)}"
+        f"   {split(condition_changed)}",
+        "      出力が変わっただけ。gold と一致したとは言っていない",
+        f"  condition_gold_match 前: {len(before['condition_ok'])}"
+        f"   {split(before['condition_ok'])}",
+        f"  condition_gold_match 後: {len(after['condition_ok'])}"
+        f"   {split(after['condition_ok'])}",
+        f"    fix   : {len(condition_gold_fixed)}   {split(condition_gold_fixed)}",
+        f"    break : {len(condition_gold_broke)}   {split(condition_gold_broke)}",
+        "  ※ 文書全体の一致とはさらに別に数えている",
         "",
         f"logic_result_match  前: {len(before['logic_ok'])}"
         f"/{len(before['logic_applicable'])}",

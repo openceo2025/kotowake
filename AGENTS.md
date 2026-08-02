@@ -1306,9 +1306,22 @@ shipping configuration    : rule_only
 
 P4-103A preserved case roles in positive active sahen conditions: 67 predictions
 changed, 33 fixed, 0 broken, no regression in L0, parse, validate or grounding.
-Open separately: one L1 tokenizer case (`己が`) and L2's 34 records, whose
-condition literals are now correct while their conclusions, questions and place
-roles are not.
+
+Report metrics separately, because conflating them overstates progress:
+
+```text
+condition_changed     the condition set's output differs
+condition_gold_match  the condition set equals gold
+```
+
+P4-103A changed 67 condition sets (L1 33, L2 34) but only 33 came to match
+gold, and all 33 are L1.  L2's condition_gold_match is 0/34.
+
+Open separately: one L1 tokenizer case (`己が`), and L2's 34 records, where
+only the exception-side condition became correct while the ordinary condition,
+its supporting fact, the conclusion and the question all still carry the
+copula-state and potential-sahen errors.  L2 is not "conclusions and place
+roles only".
 
 ### 19.6b Next Task: P4-103
 
