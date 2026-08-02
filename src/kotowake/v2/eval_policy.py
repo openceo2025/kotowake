@@ -1,0 +1,120 @@
+"""評価に使う成果物を、**外から**固定する。
+
+## なぜ manifest の自己 hash では足りないのか
+
+`load_boundary_manifest` は manifest 自身の `manifest_sha256` を再計算して
+照合する。改竄は捕まる。だが**偽データを作り、それに合わせた manifest を
+作り、正しく自己署名すれば通る。** 自己署名は「この manifest は
+書き換えられていない」ことしか言わず、「この manifest が正しいものか」は
+言わない。
+
+信頼のアンカーは manifest の外に要る。ここがそれである。
+
+```text
+policy   : 追跡されたコードに、canonical path と dataset ID と
+           期待する commitment を書き固める
+実験 CLI : 任意の manifest を受け取らず、policy 名から解決する
+更新     : 成果物を差し替えるには、**このファイルの変更が要る**
+           = レビューと履歴に残る
+```
+
+## テストでは差し替えられる
+
+`resolve` に policy を渡せば、実物に触らずに検査できる。
+本番経路は既定の `EVALUATION_POLICIES` を使う。
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parents[3]
+
+
+class PolicyError(Exception):
+    """policy に無い成果物を使おうとした、または commitment が違う。"""
+
+
+@dataclass(frozen=True)
+class DatasetPolicy:
+    """一つの評価用成果物の固定。
+
+    `boundary_commitment` / `audit_commitment` は manifest 側の
+    `manifest_sha256` / `audit_sha256` に一致すべき値である。
+    **成果物の SHA ではなく、成果物を保証する文書の SHA** を固定する。
+    そこが動けば、内容が同じでも別物として扱う。
+    """
+
+    name: str
+    dataset_path: str
+    dataset_id: str
+    role: str
+    record_count: int
+    boundary_path: str = ""
+    boundary_commitment: str = ""
+    audit_path: str = ""
+    audit_commitment: str = ""
+    audit_key: str = ""
+
+    def resolved_dataset(self) -> Path:
+        return _ROOT / self.dataset_path
+
+    def resolved_boundary(self) -> Path | None:
+        return (_ROOT / self.boundary_path) if self.boundary_path else None
+
+    def resolved_audit(self) -> Path | None:
+        return (_ROOT / self.audit_path) if self.audit_path else None
+
+
+# ---- 現在固定しているもの ------------------------------------------------
+#
+# 値を変えるときは、**このファイルの差分がレビューに乗る**。
+# 成果物を黙って差し替えることはできない。
+
+TRAIN_ACTIVE_V3 = DatasetPolicy(
+    name="train-active-v3",
+    dataset_path="examples/v2_corpus_train_v3.jsonl",
+    dataset_id="active-train-v3",
+    role="train",
+    record_count=2370,
+    boundary_path="docs/evaluation/v2-boundaries/train-active-v3.boundary.json",
+    boundary_commitment=(
+        "sha256:ad19b48c9172f8229fc7e01f8d017f87f51fd2bcff3965f210739c961c58d590"
+    ),
+)
+
+CALIBRATION_20260801_V2 = DatasetPolicy(
+    name="calibration-20260801-v2",
+    dataset_path="examples/evaluation_v2/20260801-v2/calibration.v2.jsonl",
+    dataset_id="calibration",
+    role="calibration",
+    record_count=1187,
+    audit_path="examples/evaluation_v2/20260801-v2/materialization-audit.json",
+    audit_commitment=(
+        "sha256:2ce8468ceea36a05e2d632e7f822bd825ae96dafaf77883ce3e0e4f1af68b7b8"
+    ),
+    audit_key="calibration_v2",
+)
+
+EVALUATION_POLICIES: dict[str, DatasetPolicy] = {
+    policy.name: policy
+    for policy in (TRAIN_ACTIVE_V3, CALIBRATION_20260801_V2)
+}
+
+
+def resolve(
+    name: str, policies: dict[str, DatasetPolicy] | None = None
+) -> DatasetPolicy:
+    """policy 名から成果物を引く。知らない名前は拒否する。
+
+    実験 CLI はパスを直接受け取らない。**受け取れば、policy を
+    迂回できてしまう。**
+    """
+    table = EVALUATION_POLICIES if policies is None else policies
+    try:
+        return table[name]
+    except KeyError as exc:
+        raise PolicyError(
+            f"policy に無い成果物: {name!r}（登録済み: {sorted(table)}）"
+        ) from exc

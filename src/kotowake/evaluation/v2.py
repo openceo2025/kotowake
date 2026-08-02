@@ -17,6 +17,7 @@ from ..jir.ast import AstAtom, AstDocument, AstLiteral
 from ..jir.parser import JirParseError
 from ..jir.validator import ERROR, validate
 from ..v2.dataset import V2Example, load_jsonl
+from .semantic_key import semantic_key
 
 
 @dataclass(frozen=True)
@@ -204,10 +205,13 @@ def _scores_against_expected(
     return AstSlotScores(
         parse_ok=parse_ok,
         valid_ok=valid_ok,
+        # 評価専用の意味キーで比べる。`content_key()` は ast-family の
+        # 算出に使われているので触らない（保存済み family が動く）が、
+        # 評価には使えない。命題の順序・AND 条件の順序・priority の
+        # 規則 ID に依存しており、どれも書き方であって論理ではない。
         content_match=(
             predicted is not None
-            and expected.content_key(ignore_ids=True)
-            == predicted.content_key(ignore_ids=True)
+            and semantic_key(expected) == semantic_key(predicted)
         ),
         predicate_accuracy=predicate_accuracy,
         role_f1=role_f1,

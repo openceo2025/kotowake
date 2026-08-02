@@ -35,6 +35,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Sequence
 
+from ...evaluation.logic_result import compare_logic_results, query_multiset
 from ...evaluation.v2 import evaluate_jir_prediction
 from ..dataset import LogicResultRecord
 from ..pipeline import run_jir_pipeline
@@ -51,6 +52,7 @@ class ArmMetrics:
 
     top1_content_match: float
     top1_logic_result_match: float
+    logic_applicable_count: int
     predicate_accuracy: float
     role_f1: float
     truth_value_accuracy: float
@@ -80,6 +82,7 @@ class ArmMetrics:
             "examples": self.examples,
             "top1_content_match": self.top1_content_match,
             "top1_logic_result_match": self.top1_logic_result_match,
+            "logic_applicable_count": self.logic_applicable_count,
             "predicate_accuracy": self.predicate_accuracy,
             "role_f1": self.role_f1,
             "truth_value_accuracy": self.truth_value_accuracy,
@@ -102,7 +105,8 @@ class ArmMetrics:
             f"  top1_content_match      : {self.top1_content_match:.1%}"
             f"   (規則層 {self.baseline_content_match:.1%},"
             f" 差 {self.net_gain:+.1%})",
-            f"  top1_logic_result_match : {self.top1_logic_result_match:.1%}",
+            f"  top1_logic_result_match : {self.top1_logic_result_match:.1%}"
+            f"   (applicable {self.logic_applicable_count}/{self.examples})",
             f"  predicate_accuracy      : {self.predicate_accuracy:.1%}",
             f"  role_f1                 : {self.role_f1:.3f}",
             f"  truth_value_accuracy    : {self.truth_value_accuracy:.1%}",
@@ -125,6 +129,44 @@ def _logic_result(jir: str) -> LogicResultRecord | None:
         return run_jir_pipeline(jir).logic_result
     except Exception:
         return None
+
+
+class PreflightError(Exception):
+    """保存済み logic_result が target_jir の再実行と食い違う。"""
+
+
+def preflight_logic_results(rows: Sequence[dict]) -> int:
+    """保存値と再実行値が一致することを、実験の前に確かめる。
+
+    **不一致を印字して続行してはならない。** 続行すれば、以降の論理指標が
+    保存値と再計算値のどちらを見ているか分からなくなる。欠落も同じで、
+    「無いので飛ばした」ものが混ざれば分母が信用できない。
+
+    一件でも欠落・不一致があれば例外を投げる。呼び出し側は非ゼロで終える。
+    """
+    missing: list[str] = []
+    mismatched: list[str] = []
+    for record in rows:
+        example_id = str(record.get("id") or record.get("example_id", "?"))
+        stored = record.get("logic_result")
+        if stored is None:
+            missing.append(example_id)
+            continue
+        recomputed = _logic_result(str(record.get("target_jir", "")))
+        if recomputed is None:
+            mismatched.append(example_id)
+            continue
+        if query_multiset(stored) != query_multiset(recomputed):
+            mismatched.append(example_id)
+
+    if missing or mismatched:
+        raise PreflightError(
+            f"保存済み logic_result が使えない: "
+            f"欠落 {len(missing)} 件 / 再実行と不一致 {len(mismatched)} 件"
+            + (f"（最初の欠落: {missing[0]}）" if missing else "")
+            + (f"（最初の不一致: {mismatched[0]}）" if mismatched else "")
+        )
+    return len(rows)
 
 
 def _hole_count(jir: str) -> int:
@@ -174,7 +216,7 @@ def evaluate_arm(
     started = time.perf_counter()
 
     total = len(rows)
-    content = logic = 0
+    content = logic = logic_applicable = 0
     predicate_sum = role_sum = truth_sum = 0.0
     holes = parse_ok = valid_ok = grounded_ok = 0
     fixed = broke = 0
@@ -231,14 +273,20 @@ def evaluate_arm(
         role_sum += scored["role_f1"]
         truth_sum += scored["truth_value_accuracy"]
 
-        gold_logic = _logic_result(gold)
-        chosen_logic = _logic_result(chosen)
-        if (
-            gold_logic is not None
-            and chosen_logic is not None
-            and gold_logic.to_jsonable() == chosen_logic.to_jsonable()
-        ):
-            logic += 1
+        # 論理結果は**意味で**比べる。`query_id` を含めた等値比較は、
+        # 同じ結論でも採番が違えば不一致にしてしまう（Q1 対 Q2）。
+        # 質問を持たない例は分母から外す。一致として数えない。
+        #
+        # gold 側は**保存済みの `logic_result` を使う**。再実行値ではない。
+        # データセットが持つ値が期待値であり、再実行はその検算である
+        # （検算は `preflight_logic_results` が実験の前に済ませる）。
+        expected_logic = record.get("logic_result")
+        if expected_logic is None:
+            expected_logic = _logic_result(gold)
+        comparison = compare_logic_results(expected_logic, _logic_result(chosen))
+        if comparison.applicable:
+            logic_applicable += 1
+            logic += comparison.match
 
         holes += 1 if _hole_count(chosen) else 0
         p, v, g = pipeline_ok[best]
@@ -258,7 +306,10 @@ def evaluate_arm(
         name=name,
         examples=total,
         top1_content_match=content / denominator,
-        top1_logic_result_match=logic / denominator,
+        # 分母は「質問を持つ例」。全件で割ると、質問なしの例が
+        # 一致として混ざって水増しされる。
+        top1_logic_result_match=logic / max(logic_applicable, 1),
+        logic_applicable_count=logic_applicable,
         predicate_accuracy=predicate_sum / denominator,
         role_f1=role_sum / denominator,
         truth_value_accuracy=truth_sum / denominator,

@@ -48,13 +48,14 @@ from kotowake.models.morphology_encoder import (
 from kotowake.models.predicate_matcher import PredicateMatcher
 from kotowake.nlp.converter import natural_to_jir
 from kotowake.v2.dataset_roles import (
-    DatasetRole,
     assert_lexicon_came_from,
     require_distinct,
-    require_role,
-    require_training_source,
+    require_policy,
+    require_row_contract,
 )
+from kotowake.v2.eval_policy import resolve
 from kotowake.v2.p4_100 import evaluate_arm, generate_candidates
+from kotowake.v2.p4_100.harness import PreflightError, preflight_logic_results
 from kotowake.v2.p4_100.arms import ConservativeArm, bert_arm, morphology_arm
 from kotowake.v2.p4_100.scorers import OracleScorer, RuleOnlyScorer
 
@@ -113,39 +114,61 @@ def train_bi_encoder(model, encode, pairs, seed: int, device: str):
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="P4-100 A/B comparison")
-    ap.add_argument("--train", default="examples/v2_corpus_train_v3.jsonl")
-    ap.add_argument(
-        "--calibration",
-        default="examples/evaluation_v2/20260801-v2/calibration.v2.jsonl",
-    )
-    ap.add_argument(
-        "--audit",
-        default="examples/evaluation_v2/20260801-v2/materialization-audit.json",
-        help="calibration の件数を突き合わせる materialization audit",
-    )
+    # パスではなく policy 名を受け取る。
+    ap.add_argument("--train-policy", default="train-active-v3")
+    ap.add_argument("--calibration-policy", default="calibration-20260801-v2")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--limit", type=int, default=0, help="calibration の先頭 N 件")
     ap.add_argument("--max-candidates", type=int, default=16)
     ap.add_argument("--report", default="")
     args = ap.parse_args()
 
-    # 役割を中身から確かめてから読む。名前では守れない
-    # （`calibration.v2.jsonl` は禁止語を名前に含まない）。
-    require_distinct(args.train, args.calibration)
-    train_evidence = require_training_source(args.train)
-    calibration_evidence = require_role(
-        args.calibration, DatasetRole.CALIBRATION, audit=args.audit or None
+    # ---- 契約。**データ読込・語彙構築・CUDA 初期化・訓練より前に**落とす。
+    #
+    # policy 名から解決する。パスを引数で受け取らない（受け取れば
+    # policy を迂回して偽 manifest を指せる）。
+    #
+    # 自己署名だけでは足りない。偽データに合わせて manifest を作り直し、
+    # 正しく再署名すれば通ってしまう。policy に固定した commitment と
+    # 突き合わせて初めて封鎖になる。
+    train_policy = resolve(args.train_policy)
+    calibration_policy = resolve(args.calibration_policy)
+    train_path = train_policy.resolved_dataset()
+    calibration_path = calibration_policy.resolved_dataset()
+
+    require_distinct(train_path, calibration_path)
+    train_evidence = require_policy(train_policy)
+    calibration_evidence = require_policy(calibration_policy)
+    require_row_contract(
+        calibration_path,
+        corpus_tier="evaluation_only",
+        eval_split="calibration",
+        review_status="approved",
     )
 
+    # 語彙構築にも hash を渡す。ここを素通しにすると、契約が
+    # CLI の飾りになる（実際の読込経路は build_lexicon である）。
+    lexicon = build_lexicon(
+        [train_path],
+        boundary=train_policy.resolved_boundary(),
+        expected_dataset_id=train_policy.dataset_id,
+    )
+    # 語彙が訓練元だけから作られたことを、共有の有無ではなく出所で確かめる。
+    assert_lexicon_came_from(lexicon, train_path)
+
+    # ---- preflight。保存済み logic_result が使えることを、実験の前に確かめる。
+    rows = load_rows(calibration_path)
+    try:
+        preflight_logic_results(rows)
+    except PreflightError as exc:
+        print(f"preflight に失敗した。実験を開始しない: {exc}", file=sys.stderr)
+        return 2
+
+    # ---- ここから先はデータと計算資源に触れてよい。
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    train_rows = load_rows(Path(args.train))
-    rows = load_rows(Path(args.calibration))
+    train_rows = load_rows(train_path)
     if args.limit:
         rows = rows[: args.limit]
-
-    lexicon = build_lexicon([args.train])
-    # 語彙が訓練元だけから作られたことを、共有の有無ではなく出所で確かめる。
-    assert_lexicon_came_from(lexicon, args.train)
 
     # 候補集合は一度だけ作り、両 arm で使い回す。ここが同一でなければ比較にならない。
     candidate_sets = []
@@ -165,8 +188,10 @@ def main() -> int:
     sizes = [len(cs.candidates) for cs in candidate_sets]
     header = [
         f"device      : {device}",
-        f"train       : {len(train_rows)} 件（{args.train}）",
-        f"calibration : {len(rows)} 件（{args.calibration}）",
+        f"train       : {len(train_rows)} 件（policy {train_policy.name}"
+        f" / sha256 {train_evidence.sha256[:12]}…）",
+        f"calibration : {len(rows)} 件（policy {calibration_policy.name}"
+        f" / sha256 {calibration_evidence.sha256[:12]}…）",
         f"語彙        : {len(lexicon)}",
         f"候補数      : 平均 {statistics.mean(sizes):.1f} / 最大 {max(sizes)}",
         f"予算        : {BUDGET}",

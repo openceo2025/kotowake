@@ -1259,22 +1259,51 @@ as the inner development loop.
 P4-100 status as of 2026-08-02: **A/B capability is unmeasured, not equal.**
 The conservative gate closed on all 1,187 calibration records, so neither
 arm's scores were ever adopted.  Reporting them as equivalent was wrong.
-Separating gated from ungated shows B scoring 10.8 points below the rule
-layer when allowed to choose.  Any comparison must report `gate_open_count`
+Separating gated from ungated shows B scoring **9.6 points** below the rule
+layer when allowed to choose (74.6% against 84.2%, mean over seeds 0/1/2
+reading 73.4 / 79.5 / 70.9).  Any comparison must report `gate_open_count`
 and the close reasons alongside the accuracy, or the same misreading recurs.
 
-### 19.6a Next Task: P4-101
+### 19.6a Evaluation Contract Requirements
+
+Established by P4-102 after three defects were found in P4-101's reporting.
 
 ```text
-1. fail-closed dataset roles   -- verify from row metadata and audit hashes,
-                                  never from filenames
-2. separate the metrics        -- rule accuracy / scorer-independent oracle@k /
-                                  ungated ranker / production-gated /
-                                  gate_open_count / close reasons / fix / break
-3. numeric proper-noun parsing -- 担当者7788 is a name, not a quantity
-4. full calibration audit      -- exclusive categories summing to the error total
-5. stop and pick one candidate operation
+dataset identity   -- authenticate the manifest first via
+                      load_boundary_manifest / load_materialization_audit,
+                      then check source_sha256 and outputs.<split>.sha256.
+                      Checking manifest contents without authenticating the
+                      manifest lets a fabricated data+manifest pair through.
+                      Wire it into the paths that actually read the data --
+                      build_lexicon as well as the CLI -- and reject before
+                      data load, lexicon building, CUDA init and training.
+logic results      -- compare (atom, value) multisets.  query_id, statement
+                      IDs and order are not logical content.  Examples with
+                      no question leave the denominator; always print
+                      applicable_count.  The same function must serve the
+                      harness, the ranker and report generation.
+residual audit     -- extract facets from AstDocument's typed nodes, not from
+                      a regex over JIR text.  parse/validate failure is its
+                      own category.  Exclusive primary category AND
+                      independent multi-label counts over every facet; one
+                      early classification must not zero out the facets below
+                      it.  IDs and order are never semantic differences.
+reachability       -- size a candidate operation from the joint distribution,
+                      and say which operations were enumerated.  "0 reachable"
+                      means "0 for the operations defined here", never "0 for
+                      any single operation".  Do not publish candidate-count
+                      bounds before a generator exists to measure.
 ```
+
+### 19.6b Next Task: P4-103
+
+P4-101 concluded "typed structural repair" was the single next operation.
+That conclusion came from an auditor that stopped counting after the first
+mismatch and does not survive re-measurement: with the joint distribution,
+**none of the four single-facet operations enumerated in
+`p4_102_operation_scope.py` reaches any of the 187 errors**, because
+predicate, role name and role value all differ in 100% of them.  Operations
+outside that list -- rebuilding a whole atom, say -- have not been measured.
 
 Do not retrain A or B until the candidate set reaches `oracle > rule-only`.
 Shipping configuration stays `rule_only`.

@@ -20,6 +20,7 @@ from kotowake.v2.dataset_roles import (
     require_distinct,
     require_role,
     require_training_source,
+    sha256_of,
 )
 
 
@@ -121,24 +122,72 @@ class TestRequireRole:
 
 
 class TestAuditAgreement:
+    """audit との照合は file / count / sha256 の三つで行う。
+
+    件数だけを比べていた版は、件数を保ったまま中身を書き換えた集合を
+    通した。詳しい検査は `tests/test_dataset_identity.py`。
+
+    ここで作る audit は**正規の commitment を持つ**。commitment が無い
+    ものは真正性の段階で落ちてしまい、その先の内容検査を試せない。
+    """
+
+    def _audit(self, tmp_path, **entry):
+        from kotowake.v2.eval_materialize import (
+            MATERIALIZATION_AUDIT_VERSION,
+            _audit_commitment,
+        )
+
+        unsigned = {
+            "schema_version": MATERIALIZATION_AUDIT_VERSION,
+            "outputs": {"calibration_v2": entry},
+        }
+        signed = dict(unsigned)
+        signed["audit_sha256"] = _audit_commitment(unsigned)
+        path = tmp_path / "audit.json"
+        path.write_text(json.dumps(signed, ensure_ascii=False), encoding="utf-8")
+        return path
+
     def test_a_count_mismatch_is_rejected(self, tmp_path):
-        path = write(tmp_path / "c.jsonl", [calibration_row()] * 3)
-        audit = tmp_path / "audit.json"
-        audit.write_text(json.dumps({"split_counts": {"calibration": 99}}), encoding="utf-8")
+        path = write(tmp_path / "calibration.v2.jsonl", [calibration_row()] * 3)
+        audit = self._audit(
+            tmp_path, file="calibration.v2.jsonl", count=99, sha256=sha256_of(path)
+        )
         with pytest.raises(DatasetRoleError, match="件数が audit と合わない"):
             require_role(path, DatasetRole.CALIBRATION, audit=audit)
 
-    def test_a_matching_count_is_accepted(self, tmp_path):
-        path = write(tmp_path / "c.jsonl", [calibration_row()] * 3)
-        audit = tmp_path / "audit.json"
-        audit.write_text(json.dumps({"split_counts": {"calibration": 3}}), encoding="utf-8")
+    def test_a_matching_entry_is_accepted(self, tmp_path):
+        path = write(tmp_path / "calibration.v2.jsonl", [calibration_row()] * 3)
+        audit = self._audit(
+            tmp_path, file="calibration.v2.jsonl", count=3, sha256=sha256_of(path)
+        )
         assert require_role(path, DatasetRole.CALIBRATION, audit=audit).record_count == 3
 
     def test_a_missing_audit_entry_is_rejected(self, tmp_path):
-        path = write(tmp_path / "c.jsonl", [calibration_row()])
+        from kotowake.v2.eval_materialize import (
+            MATERIALIZATION_AUDIT_VERSION,
+            _audit_commitment,
+        )
+
+        path = write(tmp_path / "calibration.v2.jsonl", [calibration_row()])
+        unsigned = {
+            "schema_version": MATERIALIZATION_AUDIT_VERSION,
+            "outputs": {},
+        }
+        signed = dict(unsigned)
+        signed["audit_sha256"] = _audit_commitment(unsigned)
         audit = tmp_path / "audit.json"
-        audit.write_text(json.dumps({"split_counts": {}}), encoding="utf-8")
-        with pytest.raises(DatasetRoleError, match="audit に"):
+        audit.write_text(json.dumps(signed, ensure_ascii=False), encoding="utf-8")
+        with pytest.raises(DatasetRoleError, match="audit の outputs に"):
+            require_role(path, DatasetRole.CALIBRATION, audit=audit)
+
+    def test_a_content_change_with_the_same_count_is_rejected(self, tmp_path):
+        path = write(tmp_path / "calibration.v2.jsonl", [calibration_row()] * 3)
+        audit = self._audit(
+            tmp_path, file="calibration.v2.jsonl", count=3, sha256=sha256_of(path)
+        )
+        # 件数は同じまま中身を変える
+        write(tmp_path / "calibration.v2.jsonl", [calibration_row("確認する")] * 3)
+        with pytest.raises(DatasetRoleError, match="SHA-256"):
             require_role(path, DatasetRole.CALIBRATION, audit=audit)
 
 

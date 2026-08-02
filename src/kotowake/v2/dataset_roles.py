@@ -147,11 +147,13 @@ def require_role(
     expected: DatasetRole,
     *,
     audit: str | Path | None = None,
+    audit_key: str = "",
 ) -> RoleEvidence:
     """役割が `expected` であることを確かめる。違えば例外を投げる。
 
-    `audit` を渡した場合、materialization audit の件数とも突き合わせる。
-    hash か件数が合わなければ、同じ名前でも別物として拒否する。
+    `audit` を渡した場合、materialization audit に記録された
+    **SHA-256 と件数の両方**と突き合わせる。件数だけでは、
+    同じ件数のまま 1 バイト書き換えた集合を通してしまう。
     """
     evidence = infer_role(Path(path))
 
@@ -170,34 +172,282 @@ def require_role(
         )
 
     if audit is not None:
-        _check_against_audit(evidence, Path(audit), expected)
+        _check_against_audit(evidence, Path(audit), expected, audit_key)
     return evidence
 
 
 def _check_against_audit(
-    evidence: RoleEvidence, audit_path: Path, expected: DatasetRole
+    evidence: RoleEvidence,
+    audit_path: Path,
+    expected: DatasetRole,
+    audit_key: str,
 ) -> None:
+    """materialization audit の `outputs` にある file / count / sha256 と照合する。
+
+    **audit 自身の真正性も確かめる。** 内容だけを信じると、偽 calibration と
+    偽 audit を対で作れば通ってしまう。`load_materialization_audit` が
+    `audit_sha256` を再計算して照合する。
+
+    そのうえで hash を見る。件数だけを比べていた時期があり、
+    同じ件数のまま 1 バイト改変した集合が通った。
+    """
+    from .eval_materialize import load_materialization_audit
+
     if not audit_path.is_file():
         raise DatasetRoleError(f"audit が無い: {audit_path}")
-    audit = json.loads(audit_path.read_text(encoding="utf-8"))
-    counts = audit.get("split_counts") or {}
-    want = counts.get(expected.value)
-    if want is None:
+    try:
+        audit = load_materialization_audit(audit_path)
+    except Exception as exc:
         raise DatasetRoleError(
-            f"audit に {expected.value} の件数が無い: {audit_path}"
+            f"materialization audit が自己検証に失敗した: {audit_path}"
+            f"（{type(exc).__name__}: {exc}）"
+        ) from exc
+
+    key = audit_key or _DEFAULT_AUDIT_KEYS.get(expected, "")
+    outputs = audit.get("outputs") or {}
+    entry = outputs.get(key)
+    if entry is None:
+        raise DatasetRoleError(
+            f"audit の outputs に {key!r} が無い: {audit_path}"
         )
-    if int(want) != evidence.record_count:
+
+    want_file = str(entry.get("file", ""))
+    if want_file and Path(evidence.path).name != want_file:
+        raise DatasetRoleError(
+            f"ファイル名が audit と合わない: {Path(evidence.path).name} "
+            f"は audit の {want_file} ではない"
+        )
+
+    want_count = entry.get("count")
+    if want_count is not None and int(want_count) != evidence.record_count:
         raise DatasetRoleError(
             f"件数が audit と合わない: {evidence.path} は "
-            f"{evidence.record_count} 件、audit は {want} 件"
+            f"{evidence.record_count} 件、audit は {want_count} 件"
         )
+
+    want_sha = str(entry.get("sha256", "")).removeprefix("sha256:")
+    if not want_sha:
+        raise DatasetRoleError(
+            f"audit に {key} の sha256 が無い。hash 無しでは封鎖できない"
+        )
+    if want_sha != evidence.sha256:
+        raise DatasetRoleError(
+            f"SHA-256 が audit と一致しない: {evidence.path}\n"
+            f"  実物  : {evidence.sha256}\n"
+            f"  audit : {want_sha}"
+        )
+
+
+_DEFAULT_AUDIT_KEYS = {
+    DatasetRole.CALIBRATION: "calibration_v2",
+    DatasetRole.INTERNAL_TEST: "internal_v2",
+}
+
+
+def require_policy(policy, *, policies=None) -> RoleEvidence:
+    """policy 名で固定された成果物を検証する。
+
+    **これが本番経路の入口である。** 呼び出し側は manifest のパスを
+    自由に渡せない。渡せれば policy を迂回できる。
+
+    検証は三段。
+
+    ```text
+    1. policy に固定した commitment と、manifest 自身の commitment が一致するか
+       -> 偽データ + 正しく自己署名した偽 manifest は**ここで落ちる**
+    2. manifest 自身の自己検証
+    3. manifest の内容と実物（dataset_id / role / count / source_sha256）
+    ```
+
+    1 を抜くと、自己署名さえ正しければ何でも通る。
+    自己署名は「書き換えられていない」としか言わず、
+    「正しいものである」とは言わない。
+    """
+    from .eval_policy import DatasetPolicy, PolicyError, resolve
+
+    if isinstance(policy, str):
+        policy = resolve(policy, policies)
+    if not isinstance(policy, DatasetPolicy):
+        raise DatasetRoleError(f"policy ではない: {policy!r}")
+
+    dataset = policy.resolved_dataset()
+
+    if policy.boundary_path:
+        boundary = policy.resolved_boundary()
+        _require_pinned_commitment(
+            boundary, policy.boundary_commitment, "manifest_sha256", policy.name
+        )
+        return require_boundary(
+            dataset, boundary, expected_dataset_id=policy.dataset_id
+        )
+
+    if policy.audit_path:
+        audit = policy.resolved_audit()
+        _require_pinned_commitment(
+            audit, policy.audit_commitment, "audit_sha256", policy.name
+        )
+        try:
+            role = DatasetRole(policy.role)
+        except ValueError as exc:
+            raise DatasetRoleError(f"policy の role が未知: {policy.role!r}") from exc
+        return require_role(dataset, role, audit=audit, audit_key=policy.audit_key)
+
+    raise DatasetRoleError(
+        f"policy {policy.name!r} に boundary も audit も無い。"
+        "固定するものが無ければ検証にならない"
+    )
+
+
+def _require_pinned_commitment(
+    path: Path | None, expected: str, field: str, policy_name: str
+) -> None:
+    """policy に固定した commitment と、文書が名乗る commitment を照合する。
+
+    **成果物の SHA ではなく、それを保証する文書の SHA を見る。**
+    偽データに合わせて偽 manifest を正しく自己署名しても、
+    その commitment は policy の値と違う。
+    """
+    if path is None or not path.is_file():
+        raise DatasetRoleError(f"policy {policy_name}: 文書が無い: {path}")
+    if not expected:
+        raise DatasetRoleError(
+            f"policy {policy_name} に commitment が固定されていない。"
+            "固定しなければ外部アンカーにならない"
+        )
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise DatasetRoleError(
+            f"policy {policy_name}: 文書を読めない: {path}（{type(exc).__name__}）"
+        ) from exc
+
+    claimed = str(document.get(field, ""))
+    if claimed != expected:
+        raise DatasetRoleError(
+            f"policy {policy_name}: {field} が固定値と違う\n"
+            f"  文書   : {claimed}\n"
+            f"  policy : {expected}\n"
+            "  成果物を更新するなら eval_policy.py の変更が要る"
+        )
+
+
+def require_boundary(
+    path: str | Path,
+    boundary: str | Path,
+    *,
+    expected_dataset_id: str = "",
+) -> RoleEvidence:
+    """boundary manifest と照合する。**manifest 自身の真正性も確かめる。**
+
+    manifest の内容だけを信じると、偽データと偽 manifest を対で作れば
+    通ってしまう。`BoundaryManifest.validate()` が
+    `manifest_sha256` を再計算して照合するので、それを通す。
+
+    そのうえで dataset_id / role / record_count / source_sha256 を見る。
+    `source_sha256` を検証しなければ、全行に `corpus_tier=train` を
+    付けただけの別ファイルが通る。
+    """
+    from .eval_boundaries import load_boundary_manifest
+
+    boundary_path = Path(boundary)
+    if not boundary_path.is_file():
+        raise DatasetRoleError(f"boundary manifest が無い: {boundary_path}")
+
+    try:
+        manifest = load_boundary_manifest(boundary_path)
+    except Exception as exc:
+        # 読めないことと commitment 不一致は、どちらも
+        # 「この manifest を信用できない」という同じ結論になる。
+        raise DatasetRoleError(
+            f"boundary manifest が自己検証に失敗した（読み込み時）: "
+            f"{boundary_path}（{type(exc).__name__}: {exc}）"
+        ) from exc
+
+    # manifest 自身の commitment。偽 manifest はここで落ちる。
+    problems = manifest.validate()
+    if problems:
+        raise DatasetRoleError(
+            f"boundary manifest が自己検証に失敗した: {boundary_path}\n"
+            f"  {', '.join(problems)}"
+        )
+
+    if expected_dataset_id and manifest.dataset_id != expected_dataset_id:
+        raise DatasetRoleError(
+            f"boundary の dataset_id が違う: {manifest.dataset_id!r} "
+            f"（期待 {expected_dataset_id!r}）"
+        )
+
+    try:
+        expected = DatasetRole(manifest.role)
+    except ValueError as exc:
+        raise DatasetRoleError(
+            f"boundary の role が未知: {manifest.role!r}"
+        ) from exc
+
+    evidence = infer_role(Path(path))
+    if evidence.role is not expected:
+        raise DatasetRoleError(
+            f"役割が boundary と違う: {path} は {evidence.role.value}、"
+            f"boundary は {expected.value}"
+        )
+    if int(manifest.record_count) != evidence.record_count:
+        raise DatasetRoleError(
+            f"件数が boundary と合わない: {evidence.record_count} 件、"
+            f"boundary は {manifest.record_count} 件"
+        )
+
+    want_sha = str(manifest.source_sha256).removeprefix("sha256:")
+    if want_sha != evidence.sha256:
+        raise DatasetRoleError(
+            f"SHA-256 が boundary と一致しない: {evidence.path}\n"
+            f"  実物     : {evidence.sha256}\n"
+            f"  boundary : {want_sha}"
+        )
+    return evidence
+
+
+def require_row_contract(
+    path: str | Path,
+    *,
+    corpus_tier: str = "",
+    eval_split: str = "",
+    review_status: str = "",
+) -> int:
+    """全行が指定のメタデータを持つことを確かめる。
+
+    一行でも欠ければ落とす。「ほとんどが approved」では契約にならない。
+    """
+    rows = _rows(Path(path))
+    wanted = {
+        "corpus_tier": corpus_tier,
+        "eval_split": eval_split,
+        "review_status": review_status,
+    }
+    for field, want in wanted.items():
+        if not want:
+            continue
+        bad = [
+            index
+            for index, record in enumerate(rows, start=1)
+            if str((record.get("metadata") or {}).get(field, "")) != want
+        ]
+        if bad:
+            raise DatasetRoleError(
+                f"{path}: {len(bad)} 行が {field}={want!r} を満たさない"
+                f"（最初は {bad[0]} 行目）"
+            )
+    return len(rows)
 
 
 def require_training_source(path: str | Path) -> RoleEvidence:
     """学習・語彙構築に渡してよいものかを確かめる。
 
-    calibration をここへ渡すと落ちる。**読み込む前に落とす**ことが要点で、
-    一行でも語彙へ入ってからでは還流が起きている。
+    calibration をここへ渡すと落ちる。
+
+    **正確に言えば「一行も読まない」わけではない。** 役割の判定自体が
+    メタデータの読み取りを要するので、ファイルは読む。要点は
+    **語彙構築・学習といった下流処理へ渡す前に落とす**ことであり、
+    述語が語彙へ入る前に止まる。
     """
     evidence = infer_role(Path(path))
     if evidence.role not in _TRAINABLE:

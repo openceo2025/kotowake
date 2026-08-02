@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable
 
+from ..evaluation.logic_result import compare_logic_results, query_multiset
 from ..evaluation.v2 import AstSlotScores, evaluate_jir_prediction
 from .dataset import LogicResultRecord, V2Example, load_jsonl
 from .pipeline import run_jir_pipeline
@@ -125,10 +126,14 @@ class RankingSummary:
     top1_content_match: int
     top1_logic_result_match: int
     top1_role_f1: float
+    # 質問を持つ例だけが logic 指標の分母になる。`total` で割ると、
+    # 質問なしの例が「一致」として混ざって水増しされる。
+    logic_applicable_count: int = 0
 
     def to_jsonable(self) -> dict[str, float | int]:
         return {
             "total": self.total,
+            "logic_applicable_count": self.logic_applicable_count,
             "top1_parse_ok": self.top1_parse_ok,
             "top1_valid_ok": self.top1_valid_ok,
             "top1_grounded": self.top1_grounded,
@@ -146,7 +151,11 @@ class RankingSummary:
                 f"top1_valid_ok: {self.top1_valid_ok}/{self.total} ({self.top1_valid_ok / total:.1%})",
                 f"top1_grounded: {self.top1_grounded}/{self.total} ({self.top1_grounded / total:.1%})",
                 f"top1_content_match: {self.top1_content_match}/{self.total} ({self.top1_content_match / total:.1%})",
-                f"top1_logic_result_match: {self.top1_logic_result_match}/{self.total} ({self.top1_logic_result_match / total:.1%})",
+                # 分母は applicable_count。質問なしの例は入れない。
+                f"top1_logic_result_match: {self.top1_logic_result_match}"
+                f"/{self.logic_applicable_count}"
+                f" ({self.top1_logic_result_match / max(self.logic_applicable_count, 1):.1%})"
+                f"  [applicable {self.logic_applicable_count}/{self.total}]",
                 f"top1_role_f1: {self.top1_role_f1:.3f}",
             ]
         )
@@ -220,6 +229,14 @@ def summarize_rankings(results: Iterable[RankingResult]) -> RankingSummary:
     items = tuple(results)
     best = tuple(item.best for item in items if item.best is not None)
     total = len(items)
+    # 質問を持つ例だけを logic 指標の分母にする。gold に質問が無ければ
+    # 論理結果は持ちようがなく、それを「一致」に数えると水増しになる。
+    applicable = sum(
+        1
+        for item in items
+        if item.expected_jir and _expected_logic_result(item.expected_jir) is not None
+        and query_multiset(_expected_logic_result(item.expected_jir))
+    )
     return RankingSummary(
         total=total,
         top1_parse_ok=sum(item.parse_ok for item in best),
@@ -230,6 +247,7 @@ def summarize_rankings(results: Iterable[RankingResult]) -> RankingSummary:
         top1_role_f1=(
             sum(item.role_f1 for item in best) / total if total else 0.0
         ),
+        logic_applicable_count=applicable,
     )
 
 
@@ -313,9 +331,12 @@ def _score_candidate(
         error = str(e)
 
     slot_scores = _slot_scores(expected_jir, candidate.jir)
+    # 論理結果は**意味で**比べる。`to_jsonable()` の等値比較は `query_id` を
+    # 含むので、同じ結論でも採番が違えば不一致になる（Q1 対 Q2）。
+    # 採番は論理の内容ではない。harness と同じ関数を使う。
     logic_result_match = (
         expected_logic is not None
-        and logic_result.to_jsonable() == expected_logic.to_jsonable()
+        and compare_logic_results(expected_logic, logic_result).match
     )
 
     score = 0.0

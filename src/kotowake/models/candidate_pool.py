@@ -63,14 +63,22 @@ def predicates_in(jir: str) -> list[str]:
 
 
 def build_lexicon(
-    paths: Iterable[str | Path], *, verify_role: bool = True
+    paths: Iterable[str | Path],
+    *,
+    verify_role: bool = True,
+    boundary: str | Path | None = None,
+    expected_dataset_id: str = "",
 ) -> tuple[str, ...]:
     """訓練コーパスの gold から述語語彙を作る。
 
     **役割を中身から確かめてから読む。** `calibration.v2.jsonl` は
     名前に禁止語を含まないので、名前だけで守ると通ってしまう。
     行のメタデータで `corpus_tier=train` を確認し、違えば
-    **一行も読まずに**落とす。
+    語彙構築へ進む前に落とす。
+
+    `boundary` を渡すと、そこに記録された `source_sha256` とも照合する。
+    **役割だけでは足りない。** 全行に `corpus_tier=train` を付けた別の
+    ファイルは役割検査を通ってしまう。hash まで見て初めて封鎖になる。
 
     `verify_role=False` は、メタデータを持たない古い成果物のためだけの
     逃げ道である。新しい経路では使わない。
@@ -86,11 +94,19 @@ def build_lexicon(
             )
 
     if verify_role:
-        from ..v2.dataset_roles import DatasetRoleError, require_training_source
+        from ..v2.dataset_roles import (
+            DatasetRoleError,
+            require_boundary,
+            require_training_source,
+        )
 
         for path in resolved:
             try:
                 require_training_source(path)
+                if boundary is not None:
+                    require_boundary(
+                        path, boundary, expected_dataset_id=expected_dataset_id
+                    )
             except DatasetRoleError as exc:
                 raise GoldLeakError(str(exc)) from exc
 
