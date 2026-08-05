@@ -69,13 +69,13 @@ def _l0():
     # Easy facts with various particles
     patterns = [
         ("{name}が{doc}を作成した。{name}は{doc}を作成したか？",
-         "事実 F1: 作成する(主体={name}, 対象={doc}) = 真\n質問 Q1: 作成する(主体={name}, 対象={doc}) = ?",
+         "事実 F1: 作成(主体={name}, 対象={doc}) = 真\n質問 Q1: 作成(主体={name}, 対象={doc}) = ?",
          "none", "formal"),
         ("{name}が{name2}に{doc}を送付した。{name}は{name2}に{doc}を送付したか？",
-         "事実 F1: 送付する(主体={name}, 相手={name2}, 対象={doc}) = 真\n質問 Q1: 送付する(主体={name}, 相手={name2}, 対象={doc}) = ?",
+         "事実 F1: 送付(主体={name}, 相手={name2}, 対象={doc}) = 真\n質問 Q1: 送付(主体={name}, 相手={name2}, 対象={doc}) = ?",
          "none", "formal"),
         ("{name}は{room}で{doc}を確認した。{name}は{doc}を確認したか？",
-         "事実 F1: 確認する(主体={name}, 対象={doc}, 場所={room}) = 真\n質問 Q1: 確認する(主体={name}, 対象={doc}) = ?",
+         "事実 F1: 確認(主体={name}, 対象={doc}, 場所={room}) = 真\n質問 Q1: 確認(主体={name}, 対象={doc}) = ?",
          "none", "formal"),
     ]
 
@@ -96,10 +96,10 @@ def _l0():
     # Negation variants
     neg_patterns = [
         ("{name}は{doc}を確認していない。{name}は{doc}を確認したか？",
-         "事実 F1: 確認する(主体={name}, 対象={doc}) = 偽\n質問 Q1: 確認する(主体={name}, 対象={doc}) = ?",
+         "事実 F1: 確認(主体={name}, 対象={doc}) = 偽\n質問 Q1: 確認(主体={name}, 対象={doc}) = ?",
          "none"),
         ("{name}はまだ{doc}を提出していない。{name}は{doc}を提出したか？",
-         "事実 F1: 提出する(主体={name}, 対象={doc}) = 偽\n質問 Q1: 提出する(主体={name}, 対象={doc}) = ?",
+         "事実 F1: 提出(主体={name}, 対象={doc}) = 偽\n質問 Q1: 提出(主体={name}, 対象={doc}) = ?",
          "paraphrase"),
     ]
     for i, (tmpl, jir_tmpl, rtype) in enumerate(neg_patterns):
@@ -120,7 +120,7 @@ def _l0():
         tid += 1
         e = _make_example(f"dv2-l0-r-{tid:03d}",
                           f"{name}、{doc}確認済。{name}は{doc}を確認したか？",
-                          f"事実 F1: 確認する(主体={name}, 対象={doc}) = 真\n質問 Q1: 確認する(主体={name}, 対象={doc}) = ?",
+                          f"事実 F1: 確認(主体={name}, 対象={doc}) = 真\n質問 Q1: 確認(主体={name}, 対象={doc}) = ?",
                           "L0", "FACT/QUERY", "residual", "register", "colloquial")
         if e:
             ex.append(e)
@@ -132,7 +132,7 @@ def _l0():
         tid += 1
         e = _make_example(f"dv2-l0-r-{tid:03d}",
                           f"{name}様が{doc}をご確認なさいました。{name}様は{doc}をご確認なさいましたか？",
-                          f"事実 F1: 確認する(主体={name}, 対象={doc}) = 真\n質問 Q1: 確認する(主体={name}, 対象={doc}) = ?",
+                          f"事実 F1: 確認(主体={name}, 対象={doc}) = 真\n質問 Q1: 確認(主体={name}, 対象={doc}) = ?",
                           "L0", "FACT/QUERY", "residual", "register", "honorific")
         if e:
             ex.append(e)
@@ -144,7 +144,7 @@ def _l0():
         tid += 1
         e = _make_example(f"dv2-l0-r-{tid:03d}",
                           f"{name}が{doc}を承認するとは限らない。",
-                          f"事実 F1: 承認する(主体={name}, 対象={doc}) = 不明",
+                          f"事実 F1: 承認(主体={name}, 対象={doc}) = 不明",
                           "L0", "FACT", "residual", "none", "formal")
         if e:
             ex.append(e)
@@ -155,7 +155,7 @@ def _l0():
         tid += 1
         e = _make_example(f"dv2-l0-r-{tid:03d}",
                           f"{name}はおそらく{doc}を作成しただろう。{name}は{doc}を作成したか？",
-                          f"事実 F1: 作成する(主体={name}, 対象={doc}) = 推定真\n質問 Q1: 作成する(主体={name}, 対象={doc}) = ?",
+                          f"事実 F1: 作成(主体={name}, 対象={doc}) = 推定真\n質問 Q1: 作成(主体={name}, 対象={doc}) = ?",
                           "L0", "FACT/QUERY", "residual", "none", "formal")
         if e:
             ex.append(e)
@@ -167,7 +167,7 @@ def _l0():
         tid += 1
         e = _make_example(f"dv2-l0-r-{tid:03d}",
                           f"{name}は{doc}を提出すべきだ。{name}は{doc}を提出すべきか？",
-                          f"事実 F1: 提出する(主体={name}, 対象={doc}, 義務) = 真\n質問 Q1: 提出する(主体={name}, 対象={doc}, 義務) = ?",
+                          f"事実 F1: 提出(主体={name}, 対象={doc}, 義務) = 真\n質問 Q1: 提出(主体={name}, 対象={doc}, 義務) = ?",
                           "L0", "FACT/QUERY", "residual", "none", "formal")
         if e:
             ex.append(e)

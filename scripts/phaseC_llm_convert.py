@@ -106,7 +106,7 @@ JIR is a line-oriented logical representation. Key syntax:
 
 Truth values: 真, 偽, 推定真, 推定偽, 不明
 Roles: 主体, 対象, 相手, 場所, 時点, 目的, 値, 左, 右, 可能, 義務, 禁止
-Modality markers go inside the argument list: 提出する(主体=太郎, 可能)
+Modality markers go inside the argument list: 提出(主体=太郎, 可能)
 
 CRITICAL RULES:
 1. Output ONLY the JIR text. No markdown, no explanation, no ``` fences.
@@ -134,27 +134,27 @@ FEW_SHOT_EXAMPLES: list[dict[str, str]] = [
     # L0: Simple fact + question
     {
         "input": "佐藤が報告書を提出した。佐藤は報告書を提出したか？",
-        "output": "事実 F1: 提出する(主体=佐藤, 対象=報告書) = 真\n質問 Q1: 提出する(主体=佐藤, 対象=報告書) = ?",
+        "output": "事実 F1: 提出(主体=佐藤, 対象=報告書) = 真\n質問 Q1: 提出(主体=佐藤, 対象=報告書) = ?",
     },
     # L0: Negation
     {
         "input": "花子は報告書を確認していない。花子は報告書を確認したか？",
-        "output": "事実 F1: 確認する(主体=花子, 対象=報告書) = 偽\n質問 Q1: 確認する(主体=花子, 対象=報告書) = ?",
+        "output": "事実 F1: 確認(主体=花子, 対象=報告書) = 偽\n質問 Q1: 確認(主体=花子, 対象=報告書) = ?",
     },
     # L0: Unknown
     {
         "input": "次郎が申請を承認するとは限らない。",
-        "output": "事実 F1: 承認する(主体=次郎, 対象=申請) = 不明",
+        "output": "事実 F1: 承認(主体=次郎, 対象=申請) = 不明",
     },
     # L0: Presumed true
     {
         "input": "部長は既に帰宅したに違いない。部長は帰宅したか？",
-        "output": "事実 F1: 帰宅する(主体=部長) = 推定真\n質問 Q1: 帰宅する(主体=部長) = ?",
+        "output": "事実 F1: 帰宅(主体=部長) = 推定真\n質問 Q1: 帰宅(主体=部長) = ?",
     },
     # L0: Modality
     {
         "input": "社員は日報を提出すべきだ。社員は日報を提出すべきか？",
-        "output": "事実 F1: 提出する(主体=社員, 対象=日報, 義務) = 真\n質問 Q1: 提出する(主体=社員, 対象=日報, 義務) = ?",
+        "output": "事実 F1: 提出(主体=社員, 対象=日報, 義務) = 真\n質問 Q1: 提出(主体=社員, 対象=日報, 義務) = ?",
     },
     # L1: Rule + fact + question
     {
@@ -179,7 +179,7 @@ FEW_SHOT_EXAMPLES: list[dict[str, str]] = [
     # L4: Exists quantifier
     {
         "input": "太郎と花子と次郎は候補者である。太郎は書類を提出した。候補者のうち誰かが書類を提出したか？",
-        "output": "事実 D1: 候補者(主体=太郎) = 真\n事実 D2: 候補者(主体=花子) = 真\n事実 D3: 候補者(主体=次郎) = 真\n事実 F1: 提出する(主体=太郎, 対象=書類) = 真\n量化 Q1: 存在 ?X in 候補者: 提出する(主体=?X, 対象=書類) = 真",
+        "output": "事実 D1: 候補者(主体=太郎) = 真\n事実 D2: 候補者(主体=花子) = 真\n事実 D3: 候補者(主体=次郎) = 真\n事実 F1: 提出(主体=太郎, 対象=書類) = 真\n量化 Q1: 存在 ?X in 候補者: 提出(主体=?X, 対象=書類) = 真",
     },
     # L4: Only/限定
     {

@@ -453,9 +453,29 @@ manifest に版を載せる    materialization audit / boundary manifest / 行�
 
 ### G3b — 均衡開発評価セット
 
-Status: **not started**
+Status: **completed**（2026-08-05）
 Track: 言語（データ）
 Depends on: G3a
+
+成果物: `examples/v2_dev_v4.jsonl`（409 例）。報告は
+[v2-g3b-devset-v4.md](reports/v2-g3b-devset-v4.md)。
+
+```text
+ゲート                     結果
+L0 の占有率 <= 30%          22.0%
+各層 >= 50 件               L0=90, L1=51, L2=53, L3=55, L4=51, L5=54, L6=55
+同一テンプレート <= 5%       2.4%
+述語 / 行 >= 1.0            1.33（543 述語 / 409 行）
+契約 v1 適合                違反 0
+封印済み集合・dev_v3 と重複  0
+禁止（この上で規則を直さない） tests/test_devset_v4.py は分布だけを固定し、
+                            スコアの下限を固定しない
+```
+
+**この集合で測った規則層は content 109/409 = 26.7%。**
+消費済み凍結 PhaseA の 26.8% とほぼ一致し、同じコードの calibration 87.0% とは
+大きく食い違う。差はコードではなく集合の作りにある（calibration は 1187 件中
+1000 件が L0 で、少数のテンプレートの言い換えである）。
 
 目的: 能力層・文体・語彙・構文が均衡し、テンプレート同族でない開発評価を作る。
 

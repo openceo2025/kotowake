@@ -109,8 +109,8 @@ def _l0_simple_facts():
                 "id": f"dev-l0-e-{tid:03d}",
                 "input": f"{name}が{doc}を作成した。{name}は{doc}を作成したか？",
                 "target_jir": (
-                    f"事実 F1: 作成する(主体={name}, 対象={doc}) = 真\n"
-                    f"質問 Q1: 作成する(主体={name}, 対象={doc}) = ?"
+                    f"事実 F1: 作成(主体={name}, 対象={doc}) = 真\n"
+                    f"質問 Q1: 作成(主体={name}, 対象={doc}) = ?"
                 ),
                 "metadata": {"capability": "L0", "operator": "FACT/QUERY",
                              "register": "formal", "hardness": "easy",
@@ -125,8 +125,8 @@ def _l0_simple_facts():
                 "id": f"dev-l0-e-{tid:03d}",
                 "input": f"{name}は{doc}を確認していない。{name}は{doc}を確認したか？",
                 "target_jir": (
-                    f"事実 F1: 確認する(主体={name}, 対象={doc}) = 偽\n"
-                    f"質問 Q1: 確認する(主体={name}, 対象={doc}) = ?"
+                    f"事実 F1: 確認(主体={name}, 対象={doc}) = 偽\n"
+                    f"質問 Q1: 確認(主体={name}, 対象={doc}) = ?"
                 ),
                 "metadata": {"capability": "L0", "operator": "FACT/QUERY",
                              "register": "formal", "hardness": "easy",
@@ -141,8 +141,8 @@ def _l0_simple_facts():
                 "id": f"dev-l0-e-{tid:03d}",
                 "input": f"{name}は{doc}を提出すべきだ。{name}は{doc}を提出すべきか？",
                 "target_jir": (
-                    f"事実 F1: 提出する(主体={name}, 対象={doc}, 義務) = 真\n"
-                    f"質問 Q1: 提出する(主体={name}, 対象={doc}, 義務) = ?"
+                    f"事実 F1: 提出(主体={name}, 対象={doc}, 義務) = 真\n"
+                    f"質問 Q1: 提出(主体={name}, 対象={doc}, 義務) = ?"
                 ),
                 "metadata": {"capability": "L0", "operator": "FACT/QUERY",
                              "register": "formal", "hardness": "easy",
@@ -162,8 +162,8 @@ def _l0_register_variants():
         "id": f"dev-l0-r-{tid:03d}",
         "input": "大田、品質記録確認済。大田は品質記録を確認したか？",
         "target_jir": (
-            "事実 F1: 確認する(主体=大田, 対象=品質記録) = 真\n"
-            "質問 Q1: 確認する(主体=大田, 対象=品質記録) = ?"
+            "事実 F1: 確認(主体=大田, 対象=品質記録) = 真\n"
+            "質問 Q1: 確認(主体=大田, 対象=品質記録) = ?"
         ),
         "metadata": {"capability": "L0", "operator": "FACT/QUERY",
                      "register": "colloquial", "hardness": "residual",
@@ -176,8 +176,8 @@ def _l0_register_variants():
         "id": f"dev-l0-r-{tid:03d}",
         "input": "石川様が稟議書をご確認なさいました。石川様は稟議書をご確認なさいましたか？",
         "target_jir": (
-            "事実 F1: 確認する(主体=石川, 対象=稟議書) = 真\n"
-            "質問 Q1: 確認する(主体=石川, 対象=稟議書) = ?"
+            "事実 F1: 確認(主体=石川, 対象=稟議書) = 真\n"
+            "質問 Q1: 確認(主体=石川, 対象=稟議書) = ?"
         ),
         "metadata": {"capability": "L0", "operator": "FACT/QUERY",
                      "register": "honorific", "hardness": "residual",
@@ -190,7 +190,7 @@ def _l0_register_variants():
         examples.append({
             "id": f"dev-l0-r-{tid:03d}",
             "input": f"{name}が稟議書を承認するとは限らない。",
-            "target_jir": f"事実 F1: 承認する(主体={name}, 対象=稟議書) = 不明",
+            "target_jir": f"事実 F1: 承認(主体={name}, 対象=稟議書) = 不明",
             "metadata": {"capability": "L0", "operator": "FACT",
                          "register": "formal", "hardness": "residual",
                          "residual_type": "none", "source": "dev_pool"},
@@ -202,7 +202,7 @@ def _l0_register_variants():
         examples.append({
             "id": f"dev-l0-r-{tid:03d}",
             "input": f"{name}は既に検収書を作成したに違いない。",
-            "target_jir": f"事実 F1: 作成する(主体={name}, 対象=検収書) = 推定真",
+            "target_jir": f"事実 F1: 作成(主体={name}, 対象=検収書) = 推定真",
             "metadata": {"capability": "L0", "operator": "FACT",
                          "register": "formal", "hardness": "residual",
                          "residual_type": "none", "source": "dev_pool"},
@@ -223,24 +223,24 @@ def _l0_paraphrase():
     templates = [
         # (input, target_jir)
         ("{name}は{obj}の確認を終えた。{name}は{obj}を確認したか？",
-         "事実 F1: 確認する(主体={name}, 対象={obj}) = 真\n質問 Q1: 確認する(主体={name}, 対象={obj}) = ?"),
+         "事実 F1: 確認(主体={name}, 対象={obj}) = 真\n質問 Q1: 確認(主体={name}, 対象={obj}) = ?"),
         ("{name}による{obj}の確認が完了した。{name}は{obj}を確認したか？",
-         "事実 F1: 確認する(主体={name}, 対象={obj}) = 真\n質問 Q1: 確認する(主体={name}, 対象={obj}) = ?"),
+         "事実 F1: 確認(主体={name}, 対象={obj}) = 真\n質問 Q1: 確認(主体={name}, 対象={obj}) = ?"),
         ("{obj}は{name}が確認済みだ。{name}は{obj}を確認したか？",
-         "事実 F1: 確認する(主体={name}, 対象={obj}) = 真\n質問 Q1: 確認する(主体={name}, 対象={obj}) = ?"),
+         "事実 F1: 確認(主体={name}, 対象={obj}) = 真\n質問 Q1: 確認(主体={name}, 対象={obj}) = ?"),
         ("{name}は{obj}に目を通した。{name}は{obj}を確認したか？",
-         "事実 F1: 確認する(主体={name}, 対象={obj}) = 真\n質問 Q1: 確認する(主体={name}, 対象={obj}) = ?"),
+         "事実 F1: 確認(主体={name}, 対象={obj}) = 真\n質問 Q1: 確認(主体={name}, 対象={obj}) = ?"),
         ("{name}が{obj}をチェックした。{name}は{obj}を確認したか？",
-         "事実 F1: 確認する(主体={name}, 対象={obj}) = 真\n質問 Q1: 確認する(主体={name}, 対象={obj}) = ?"),
+         "事実 F1: 確認(主体={name}, 対象={obj}) = 真\n質問 Q1: 確認(主体={name}, 対象={obj}) = ?"),
         ("{obj}について{name}の確認が取れた。{name}は{obj}を確認したか？",
-         "事実 F1: 確認する(主体={name}, 対象={obj}) = 真\n質問 Q1: 確認する(主体={name}, 対象={obj}) = ?"),
+         "事実 F1: 確認(主体={name}, 対象={obj}) = 真\n質問 Q1: 確認(主体={name}, 対象={obj}) = ?"),
         # Predicate variants
         ("{name}が{obj}を作成済みである。{name}は{obj}を作成したか？",
-         "事実 F1: 作成する(主体={name}, 対象={obj}) = 真\n質問 Q1: 作成する(主体={name}, 対象={obj}) = ?"),
+         "事実 F1: 作成(主体={name}, 対象={obj}) = 真\n質問 Q1: 作成(主体={name}, 対象={obj}) = ?"),
         ("{name}は{obj}の作成を完了した。{name}は{obj}を作成したか？",
-         "事実 F1: 作成する(主体={name}, 対象={obj}) = 真\n質問 Q1: 作成する(主体={name}, 対象={obj}) = ?"),
+         "事実 F1: 作成(主体={name}, 対象={obj}) = 真\n質問 Q1: 作成(主体={name}, 対象={obj}) = ?"),
         ("{name}により{obj}が作成された。{name}は{obj}を作成したか？",
-         "事実 F1: 作成する(主体={name}, 対象={obj}) = 真\n質問 Q1: 作成する(主体={name}, 対象={obj}) = ?"),
+         "事実 F1: 作成(主体={name}, 対象={obj}) = 真\n質問 Q1: 作成(主体={name}, 対象={obj}) = ?"),
     ]
 
     names = ["横山", "杉本", "前田", "原田", "宮本"]

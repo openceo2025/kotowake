@@ -137,7 +137,7 @@ DOMAINS: tuple[Domain, ...] = (
             Condition("数量", "が", "食い違った", "数量相違()", "食い違う"),
         ),
         (
-            Consequence("代替品を案内する", "案内する(対象=代替品)"),
+            Consequence("代替品を案内する", "案内(対象=代替品)"),
             Consequence("発注を起こす", "起こす(対象=発注)"),
             Consequence("出荷を止める", "止める(対象=出荷)"),
         ),
@@ -150,7 +150,7 @@ DOMAINS: tuple[Domain, ...] = (
         ),
         (
             Consequence("出荷を認める", "認める(対象=出荷)"),
-            Consequence("受取証を交付する", "交付する(対象=受取証)"),
+            Consequence("受取証を交付する", "交付(対象=受取証)"),
         ),
     ),
     Domain(
@@ -162,7 +162,7 @@ DOMAINS: tuple[Domain, ...] = (
             Condition("身分証", "が", "示された", "身分証提示()", "示す"),
         ),
         (
-            Consequence("受理する", "受理する()"),
+            Consequence("受理する", "受理()"),
             Consequence("手続を進める", "進める(対象=手続)"),
         ),
     ),
@@ -189,7 +189,7 @@ DOMAINS: tuple[Domain, ...] = (
             Condition("警報", "が", "出された", "警報発令()", "出す"),
         ),
         (
-            Consequence("堰を開放する", "開放する(対象=堰)"),
+            Consequence("堰を開放する", "開放(対象=堰)"),
             Consequence("避難を呼びかける", "呼びかける(対象=避難)"),
         ),
     ),
@@ -200,7 +200,7 @@ DOMAINS: tuple[Domain, ...] = (
             Condition("振動", "が", "基準を超えた", "振動超過()", "超える"),
         ),
         (
-            Consequence("操業を停止する", "停止する(対象=操業)"),
+            Consequence("操業を停止する", "停止(対象=操業)"),
             Consequence("防音を施す", "施す(対象=防音)"),
         ),
     ),
@@ -230,7 +230,7 @@ DOMAINS: tuple[Domain, ...] = (
         ),
         (
             Consequence("出荷を認める", "認める(対象=出荷)"),
-            Consequence("結果を公開する", "公開する(対象=結果)"),
+            Consequence("結果を公開する", "公開(対象=結果)"),
         ),
     ),
     # 実務に就けるのは研修を終えた者である。会費や助成要件では就けない。
@@ -243,7 +243,7 @@ DOMAINS: tuple[Domain, ...] = (
         (
             # v1 は 就く(相手=実務)。実務は人ではないので 相手 は誤り。
             Consequence("実務に就ける", "就く(方向=実務, 可能)"),
-            Consequence("修了証を交付する", "交付する(対象=修了証)"),
+            Consequence("修了証を交付する", "交付(対象=修了証)"),
         ),
     ),
     Domain(
@@ -288,7 +288,7 @@ DOMAINS: tuple[Domain, ...] = (
             Condition("与信", "が", "限度を超えた", "与信超過()", "超える"),
         ),
         (
-            Consequence("借換を検討する", "検討する(対象=借換)"),
+            Consequence("借換を検討する", "検討(対象=借換)"),
             Consequence("取引を止める", "止める(対象=取引)"),
         ),
     ),
@@ -300,7 +300,7 @@ DOMAINS: tuple[Domain, ...] = (
         ),
         (
             Consequence("減産に踏み切る", "踏み切る(方向=減産)"),
-            Consequence("在庫を圧縮する", "圧縮する(対象=在庫)"),
+            Consequence("在庫を圧縮する", "圧縮(対象=在庫)"),
         ),
     ),
     Domain(
@@ -311,8 +311,8 @@ DOMAINS: tuple[Domain, ...] = (
             Condition("回線", "が", "切れた", "回線断()", "切れる"),
         ),
         (
-            Consequence("操業を停止する", "停止する(対象=操業)"),
-            Consequence("復旧を優先する", "優先する(対象=復旧)"),
+            Consequence("操業を停止する", "停止(対象=操業)"),
+            Consequence("復旧を優先する", "優先(対象=復旧)"),
         ),
     ),
     Domain(
@@ -324,7 +324,7 @@ DOMAINS: tuple[Domain, ...] = (
         ),
         (
             Consequence("組版に回す", "回す(方向=組版)"),
-            Consequence("結果を公開する", "公開する(対象=結果)"),
+            Consequence("結果を公開する", "公開(対象=結果)"),
         ),
     ),
     Domain(
@@ -335,7 +335,7 @@ DOMAINS: tuple[Domain, ...] = (
         ),
         (
             Consequence("引き渡す", "引き渡す()"),
-            Consequence("受取証を交付する", "交付する(対象=受取証)"),
+            Consequence("受取証を交付する", "交付(対象=受取証)"),
         ),
     ),
     Domain(
@@ -346,7 +346,7 @@ DOMAINS: tuple[Domain, ...] = (
             Condition("鍵", "が", "返された", "鍵返却()", "返す"),
         ),
         (
-            Consequence("什器を返却する", "返却する(対象=什器)"),
+            Consequence("什器を返却する", "返却(対象=什器)"),
             Consequence("貸出を締め切る", "締め切る(対象=貸出)"),
         ),
     ),
@@ -358,7 +358,7 @@ DOMAINS: tuple[Domain, ...] = (
         ),
         (
             Consequence("入館できる", "入館(可能)"),
-            Consequence("案内を再開する", "再開する(対象=案内)"),
+            Consequence("案内を再開する", "再開(対象=案内)"),
         ),
     ),
     Domain(
@@ -381,7 +381,7 @@ DOMAINS: tuple[Domain, ...] = (
             Condition("汚損", "が", "見つかった", "汚損発見()", "見つかる"),
         ),
         (
-            Consequence("代替品を案内する", "案内する(対象=代替品)"),
+            Consequence("代替品を案内する", "案内(対象=代替品)"),
             Consequence("出荷を止める", "止める(対象=出荷)"),
         ),
     ),
@@ -392,7 +392,7 @@ DOMAINS: tuple[Domain, ...] = (
             Condition("利益", "が", "相反した", "利益相反()", "相反する"),
         ),
         (
-            Consequence("報告する", "報告する()"),
+            Consequence("報告する", "報告()"),
             Consequence("取引を止める", "止める(対象=取引)"),
         ),
     ),
