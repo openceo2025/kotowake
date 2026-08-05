@@ -53,6 +53,15 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="保守ゲート下の到達可能な純増")
     ap.add_argument("--dataset", default="examples/v2_dev_v4.jsonl")
     ap.add_argument("--max-candidates", type=int, default=64)
+    ap.add_argument(
+        "--gate",
+        choices=("failure", "ambiguity"),
+        default="failure",
+        help=(
+            "failure: 規則層が失敗を認めたとき開く（現行）/ "
+            "ambiguity: 規則層が既定値を選んだとき開く（提案）"
+        ),
+    )
     ap.add_argument("--report", default="")
     args = ap.parse_args()
 
@@ -73,12 +82,8 @@ def main() -> int:
             rule = natural_to_jir(str(record["input"]))
         except Exception:
             rule = ""
-        opened, reason = gate_is_open(rule)
         if uncovered_tokens(str(record["input"]), rule):
             counts["uncovered"] += 1
-        counts["n"] += 1
-        counts["open" if opened else "closed"] += 1
-        reasons[reason] += 1
 
         rule_ok = content_match(gold, rule)
         counts["rule_ok"] += int(rule_ok)
@@ -86,6 +91,17 @@ def main() -> int:
             str(record["input"]), rule, max_candidates=args.max_candidates
         )
         oracle_ok = any(content_match(gold, c.jir) for c in pool)
+
+        if args.gate == "failure":
+            opened, reason = gate_is_open(rule)
+        else:
+            # 提案ゲート: 規則層が既定値を選んだ場所でだけ開く。
+            # 型付き候補が 1 つでも立つことが「選んだ」ことの機械的な印である。
+            opened = len(pool) > 1
+            reason = "既定値を選んでいる" if opened else "読みが一意に決まる"
+        counts["n"] += 1
+        counts["open" if opened else "closed"] += 1
+        reasons[reason] += 1
 
         if opened:
             # ゲートが開いた件だけが、順位づけで動きうる。
