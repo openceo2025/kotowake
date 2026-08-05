@@ -58,6 +58,8 @@ class TestPolicyResolution:
             "calibration-20260801-v2",
             "train-active-v4",
             "calibration-20260805-v3",
+            "train-active-v5",
+            "calibration-20260806-v4",
         }
 
     def test_every_artifact_declares_its_annotation_contract(self):
@@ -66,7 +68,7 @@ class TestPolicyResolution:
             assert contract_of(name)
 
     def test_mixing_contract_versions_is_refused(self):
-        assert require_same_contract("train-active-v4", "calibration-20260805-v3")
+        assert require_same_contract("train-active-v5", "calibration-20260806-v4")
         with pytest.raises(PolicyError, match="注釈契約の版が混在"):
             require_same_contract("train-active-v3", "calibration-20260805-v3")
 

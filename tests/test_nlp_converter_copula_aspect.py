@@ -144,7 +144,7 @@ class TestAspectualCompletionFolds:
 
     def test_unmodified_subject_is_not_folded(self):
         # 「作業が完了した」の 作業 は連体修飾を持たない。畳み込まない。
-        assert jir("作業が完了した。") == "事実 F1: 完了(主体=作業) = 真"
+        assert jir("作業が完了した。") == "事実 F1: 完了(対象=作業) = 真"
 
     def test_negation_survives_folding(self):
         assert jir("工事は完了していない。") == "事実 F1: 完了(主体=工事) = 偽"

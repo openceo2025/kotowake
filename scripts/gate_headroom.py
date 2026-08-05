@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -28,7 +29,29 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from kotowake.evaluation.v2 import evaluate_jir_prediction
 from kotowake.nlp.converter import natural_to_jir
 from kotowake.v2.p4_100.arms import gate_reason, uncovered_tokens
-from kotowake.v2.typed_candidates import typed_candidates
+from kotowake.v2.typed_candidates import particle_after, typed_candidates
+
+
+_ATOM = re.compile(r"[^\s(){}=,]+\((?P<args>[^()]*)\)")
+
+
+def _has_ni_slot(sentence: str, jir: str) -> bool:
+    """「に」に付いた値へ役割を与えているアトムがあるか。
+
+    「に」は 相手 / 場所 / 時点 / 目的 / 方向 のどれにもなる。
+    規則層はそこで既定値を選んでおり、選んだ場所が開ける場所である。
+    """
+    for match in _ATOM.finditer(jir):
+        for part in match.group("args").split(","):
+            part = part.strip()
+            if "=" not in part:
+                continue
+            _role, value = part.split("=", 1)
+            value = value.strip()
+            if value and not value.startswith("?"):
+                if particle_after(sentence, value) == "に":
+                    return True
+    return False
 
 
 def content_match(gold: str, candidate: str) -> bool:
@@ -55,11 +78,12 @@ def main() -> int:
     ap.add_argument("--max-candidates", type=int, default=64)
     ap.add_argument(
         "--gate",
-        choices=("failure", "ambiguity"),
+        choices=("failure", "ambiguity", "ni"),
         default="failure",
         help=(
             "failure: 規則層が失敗を認めたとき開く（現行）/ "
-            "ambiguity: 規則層が既定値を選んだとき開く（提案）"
+            "ambiguity: 型付き候補が立つとき開く（広い）/ "
+            "ni: 「に」の役割を選んだときだけ開く（CLAUDE.md §2.2 が NN へ割り当てた箇所）"
         ),
     )
     ap.add_argument("--report", default="")
@@ -94,11 +118,16 @@ def main() -> int:
 
         if args.gate == "failure":
             opened, reason = gate_is_open(rule)
-        else:
-            # 提案ゲート: 規則層が既定値を選んだ場所でだけ開く。
+        elif args.gate == "ambiguity":
+            # 規則層が既定値を選んだ場所でだけ開く。
             # 型付き候補が 1 つでも立つことが「選んだ」ことの機械的な印である。
             opened = len(pool) > 1
             reason = "既定値を選んでいる" if opened else "読みが一意に決まる"
+        else:
+            # 「に」に限る。CLAUDE.md §2.2 が NN 補助と名指しした唯一の多義であり、
+            # 実測でも規則層が最も弱い（dev_v4 で 21 スロット中 7 一致）。
+            opened = _has_ni_slot(str(record["input"]), rule)
+            reason = "「に」の役割を選んでいる" if opened else "「に」の選択が無い"
         counts["n"] += 1
         counts["open" if opened else "closed"] += 1
         reasons[reason] += 1

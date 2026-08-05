@@ -1,0 +1,104 @@
+{
+ "schema_version": "kotowake.r6-migration.v1",
+ "decisions": "docs/contract/r6-decisions.json",
+ "moved_predicates": {
+  "点灯": "対象",
+  "作動": "対象",
+  "溢れる": "対象",
+  "折れる": "対象",
+  "成立": "対象",
+  "認可": "対象",
+  "有給休暇認可": "対象"
+ },
+ "migrated_at": "2026-08-05T22:07:23.385876+00:00",
+ "totals": {
+  "records": 11976,
+  "changed": 61,
+  "parse_break": 0
+ },
+ "files": [
+  {
+   "path": "examples/v2_corpus_train.jsonl",
+   "records": 2283,
+   "changed": 14,
+   "parse_break": 0,
+   "sha256_before": "8e4c5a25b696d386fee7bd0e4b0703a67da764aa124d880725f4563db2923c0d",
+   "sha256_after": "fd5d77bf842fa53ab1122a60babf16ed801f6ba056283f80962d0a8c01d43ef2",
+   "violations_after": 0
+  },
+  {
+   "path": "examples/v2_corpus_train_tierfix_v3.jsonl",
+   "records": 2281,
+   "changed": 14,
+   "parse_break": 0,
+   "sha256_before": "6cb8968ae55f5ea0adde8252369bb893e27e4ce3bdbea16a4b9106aef3f42bff",
+   "sha256_after": "3a0fcdb1e796891a6758b1042c44e76ba8f019172e036f232feecd150b145f91",
+   "violations_after": 0
+  },
+  {
+   "path": "examples/v2_corpus_train_tierfix_v4.jsonl",
+   "records": 2281,
+   "changed": 14,
+   "parse_break": 0,
+   "sha256_before": "71ba3d4e7421ba5ca9f0ceee1d9cb89140a2f8b018d1f73c7d06b4035e9e28c1",
+   "sha256_after": "8b13a82809a62cb81a52ca492add3433db26cd2c0a68c6fa1431a42c5e855e6e",
+   "violations_after": 0
+  },
+  {
+   "path": "examples/v2_corpus_train_v1.jsonl",
+   "records": 2372,
+   "changed": 14,
+   "parse_break": 0,
+   "sha256_before": "72e55165a6f7b6e3e33cc851b9efe4bc00d9c1dfbd8c970cc5541c2600e5d01e",
+   "sha256_after": "ce235912d5de68e02ed1298bc140eb0579f570e05f753e8dcb5cf07db960a262",
+   "violations_after": 0
+  },
+  {
+   "path": "examples/v2_dev_pool_v2.jsonl",
+   "records": 90,
+   "changed": 2,
+   "parse_break": 0,
+   "sha256_before": "6902bb8d3f36b9db10d2f3cc0a00b3dfef061ac3ae05adce2a18445b341a71f1",
+   "sha256_after": "983098fabff7cb7e345323a56e36f167b94d31080f7c63e77e85115407a596d2",
+   "violations_after": 0
+  },
+  {
+   "path": "examples/v2_dev_v3.jsonl",
+   "records": 394,
+   "changed": 1,
+   "parse_break": 0,
+   "sha256_before": "8ed6d0d9f3c80338cc6fdc8a541965479fc6c9c0a0f0ecf0f40d866fd6ba7490",
+   "sha256_after": "a4a0f5438efee55602b01eaa746a8ddb5b347f05c112c6a6581c45adf46fbaad",
+   "violations_after": 0
+  },
+  {
+   "path": "examples/v2_dev_v4.jsonl",
+   "records": 409,
+   "changed": 2,
+   "parse_break": 0,
+   "sha256_before": "a7731c73bb0a59b61af5603e9bf276621cf2803358aa29c6ee3e936b5b07308f",
+   "sha256_after": "2f7c20f2de601a43400d43b39893416be0178afc13857a045347ffa49ffed888",
+   "violations_after": 0
+  }
+ ],
+ "held": [
+  "examples/blind_v2/kotowake-blind-v2-20260801-v3.public.jsonl",
+  "examples/evaluation_v2/20260801-v1/calibration.candidates.jsonl",
+  "examples/evaluation_v2/20260801-v1/calibration.v2.jsonl",
+  "examples/evaluation_v2/20260801-v1/internal_test.candidates.jsonl",
+  "examples/evaluation_v2/20260801-v1/internal_test.v2.jsonl",
+  "examples/evaluation_v2/20260801-v2/calibration.candidates.jsonl",
+  "examples/evaluation_v2/20260801-v2/calibration.v2.jsonl",
+  "examples/evaluation_v2/20260801-v2/internal_test.candidates.jsonl",
+  "examples/evaluation_v2/20260801-v2/internal_test.v2.jsonl",
+  "examples/evaluation_v2/20260805-v3/calibration.candidates.jsonl",
+  "examples/evaluation_v2/20260805-v3/calibration.v2.jsonl",
+  "examples/evaluation_v2/20260805-v3/internal_test.candidates.jsonl",
+  "examples/evaluation_v2/20260805-v3/internal_test.v2.jsonl",
+  "examples/v2_corpus_dev_tierfix_v4.jsonl",
+  "examples/v2_corpus_train_v2.jsonl",
+  "examples/v2_corpus_train_v3.jsonl",
+  "examples/v2_corpus_train_v4.jsonl",
+  "examples/v2_eval_phaseA.jsonl"
+ ]
+}

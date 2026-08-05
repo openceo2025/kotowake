@@ -74,15 +74,40 @@ class TestItIsASuspicionNotAVerdict:
         assert all(isinstance(item, tuple) and len(item) == 2 for item in result)
 
 
-class TestTheQuarantineIsRecorded:
-    PATH = Path(__file__).resolve().parents[1] / "docs/contract/contract-r6-quarantine.json"
+class TestEveryFlaggedPredicateHasADecision:
+    """隔離が空であることが目標の状態である。"""
 
-    def test_it_exists_and_is_excluded_from_scoring(self):
+    ROOT = Path(__file__).resolve().parents[1]
+    QUARANTINE = ROOT / "docs/contract/contract-r6-quarantine.json"
+    DECISIONS = ROOT / "docs/contract/r6-decisions.json"
+
+    def test_the_decision_list_records_a_reason_for_each(self):
         import json
 
-        if not self.PATH.is_file():
+        data = json.loads(self.DECISIONS.read_text(encoding="utf-8"))
+        assert data["decisions"]
+        for entry in data["decisions"]:
+            assert entry["predicate"]
+            assert entry["role"] in ("主体", "対象")
+            assert entry["kind"] in ("event", "class")
+            assert entry["reason"]
+
+    def test_nothing_is_left_undecided(self):
+        # 隔離が空なのは「見逃した」ではなく「全部決めた」である。
+        import json
+
+        if not self.QUARANTINE.is_file():
             pytest.skip("R6 隔離リストが無い")
-        held = json.loads(self.PATH.read_text(encoding="utf-8"))
+        held = json.loads(self.QUARANTINE.read_text(encoding="utf-8"))
         assert held["excluded_from_scoring"] is True
         assert "R6" in held["annotation_contract"]
-        assert sum(held["counts"].values()) > 0
+        assert sum(held["counts"].values()) == 0
+
+    def test_a_new_predicate_would_be_flagged(self):
+        # 空なのは条件が壊れたからではない。決定リストに無い述語は挙がる。
+        from contract_r6_audit import undecided_slots
+
+        found = undecided_slots(
+            "変圧器が発熱した。", "事実 F1: 発熱(主体=変圧器) = 真"
+        )
+        assert ("発熱", "変圧器") in found

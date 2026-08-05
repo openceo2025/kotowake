@@ -127,6 +127,35 @@ CALIBRATION_20260805_V3 = DatasetPolicy(
     audit_key="calibration_v2",
 )
 
+# ---- R6（主体は動作主）を反映した版 ---------------------------------------
+#
+# 深層格の定義を決めたので、gold の書き方が変わった。旧版はやはり残す。
+
+TRAIN_ACTIVE_V5 = DatasetPolicy(
+    name="train-active-v5",
+    dataset_path="examples/v2_corpus_train_v5.jsonl",
+    dataset_id="active-train-v5",
+    role="train",
+    record_count=2370,
+    boundary_path="docs/evaluation/v2-boundaries/train-active-v5.boundary.json",
+    boundary_commitment=(
+        "sha256:cae4de2c2b3bb1147616eb15c82e1dbd46d9648d03e5c54af0a30d5c9e595d43"
+    ),
+)
+
+CALIBRATION_20260806_V4 = DatasetPolicy(
+    name="calibration-20260806-v4",
+    dataset_path="examples/evaluation_v2/20260806-v4/calibration.v2.jsonl",
+    dataset_id="calibration",
+    role="calibration",
+    record_count=1187,
+    audit_path="examples/evaluation_v2/20260806-v4/materialization-audit.json",
+    audit_commitment=(
+        "sha256:8feac06485fd214ab6910b74dee0252f79170c06785ed32d717ab6106ee9dfdc"
+    ),
+    audit_key="calibration_v2",
+)
+
 EVALUATION_POLICIES: dict[str, DatasetPolicy] = {
     policy.name: policy
     for policy in (
@@ -134,6 +163,8 @@ EVALUATION_POLICIES: dict[str, DatasetPolicy] = {
         CALIBRATION_20260801_V2,
         TRAIN_ACTIVE_V4,
         CALIBRATION_20260805_V3,
+        TRAIN_ACTIVE_V5,
+        CALIBRATION_20260806_V4,
     )
 }
 
@@ -144,6 +175,8 @@ ANNOTATION_CONTRACT: dict[str, str] = {
     CALIBRATION_20260801_V2.name: "jir-annotation-contract.v0",
     TRAIN_ACTIVE_V4.name: "jir-annotation-contract.v1",
     CALIBRATION_20260805_V3.name: "jir-annotation-contract.v1",
+    TRAIN_ACTIVE_V5.name: "jir-annotation-contract.v1+R6",
+    CALIBRATION_20260806_V4.name: "jir-annotation-contract.v1+R6",
 }
 
 

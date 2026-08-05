@@ -23,8 +23,39 @@ from kotowake.v2.typed_candidates import is_stative, particle_after
 
 _ATOM = re.compile(r"(?P<pred>[^\s(){}=,]+)\((?P<args>[^()]*)\)")
 
-# 読まない集合。
-FORBIDDEN = ("v2_eval_phaseA", "blind", "20260801-v1", "20260801-v2")
+# 読まない集合。旧版の評価パッケージも見ない（決着前の写しであり、
+# 挙げても「もう直した箇所」を毎回並べるだけになる）。
+FORBIDDEN = (
+    "v2_eval_phaseA",
+    "blind",
+    "20260801-v1",
+    "20260801-v2",
+    "20260805-v3",
+)
+
+DECISIONS = Path(__file__).resolve().parent.parent / "docs/contract/r6-decisions.json"
+
+
+def decided_predicates() -> set[str]:
+    """既に判断を下した述語。挙げるのは**まだ決めていないもの**だけである。
+
+    決定済みを挙げ続ければ、監査は「直すべき箇所」ではなく
+    「条件に当たる箇所」の一覧になり、読む理由が無くなる。
+    """
+    if not DECISIONS.is_file():
+        return set()
+    data = json.loads(DECISIONS.read_text(encoding="utf-8"))
+    return {entry["predicate"] for entry in data["decisions"]}
+
+
+def undecided_slots(sentence: str, jir: str) -> list[tuple[str, str]]:
+    """まだ判断していない述語のスロットだけを返す。"""
+    decided = decided_predicates()
+    return [
+        (predicate, value)
+        for predicate, value in suspect_slots(sentence, jir)
+        if predicate not in decided
+    ]
 
 
 def suspect_slots(sentence: str, jir: str) -> list[tuple[str, str]]:
@@ -86,7 +117,7 @@ def main() -> int:
             if not gold or not sentence:
                 continue
             scanned[label] += 1
-            found = suspect_slots(sentence, gold)
+            found = undecided_slots(sentence, gold)
             if found:
                 per_file[label] += 1
                 held[label].append(str(record.get("id", "")))

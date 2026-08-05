@@ -48,7 +48,7 @@ class TestRolesArePreserved:
     def test_a_subject_only_condition_also_keeps_its_role(self):
         # 他の格は任意である。が だけの文がこの修正の中心。
         out = natural_to_jir("警告灯が点灯した場合、搬送路を停止する。")
-        assert "点灯(主体=警告灯)" in out
+        assert "点灯(対象=警告灯)" in out  # R6: 警告灯は点灯を引き起こしていない
         assert "警告灯点灯" not in out
 
 

@@ -1,0 +1,128 @@
+{
+ "schema_version": "kotowake.r6-decisions.v1",
+ "annotation_contract": "jir-annotation-contract.v1+R6",
+ "basis": "docs/jir-annotation-contract.md R6",
+ "how_this_list_was_made": "scripts/contract_r6_audit.py が挙げた 17 述語を一つずつ読み、出来事述語か / その項が出来事を引き起こしているかで判断した。経験則の一括適用ではない。",
+ "why_not_automatic": "表層の手掛かり（同じアトムに 対象 が無い）は train 90.7% / dev_v4 86.4%。それで gold を書き換えれば 13% の誤りを gold へ入れる。",
+ "decisions": [
+  {
+   "predicate": "点灯",
+   "kind": "event",
+   "agentive": false,
+   "role": "対象",
+   "reason": "警告灯は点灯を引き起こしていない。点灯を引き受けている"
+  },
+  {
+   "predicate": "作動",
+   "kind": "event",
+   "agentive": false,
+   "role": "対象",
+   "reason": "警報は作動を引き起こしていない"
+  },
+  {
+   "predicate": "溢れる",
+   "kind": "event",
+   "agentive": false,
+   "role": "対象",
+   "reason": "水は溢れることを引き起こしていない"
+  },
+  {
+   "predicate": "折れる",
+   "kind": "event",
+   "agentive": false,
+   "role": "対象",
+   "reason": "試験片は折れることを引き起こしていない"
+  },
+  {
+   "predicate": "成立",
+   "kind": "event",
+   "agentive": false,
+   "role": "対象",
+   "reason": "解約は成立を引き起こしていない"
+  },
+  {
+   "predicate": "認可",
+   "kind": "event",
+   "agentive": false,
+   "role": "対象",
+   "reason": "認可されるのは項であって、認可する者ではない"
+  },
+  {
+   "predicate": "有給休暇認可",
+   "kind": "event",
+   "agentive": false,
+   "role": "対象",
+   "reason": "認可されるのは項であって、認可する者ではない"
+  },
+  {
+   "predicate": "到着",
+   "kind": "event",
+   "agentive": true,
+   "role": "主体",
+   "reason": "自らの移動である"
+  },
+  {
+   "predicate": "帰宅",
+   "kind": "event",
+   "agentive": true,
+   "role": "主体",
+   "reason": "自らの移動である"
+  },
+  {
+   "predicate": "受け付ける",
+   "kind": "event",
+   "agentive": true,
+   "role": "主体",
+   "reason": "窓口が受け付ける。動作主である"
+  },
+  {
+   "predicate": "許す",
+   "kind": "event",
+   "agentive": true,
+   "role": "主体",
+   "reason": "親方が許す。動作主である"
+  },
+  {
+   "predicate": "保留",
+   "kind": "event",
+   "agentive": true,
+   "role": "主体",
+   "reason": "監査部が保留する。動作主である"
+  },
+  {
+   "predicate": "特権実行",
+   "kind": "event",
+   "agentive": true,
+   "role": "主体",
+   "reason": "その項が実行する"
+  },
+  {
+   "predicate": "管理職就任",
+   "kind": "event",
+   "agentive": true,
+   "role": "主体",
+   "reason": "その項が就く"
+  },
+  {
+   "predicate": "認証基盤管理者",
+   "kind": "class",
+   "agentive": null,
+   "role": "主体",
+   "reason": "一項の類別述語。R6 の範囲外"
+  },
+  {
+   "predicate": "事前承認あり",
+   "kind": "class",
+   "agentive": null,
+   "role": "主体",
+   "reason": "一項の性質述語。R6 の範囲外"
+  },
+  {
+   "predicate": "開発部所属",
+   "kind": "class",
+   "agentive": null,
+   "role": "主体",
+   "reason": "一項の類別述語。R6 の範囲外"
+  }
+ ]
+}

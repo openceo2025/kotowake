@@ -42,7 +42,7 @@ class TestFormalNounConditionMarkers:
     def test_shidai(self):
         assert (
             jir("耐震診断が済み次第、改修に着手する。")
-            == "規則 R1: もし 済む(主体=耐震診断) = 真 ならば 着手(相手=改修) = 真"
+            == "規則 R1: もし 済む(対象=耐震診断) = 真 ならば 着手(相手=改修) = 真"
         )
 
     def test_nai_kagiri_is_a_negated_condition(self):
@@ -58,7 +58,7 @@ class TestExistingMarkersUnaffected:
     def test_tara(self):
         assert (
             jir("雨が降ったら試合は中止だ。")
-            == "規則 R1: もし 降る(主体=雨) = 真 ならば 中止(主体=試合) = 真"
+            == "規則 R1: もし 降る(対象=雨) = 真 ならば 中止(主体=試合) = 真"
         )
 
     def test_nakereba(self):

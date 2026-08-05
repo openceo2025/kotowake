@@ -45,6 +45,7 @@ from typing import Any
 from ..jir.annotation_contract import normalize_jir
 from ..logic.truth_values import TruthValue, negate
 from . import markers
+from .agentivity import apply_agentivity
 from .constraints_nl import parse_constraint_query, quantity_facts
 from .operator_stack import (
     split_suffix,
@@ -355,7 +356,16 @@ def natural_to_jir(text: str, start_id: int = 1) -> str:
     # ここで一度に行うのは、述語名がこの関数の中の多数の経路で組み立てられるためで、
     # 各経路に同じ規則を散らすと、いずれ一つが取り残される。
     # 契約は docs/jir-annotation-contract.md が正。
-    return normalize_jir("\n".join(lines))
+    #
+    # 続けて R6。出来事述語の「が」項が動作主でなければ 対象 へ移す。
+    # 警告灯は点灯を引き起こしていない。
+    #
+    # 「に」の裁定（nlp/ni_arbitration.py）はここに入れていない。
+    # dev_v4 では 直り 2 / 壊れ 0 だが、「太郎は席にいる」を 居る(対象=席)、
+    # 「憲法には納税の義務がある」を 義務(対象=憲法) にしてしまう。
+    # 場所を指す「に」を対象へ移す誤りであり、テストが捕まえている。
+    # **測っていない誤りを抱えて点を取ることはしない。**
+    return apply_agentivity(text, normalize_jir("\n".join(lines)))
 
 
 # 事実行の分解（事実 F1: <アトム> = <真理値>）
