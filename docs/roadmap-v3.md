@@ -276,11 +276,28 @@ train を満たすには次のいずれかが要る:
 
 ---
 
-### G2 — VSA 束縛層
+### G2 — VSA 束縛層 / 型付き候補
 
-Status: **completed**（2026-07-26）
+Status: **completed**（束縛層 2026-07-26 / 型付き候補と oracle ゲート 2026-08-05）
 Track: 記号（言語トラックにも効く）
-Depends on: G1
+Depends on: G1, G3a（契約）, G3b（測る場所）
+
+§8.3 の G2 ゲート「複数の文型で oracle@k > rule-only」は **達成**。
+実装は `src/kotowake/v2/typed_candidates.py`、報告は
+[v2-g2-typed-candidates.md](reports/v2-g2-typed-candidates.md)。
+
+```text
+dev_v4（設計に使っていない）  rule-only 109/409 -> oracle 118/409   改善した文型 3
+calibration（設計に使った）   rule-only 1033/1187 -> oracle 1067/1187  L2 が 0/34 -> 34/34
+```
+
+契約 v1 が `有効である` と `有効` を一つにしたことで、L2 の残差が**純粋な
+役割の差**になり、型付き操作が届くようになった。契約を決めるまで、この残差は
+述語名の差に隠れていた。
+
+**calibration の +34 を成果と読まないこと。** 同じ操作が calibration の L2
+（同一テンプレート 34 件）では 34 件を一度に動かし、dev_v4 の L2（多様な 53 件）
+では 1 件も動かさない。実力としての伸びしろは dev_v4 の +9 の方である。
 
 目的: `src/kotowake/vector/` を新設し、AST に対する role-filler binding を実装する。
 助詞＝束縛演算、文節＝重ね合わせ、未知数＝逆演算の失敗、という当初構想の実装。
