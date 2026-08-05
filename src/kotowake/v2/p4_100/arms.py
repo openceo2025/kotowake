@@ -84,6 +84,39 @@ def bert_arm(model, tokenizer, device: str = "cpu", *, max_len: int = 96):
     )
 
 
+def gate_reason(rule_jir: str) -> str:
+    """規則層が自分で失敗を認めている理由。空文字なら認めていない（ゲートは閉じる）。
+
+    **この一つの関数がゲートの定義である。** 測定側が同じ条件を別に書けば、
+    測っているものと出荷しているものが黙って食い違う。
+
+    命題が一つも無い出力を「健全」と数えない。空の文書は parse も validate も
+    Trace-grounding も通ってしまうが、それは規則層が成功したという意味ではない。
+    何も出せなかった文書こそ、別の候補を見る価値が最も高い。
+    """
+    if not _has_statements(rule_jir):
+        return "規則出力に命題が無い"
+    try:
+        result = run_jir_pipeline(rule_jir)
+    except Exception as exc:
+        return f"pipeline が例外を投げた: {type(exc).__name__}"
+    if not result.parse_ok:
+        return "規則出力が parse できない"
+    if not result.valid_ok:
+        return "規則出力が validate を通らない"
+    if not result.grounded:
+        return "規則出力が Trace-grounding を通らない"
+    return ""
+
+
+def _has_statements(jir: str) -> bool:
+    """命題行が一行でもあるか。警告コメントだけの文書は命題を持たない。"""
+    return any(
+        line.strip() and not line.lstrip().startswith("#")
+        for line in (jir or "").splitlines()
+    )
+
+
 class ConservativeArm:
     """規則層が自分で失敗を認めたときだけ、NN の順位を使う。
 
@@ -116,17 +149,7 @@ class ConservativeArm:
         if not candidates:
             return []
         rule_jir = candidates[0]
-        reason = ""
-        try:
-            result = run_jir_pipeline(rule_jir)
-            if not result.parse_ok:
-                reason = "規則出力が parse できない"
-            elif not result.valid_ok:
-                reason = "規則出力が validate を通らない"
-            elif not result.grounded:
-                reason = "規則出力が Trace-grounding を通らない"
-        except Exception as exc:
-            reason = f"pipeline が例外を投げた: {type(exc).__name__}"
+        reason = gate_reason(rule_jir)
 
         if not reason:
             # 規則層が通っている。NN に上書きさせない。
