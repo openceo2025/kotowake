@@ -107,6 +107,41 @@ class TestReportingDiscipline:
         assert scores[0] > max(scores[1:])
 
 
+class TestInputCoverageIsADiagnosticNotAGate:
+    """被覆は本物の信号だが、直せる誤りと重ならない。"""
+
+    def test_it_finds_content_words_the_jir_dropped(self):
+        from kotowake.v2.p4_100.arms import uncovered_tokens
+
+        missing = uncovered_tokens(
+            "巡回員が消火器と誘導灯を点検した。",
+            "事実 F1: 点検(主体=巡回員, 対象=消火器) = 真",
+        )
+        assert "誘導灯" in missing
+
+    def test_a_faithful_jir_has_nothing_uncovered(self):
+        from kotowake.v2.p4_100.arms import uncovered_tokens
+
+        assert not uncovered_tokens(
+            "巡回員が消火器を点検した。",
+            "事実 F1: 点検(主体=巡回員, 対象=消火器) = 真",
+        )
+
+    def test_a_role_mistake_leaves_no_trace_in_coverage(self):
+        # ここが要点。役割を取り違えても入力の語は一つも落ちない。
+        # だから表層を見るどの健全性信号にも、この誤りは映らない。
+        from kotowake.v2.p4_100.arms import uncovered_tokens
+
+        wrong_role = "事実 F1: 点検(対象=巡回員, 主体=消火器) = 真"
+        assert not uncovered_tokens("巡回員が消火器を点検した。", wrong_role)
+
+    def test_coverage_does_not_open_the_gate(self):
+        # 判定には使わない。使えば、直せない誤りのためにゲートを開くことになる。
+        dropped = "事実 F1: 点検(主体=巡回員) = 真"
+        opened, _reason = gate_is_open(dropped, "巡回員が消火器と誘導灯を点検した。")
+        assert not opened
+
+
 @pytest.mark.parametrize("jir", ["", "壊れた"])
 def test_the_gate_opens_only_when_the_rule_layer_admits_failure(jir):
     assert gate_is_open(jir)[0]

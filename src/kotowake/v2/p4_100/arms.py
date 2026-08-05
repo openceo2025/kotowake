@@ -17,6 +17,8 @@ parse / validate / Trace-grounding をすべて通っているなら、
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from collections import Counter
 from typing import Sequence
 
@@ -84,16 +86,43 @@ def bert_arm(model, tokenizer, device: str = "cpu", *, max_len: int = 96):
     )
 
 
-def gate_reason(rule_jir: str) -> str:
+def gate_reason(rule_jir: str, sentence: str = "") -> str:
     """規則層が自分で失敗を認めている理由。空文字なら認めていない（ゲートは閉じる）。
 
     **この一つの関数がゲートの定義である。** 測定側が同じ条件を別に書けば、
     測っているものと出荷しているものが黙って食い違う。
 
-    命題が一つも無い出力を「健全」と数えない。空の文書は parse も validate も
-    Trace-grounding も通ってしまうが、それは規則層が成功したという意味ではない。
-    何も出せなかった文書こそ、別の候補を見る価値が最も高い。
+    ## 見ている信号
+
+    ```text
+    命題があるか        空の文書は parse も grounding も通るが、成功ではない
+    parse / validate    形式として立っているか
+    Trace-grounding     レンダラが Trace に忠実か
+    入力被覆            入力の内容語を JIR が拾えているか
+    ```
+
+    最後の一つが要るのは、**上の三つが正しさと相関しないため**である。
+    calibration 1187 件では自己整合性検査が全件で真になり、そのうち 154 件は
+    gold と違う。1187 分の 1187 で真になる述語は条件として機能しない。
+
+    ## 入力被覆をここに入れなかった理由
+
+    入力被覆（入力の内容語を JIR が拾えているか）は gold を要らず、
+    calibration では誤り 154 件のうち 105 件を捕らえ、正解 1033 件のうち
+    33 件しか誤検知しない。**信号としては本物である。**
+
+    それでもゲートに入れていない。**捕まえる誤りと、直せる誤りが重ならない**からである。
+    型付き候補が直せるのは役割の付け替えであり、役割を付け替えても入力の語は
+    一つも落ちない。実測すると、被覆をゲートに足した場合、dev_v4 では開放が
+    10 → 166 件に増えるのに到達可能な純増は 0 のままで、正解 32 件が
+    上書きの危険に晒されるだけだった。**利は無く、害だけがある。**
+
+    `uncovered_tokens` は診断として残す。直せる誤りが被覆と重なるようになったら、
+    そのとき根拠付きで足せばよい。
+
+    `sentence` は診断のために受け取るが、判定には使わない。
     """
+    del sentence  # 判定には使わない。上の理由による。
     if not _has_statements(rule_jir):
         return "規則出力に命題が無い"
     try:
@@ -107,6 +136,24 @@ def gate_reason(rule_jir: str) -> str:
     if not result.grounded:
         return "規則出力が Trace-grounding を通らない"
     return ""
+
+
+_CONTENT_TOKEN = re.compile(r"[一-鿿゠-ヿA-Za-z0-9０-９]{2,}")
+
+
+def uncovered_tokens(sentence: str, jir: str) -> list[str]:
+    """入力の内容語のうち、JIR のどこにも現れないもの。
+
+    2 文字以上の漢字・カタカナ・英数の連なりだけを見る。ひらがなの機能語は
+    JIR に現れなくて当然であり、数えれば全件が「未被覆」になる。
+    """
+    text = unicodedata.normalize("NFKC", str(sentence))
+    blob = unicodedata.normalize("NFKC", str(jir))
+    seen: list[str] = []
+    for token in _CONTENT_TOKEN.findall(text):
+        if token not in blob and token not in seen:
+            seen.append(token)
+    return seen
 
 
 def _has_statements(jir: str) -> bool:
@@ -149,7 +196,7 @@ class ConservativeArm:
         if not candidates:
             return []
         rule_jir = candidates[0]
-        reason = gate_reason(rule_jir)
+        reason = gate_reason(rule_jir, sentence)
 
         if not reason:
             # 規則層が通っている。NN に上書きさせない。

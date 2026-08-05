@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from kotowake.evaluation.v2 import evaluate_jir_prediction
 from kotowake.nlp.converter import natural_to_jir
-from kotowake.v2.p4_100.arms import gate_reason
+from kotowake.v2.p4_100.arms import gate_reason, uncovered_tokens
 from kotowake.v2.typed_candidates import typed_candidates
 
 
@@ -38,14 +38,14 @@ def content_match(gold: str, candidate: str) -> bool:
         return False
 
 
-def gate_is_open(jir: str) -> tuple[bool, str]:
+def gate_is_open(jir: str, sentence: str = "") -> tuple[bool, str]:
     """規則層が自分で失敗を認めているか。認めていなければゲートは閉じる。
 
     条件は**出荷側の `ConservativeArm` と同じ関数**から取る。
     測定側に同じ条件を書き直せば、測っているものと動いているものが
     黙って食い違う。
     """
-    reason = gate_reason(jir)
+    reason = gate_reason(jir, sentence)
     return (bool(reason), reason or "規則出力が健全")
 
 
@@ -74,6 +74,8 @@ def main() -> int:
         except Exception:
             rule = ""
         opened, reason = gate_is_open(rule)
+        if uncovered_tokens(str(record["input"]), rule):
+            counts["uncovered"] += 1
         counts["n"] += 1
         counts["open" if opened else "closed"] += 1
         reasons[reason] += 1
@@ -97,6 +99,9 @@ def main() -> int:
         else:
             if oracle_ok and not rule_ok:
                 counts["blocked_gain"] += 1
+                # 被覆をゲートに足せば届くのかを確かめる。
+                if uncovered_tokens(str(record["input"]), rule):
+                    counts["blocked_gain_uncovered"] += 1
 
     lines = [
         "# 保守ゲート下で順位づけが触れる範囲",
@@ -110,6 +115,10 @@ def main() -> int:
         f"到達可能な純増  {counts['reachable_gain']}   （開いた ∩ oracle > rule）",
         f"ゲートで塞がれた {counts['blocked_gain']}   （閉じた ∩ oracle > rule）",
         f"破壊しうる件    {counts['at_risk']}   （開いた ∩ rule が既に正解）",
+        "",
+        f"入力被覆が欠ける {counts['uncovered']}   （ゲートには入れていない信号）",
+        f"  うち塞がれた伸びしろと重なる {counts['blocked_gain_uncovered']}"
+        f"/{counts['blocked_gain']}",
         "```",
         "",
         "## ゲートが閉じた／開いた理由",
