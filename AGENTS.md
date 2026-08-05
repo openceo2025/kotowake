@@ -1350,7 +1350,7 @@ its supporting fact, the conclusion and the question all still carry the
 copula-state and potential-sahen errors.  L2 is not "conclusions and place
 roles only".
 
-### 19.6b Next Task: P4-103
+### 19.6b Next Task (revised 2026-08-05): the annotation contract, not accuracy
 
 P4-101 concluded "typed structural repair" was the single next operation.
 That conclusion came from an auditor that stopped counting after the first
@@ -1360,8 +1360,31 @@ mismatch and does not survive re-measurement: with the joint distribution,
 predicate, role name and role value all differ in 100% of them.  Operations
 outside that list -- rebuilding a whole atom, say -- have not been measured.
 
+P4-104A then found something that outranks all of it: **gold does not agree
+with itself.**  The same construction is annotated one way in the evaluation
+splits and the opposite way in train and dev, with no structural difference to
+tell them apart.  While that holds, the same correct output scores as right or
+wrong depending on which split it lands in, and the 85% gate cannot be
+measured at all.
+
+So the next task is not to move calibration from 87% to 90%.  It is:
+
+```text
+1. version a canonical JIR annotation contract and migrate every corpus to it
+2. build a balanced development evaluation (L0 <= 30%, one template <= 5%)
+3. grow typed AST candidates until oracle@k > rule-only on several sentence types
+4. only then measure whether a model can pick those safely, over 3 seeds
+```
+
 Do not retrain A or B until the candidate set reaches `oracle > rule-only`.
-Shipping configuration stays `rule_only`.
+Shipping configuration stays `rule_only`.  The order and its gates are in
+[docs/roadmap-v3.md](docs/roadmap-v3.md) §8, which is authoritative for
+sequencing.
+
+Read `1033/1187 = 87.0%` correctly: 1000 of those records are L0.  Excluding
+L0, content is `33/187 = 17.6%` and logic is `67/187 = 35.8%`.  Neither 87.0%
+nor the consumed frozen 26.8% is the current generalization figure; that
+number does not exist yet.
 
 ### 19.7 Stop and Report Conditions
 
