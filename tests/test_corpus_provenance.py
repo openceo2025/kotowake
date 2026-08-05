@@ -21,7 +21,7 @@ from kotowake.v2.corpus.provenance import (
     normalize_text,
 )
 
-GOLD = "事実 F1: 提出する(主体=佐藤, 対象=報告書) = 真"
+GOLD = "事実 F1: 提出(主体=佐藤, 対象=報告書) = 真"
 
 
 def _record(**overrides) -> CandidateRecord:
@@ -85,15 +85,15 @@ class TestAstFamilyId:
         assert ast_family_id(GOLD) == ast_family_id(renamed)
 
     def test_ignores_argument_order(self):
-        reordered = "事実 F1: 提出する(対象=報告書, 主体=佐藤) = 真"
+        reordered = "事実 F1: 提出(対象=報告書, 主体=佐藤) = 真"
         assert ast_family_id(GOLD) == ast_family_id(reordered)
 
     def test_distinguishes_different_content(self):
-        other = "事実 F1: 提出する(主体=鈴木, 対象=報告書) = 真"
+        other = "事実 F1: 提出(主体=鈴木, 対象=報告書) = 真"
         assert ast_family_id(GOLD) != ast_family_id(other)
 
     def test_distinguishes_truth_value(self):
-        negated = "事実 F1: 提出する(主体=佐藤, 対象=報告書) = 偽"
+        negated = "事実 F1: 提出(主体=佐藤, 対象=報告書) = 偽"
         assert ast_family_id(GOLD) != ast_family_id(negated)
 
     def test_priority_reference_is_id_independent(self):

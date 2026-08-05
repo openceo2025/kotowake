@@ -9,7 +9,7 @@ def _example() -> V2Example:
     return V2Example.from_jir(
         example_id="case-1",
         input="太郎が出発するか？",
-        target_jir="事実 F1: 出発する(主体=太郎)\n質問 Q1: 出発する(主体=太郎) = ?",
+        target_jir="事実 F1: 出発(主体=太郎)\n質問 Q1: 出発(主体=太郎) = ?",
         metadata={"review_action": "accept"},
     )
 
@@ -20,7 +20,7 @@ def test_ranker_eval_report_summarizes_reviewed_candidates():
         example.example_id,
         example.input,
         (
-            Candidate("nn-bad", "質問 Q1: 出発する(主体=太郎) = ?", 100.0),
+            Candidate("nn-bad", "質問 Q1: 出発(主体=太郎) = ?", 100.0),
             Candidate("nn-good", example.target_jir, -10.0),
         ),
         example.target_jir,

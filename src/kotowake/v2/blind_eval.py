@@ -111,11 +111,16 @@ AUTHORITATIVE_BLIND_PROVENANCE_POLICY = (
 TRACKED_GENERATOR_ISOLATION_VERSION = (
     "kotowake.blind-v2-tracked-generator-isolation.v1"
 )
+# The reference snapshot changes whenever the tracked generators change.  The
+# JIR annotation contract v1 renamed sahen predicates (提出する -> 提出), so the
+# generated gold changed and a new version had to be registered.  The old
+# version stays: packages sealed under it were sealed against that snapshot,
+# and deleting it would make their provenance unverifiable.
 TRACKED_GENERATOR_REFERENCE_POLICY_VERSION = (
-    "kotowake.tracked-eval-generator-reference.20260801-v1"
+    "kotowake.tracked-eval-generator-reference.20260805-v2"
 )
 TRACKED_GENERATOR_REFERENCE_POLICIES: dict[str, dict[str, Any]] = {
-    TRACKED_GENERATOR_REFERENCE_POLICY_VERSION: {
+    "kotowake.tracked-eval-generator-reference.20260801-v1": {
         "candidate_counts": {
             "kotowake-public-eval-seeds-20260801-v1": 2100,
             "kotowake-public-eval-seeds-20260801-v2": 2100,
@@ -132,7 +137,26 @@ TRACKED_GENERATOR_REFERENCE_POLICIES: dict[str, dict[str, Any]] = {
             "root_example_id": 6900,
             "ast_family_id": 3689,
         },
-    }
+    },
+    # jir-annotation-contract.v1
+    "kotowake.tracked-eval-generator-reference.20260805-v2": {
+        "candidate_counts": {
+            "kotowake-public-eval-seeds-20260801-v1": 2100,
+            "kotowake-public-eval-seeds-20260801-v2": 2100,
+            "kotowake-residual-eval-supplement-20260801-v1": 300,
+            "kotowake-rule-safe-eval-supplement-20260801-v1": 1200,
+            "kotowake-rule-safe-eval-supplement-20260801-v2": 1200,
+        },
+        "reference_sha256": (
+            "a0419b46cd8664bcd6c4958f5b17fb788d258292dc470151f209c2982db79912"
+        ),
+        "axis_unique_counts": {
+            "candidate_id": 6900,
+            "normalized_input": 3689,
+            "root_example_id": 6900,
+            "ast_family_id": 3689,
+        },
+    },
 }
 FORBIDDEN_AUTHORITATIVE_SOURCE_DATASETS = frozenset(
     {

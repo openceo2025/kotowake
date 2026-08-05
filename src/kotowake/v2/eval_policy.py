@@ -97,10 +97,74 @@ CALIBRATION_20260801_V2 = DatasetPolicy(
     audit_key="calibration_v2",
 )
 
+# ---- 注釈契約 v1（jir-annotation-contract.v1）------------------------------
+#
+# 旧版は残す。契約の版が違えば gold の書き方が違い、**数字を直接比べられない**。
+# 消して置き換えると、比べられないもの同士を並べたことが後から見えなくなる。
+
+TRAIN_ACTIVE_V4 = DatasetPolicy(
+    name="train-active-v4",
+    dataset_path="examples/v2_corpus_train_v4.jsonl",
+    dataset_id="active-train-v4",
+    role="train",
+    record_count=2370,
+    boundary_path="docs/evaluation/v2-boundaries/train-active-v4.boundary.json",
+    boundary_commitment=(
+        "sha256:4a7d2440fbeb85796145fdaf60879ff52bdade7c4e614d1d709d7b7ee954e156"
+    ),
+)
+
+CALIBRATION_20260805_V3 = DatasetPolicy(
+    name="calibration-20260805-v3",
+    dataset_path="examples/evaluation_v2/20260805-v3/calibration.v2.jsonl",
+    dataset_id="calibration",
+    role="calibration",
+    record_count=1187,
+    audit_path="examples/evaluation_v2/20260805-v3/materialization-audit.json",
+    audit_commitment=(
+        "sha256:3eba2cfbf4e01a36a21de0f2db5f46aed739bbdc3ee478703e1522d73f62a168"
+    ),
+    audit_key="calibration_v2",
+)
+
 EVALUATION_POLICIES: dict[str, DatasetPolicy] = {
     policy.name: policy
-    for policy in (TRAIN_ACTIVE_V3, CALIBRATION_20260801_V2)
+    for policy in (
+        TRAIN_ACTIVE_V3,
+        CALIBRATION_20260801_V2,
+        TRAIN_ACTIVE_V4,
+        CALIBRATION_20260805_V3,
+    )
 }
+
+# 成果物ごとの注釈契約の版。版をまたいだ比較を禁じるための表であり、
+# **数字を並べる前にここを見る**。
+ANNOTATION_CONTRACT: dict[str, str] = {
+    TRAIN_ACTIVE_V3.name: "jir-annotation-contract.v0",
+    CALIBRATION_20260801_V2.name: "jir-annotation-contract.v0",
+    TRAIN_ACTIVE_V4.name: "jir-annotation-contract.v1",
+    CALIBRATION_20260805_V3.name: "jir-annotation-contract.v1",
+}
+
+
+def contract_of(name: str) -> str:
+    """成果物の注釈契約の版。登録が無ければ拒否する。"""
+    try:
+        return ANNOTATION_CONTRACT[name]
+    except KeyError as exc:
+        raise PolicyError(f"注釈契約の版が登録されていない成果物: {name!r}") from exc
+
+
+def require_same_contract(*names: str) -> str:
+    """比べようとしている成果物が同じ契約の版かを確かめる。
+
+    版が違えば同じ意味の出力が別々に採点される。**混ぜた時点で数字は意味を失う。**
+    """
+    versions = {name: contract_of(name) for name in names}
+    distinct = set(versions.values())
+    if len(distinct) > 1:
+        raise PolicyError(f"注釈契約の版が混在している: {versions}")
+    return distinct.pop() if distinct else ""
 
 
 def resolve(

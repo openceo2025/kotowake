@@ -47,7 +47,7 @@ class TestGenericTopicBecomesRule:
     def test_generic_with_object_role(self):
         result = jir("加盟店は月次報告を提出する。緑屋は加盟店だ。")
         assert (
-            "もし 加盟店(主体=?X) = 真 ならば 提出する(主体=?X, 対象=月次報告) = 真"
+            "もし 加盟店(主体=?X) = 真 ならば 提出(主体=?X, 対象=月次報告) = 真"
             in result
         )
 
@@ -72,7 +72,7 @@ class TestFrameSettingTopicIsNotArgument:
         # 「委託先」の 先 は単独では副詞可能だが、複合名詞句の末尾なので項である。
         assert (
             jir("委託先は仕様書を受領しなかった。")
-            == "事実 F1: 受領する(主体=委託先, 対象=仕様書) = 偽"
+            == "事実 F1: 受領(主体=委託先, 対象=仕様書) = 偽"
         )
 
     def test_ordinary_noun_topic_still_becomes_subject(self):
@@ -89,16 +89,16 @@ class TestTeIruIsAspectNotPredicate:
     def test_declarative_teiru(self):
         assert (
             jir("花子は報告書を確認している。")
-            == "事実 F1: 確認する(主体=花子, 対象=報告書) = 真"
+            == "事実 F1: 確認(主体=花子, 対象=報告書) = 真"
         )
 
     def test_passive_teiru(self):
-        assert jir("資料は提出されている。") == "事実 F1: 提出する(対象=資料) = 真"
+        assert jir("資料は提出されている。") == "事実 F1: 提出(対象=資料) = 真"
 
     def test_negative_teiru_unchanged(self):
         assert (
             jir("花子は報告書を確認していない。")
-            == "事実 F1: 確認する(主体=花子, 対象=報告書) = 偽"
+            == "事実 F1: 確認(主体=花子, 対象=報告書) = 偽"
         )
 
     def test_condition_clause_teiru(self):
@@ -118,33 +118,33 @@ class TestAspectualCompletionFolds:
     def test_oeru_folds_into_action(self):
         assert (
             jir("原田は品質記録の確認を終えた。")
-            == "事実 F1: 確認する(主体=原田, 対象=品質記録) = 真"
+            == "事実 F1: 確認(主体=原田, 対象=品質記録) = 真"
         )
 
     def test_kanryou_folds_into_action(self):
         assert (
             jir("杉本は稟議書の作成を完了した。")
-            == "事実 F1: 作成する(主体=杉本, 対象=稟議書) = 真"
+            == "事実 F1: 作成(主体=杉本, 対象=稟議書) = 真"
         )
 
     def test_sumaseru_folds_into_action(self):
         assert (
             jir("山田は報告書の提出を済ませた。")
-            == "事実 F1: 提出する(主体=山田, 対象=報告書) = 真"
+            == "事実 F1: 提出(主体=山田, 対象=報告書) = 真"
         )
 
     def test_agent_marked_by_niyoru_becomes_subject(self):
         assert (
             jir("杉本による品質記録の確認が完了した。")
-            == "事実 F1: 確認する(主体=杉本, 対象=品質記録) = 真"
+            == "事実 F1: 確認(主体=杉本, 対象=品質記録) = 真"
         )
 
     def test_bare_action_without_modifier(self):
-        assert jir("田中は検査を終えた。") == "事実 F1: 検査する(主体=田中) = 真"
+        assert jir("田中は検査を終えた。") == "事実 F1: 検査(主体=田中) = 真"
 
     def test_unmodified_subject_is_not_folded(self):
         # 「作業が完了した」の 作業 は連体修飾を持たない。畳み込まない。
-        assert jir("作業が完了した。") == "事実 F1: 完了する(主体=作業) = 真"
+        assert jir("作業が完了した。") == "事実 F1: 完了(主体=作業) = 真"
 
     def test_negation_survives_folding(self):
-        assert jir("工事は完了していない。") == "事実 F1: 完了する(主体=工事) = 偽"
+        assert jir("工事は完了していない。") == "事実 F1: 完了(主体=工事) = 偽"

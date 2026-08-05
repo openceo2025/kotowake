@@ -51,7 +51,7 @@ def test_authoring_cli_filters_candidate_jsonl(tmp_path, capsys):
         {
             "id": "ok-1",
             "input": "太郎が出発する。",
-            "target_jir": "事実 F1: 出発する(主体=太郎) = 真",
+            "target_jir": "事実 F1: 出発(主体=太郎) = 真",
             "metadata": {"source": "test"},
         },
         {

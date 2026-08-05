@@ -16,15 +16,15 @@ def test_hole_question_mentions_role_and_statement():
             HoleProposal(
                 "H1",
                 "F1",
-                "確認する",
+                "確認",
                 "主体",
-                "確認する は通常 主体 を要求するが、自然文では省略されている可能性がある",
+                "確認 は通常 主体 を要求するが、自然文では省略されている可能性がある",
             )
         ]
     )
 
     assert "省略された項" in text
-    assert "確認する の 主体 は何か？" in text
+    assert "確認 の 主体 は何か？" in text
     assert "対象文: F1" in text
 
 
@@ -50,7 +50,7 @@ def test_natural_input_with_hole_returns_question_without_registration():
     response = manager.process_natural("資料を確認した。")
 
     assert "省略された項" in response
-    assert "確認する の 主体 は何か？" in response
+    assert "確認 の 主体 は何か？" in response
     assert manager.state.facts == []
 
 

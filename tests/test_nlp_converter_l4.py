@@ -22,7 +22,7 @@ class TestQuantifierAtomFollowsTheFacts:
         line = quantified_line(
             "東棟と西棟は対象棟である。東棟は改修された。いずれかの棟が改修されたか？"
         )
-        assert line.endswith("改修する(対象=?X) = 真"), line
+        assert line.endswith("改修(対象=?X) = 真"), line
         assert "対象=棟" not in line
 
     def test_other_arguments_are_kept(self):

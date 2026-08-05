@@ -21,25 +21,25 @@ class TestCleftExhaustiveFocus:
         assert jir("太郎と花子は人だ。入室したのは太郎だけだ。花子は入室したか？").splitlines() == [
             "事実 F1: 人(主体=太郎) = 真",
             "事実 F2: 人(主体=花子) = 真",
-            "限定 F3: 入室する(主体=太郎) = 真 only 主体 in 人",
-            "質問 Q4: 入室する(主体=花子) = ?",
+            "限定 F3: 入室(主体=太郎) = 真 only 主体 in 人",
+            "質問 Q4: 入室(主体=花子) = ?",
         ]
 
     def test_object_role_survives(self):
         result = jir("柏原と槙野は監査員である。帳簿を閲覧したのは柏原だけである。槙野は閲覧したか？")
-        assert "限定 F3: 閲覧する(主体=柏原, 対象=帳簿) = 真 only 主体 in 監査員" in result
+        assert "限定 F3: 閲覧(主体=柏原, 対象=帳簿) = 真 only 主体 in 監査員" in result
 
     def test_passive_focus_lands_on_object(self):
         result = jir("東棟と西棟は対象棟である。改修されたのは東棟のみである。西棟は改修されたか？")
-        assert "限定 F3: 改修する(対象=東棟) = 真 only 対象 in 対象棟" in result
+        assert "限定 F3: 改修(対象=東棟) = 真 only 対象 in 対象棟" in result
 
     def test_cleft_without_exhaustive_particle_is_a_fact(self):
-        assert jir("帳簿を閲覧したのは柏原だ。") == "事実 F1: 閲覧する(主体=柏原, 対象=帳簿) = 真"
+        assert jir("帳簿を閲覧したのは柏原だ。") == "事実 F1: 閲覧(主体=柏原, 対象=帳簿) = 真"
 
     def test_no_domain_evidence_falls_back_to_fact(self):
         # 領域を宣言する文が無ければ 限定 にはできない。事実に落とす。
         assert jir("帳簿を閲覧したのは柏原だけである。") == (
-            "事実 F1: 閲覧する(主体=柏原, 対象=帳簿) = 真"
+            "事実 F1: 閲覧(主体=柏原, 対象=帳簿) = 真"
         )
 
 
@@ -48,11 +48,11 @@ class TestArgumentExhaustiveFocus:
 
     def test_dake_on_nominative(self):
         result = jir("太郎と花子は人だ。太郎だけが入室した。花子は入室したか？")
-        assert "限定 F3: 入室する(主体=太郎) = 真 only 主体 in 人" in result
+        assert "限定 F3: 入室(主体=太郎) = 真 only 主体 in 人" in result
 
     def test_nomi_on_nominative(self):
         result = jir("太郎と花子は人だ。太郎のみが入室した。花子は入室したか？")
-        assert "限定 F3: 入室する(主体=太郎) = 真 only 主体 in 人" in result
+        assert "限定 F3: 入室(主体=太郎) = 真 only 主体 in 人" in result
 
     def test_shika_nai_keeps_positive_polarity(self):
         # しか〜ない の ない は補集合を否定する。太郎が出したことは含意される。
@@ -72,7 +72,7 @@ class TestDomainDeclaration:
     def test_past_polite_copula(self):
         result = jir("太郎と花子は監査員でした。閲覧したのは太郎だけでした。花子は閲覧したか？")
         assert "事実 F1: 監査員(主体=太郎) = 真" in result
-        assert "限定 F3: 閲覧する(主体=太郎) = 真 only 主体 in 監査員" in result
+        assert "限定 F3: 閲覧(主体=太郎) = 真 only 主体 in 監査員" in result
 
     def test_comma_coordination(self):
         result = jir("柏原、槙野は監査員である。帳簿を閲覧したのは柏原だけである。槙野は閲覧したか？")
@@ -93,4 +93,4 @@ class TestElisionRestorationScope:
     def test_question_is_a_source_not_a_target(self):
         # 質問アトムは述語の役割の証拠にはなるが、何を訊いたかは利用者が決めた。
         result = jir("柏原と槙野は監査員である。帳簿を閲覧したのは柏原だけである。槙野は閲覧したか？")
-        assert "質問 Q4: 閲覧する(主体=槙野) = ?" in result
+        assert "質問 Q4: 閲覧(主体=槙野) = ?" in result

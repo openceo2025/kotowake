@@ -15,7 +15,7 @@ def test_cases_from_response_accepts_fenced_json_candidates():
     {
       "id": "llm-001",
       "input": "太郎が出発する。",
-      "target_jir": "事実 F1: 出発する(主体=太郎) = 真",
+      "target_jir": "事実 F1: 出発(主体=太郎) = 真",
       "metadata": {"capability": "L0"}
     }
   ]
@@ -50,7 +50,7 @@ def test_llm_candidate_cli_filters_response_file(tmp_path, capsys):
                     {
                         "id": "ok-1",
                         "input": "太郎が出発する。",
-                        "target_jir": "事実 F1: 出発する(主体=太郎) = 真",
+                        "target_jir": "事実 F1: 出発(主体=太郎) = 真",
                     },
                     {
                         "id": "bad-1",

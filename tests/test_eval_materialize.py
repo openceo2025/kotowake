@@ -31,7 +31,7 @@ def _candidate(index: int, split: str) -> EvaluationCandidate:
         ast_family_id=f"family-{index}",
         input=f"担当者{chr(0x3040 + index)}が箱を保管した。",
         gold_jir=(
-            f"事実 F1: 保管する(主体=担当者{chr(0x3040 + index)}, 対象=箱) = 真"
+            f"事実 F1: 保管(主体=担当者{chr(0x3040 + index)}, 対象=箱) = 真"
         ),
         capability="L0",
         spec_reference="docs/jir-format.md#fact",

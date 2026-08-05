@@ -16,12 +16,12 @@ def test_failure_report_buckets_clean_parse_and_validate(tmp_path):
         {
             "id": "ok",
             "input": "太郎が出発するか？",
-            "target_jir": "事実 F1: 出発する(主体=太郎)\n質問 Q1: 出発する(主体=太郎) = ?",
+            "target_jir": "事実 F1: 出発(主体=太郎)\n質問 Q1: 出発(主体=太郎) = ?",
         },
         {"id": "parse", "target_jir": "これはJIRではない"},
         {
             "id": "validate",
-            "target_jir": "規則 R1: もし 出発する(主体=太郎)=真 ならば 到着する(主体=?X)=真",
+            "target_jir": "規則 R1: もし 出発(主体=太郎)=真 ならば 到着(主体=?X)=真",
         },
     ]
     path.write_text(

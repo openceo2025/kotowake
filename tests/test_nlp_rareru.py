@@ -30,12 +30,12 @@ class TestPassiveReadingPreserved:
     """「を」格が無いなら受身。役割の読み替えも従来通り。"""
 
     def test_simple_passive(self):
-        assert jir("資料は提出されている。") == "事実 F1: 提出する(対象=資料) = 真"
+        assert jir("資料は提出されている。") == "事実 F1: 提出(対象=資料) = 真"
 
     def test_niyori_agent(self):
         assert jir("原田により品質記録が作成された。") == (
-            "事実 F1: 作成する(主体=原田, 対象=品質記録) = 真"
+            "事実 F1: 作成(主体=原田, 対象=品質記録) = 真"
         )
 
     def test_passive_question_topic_is_patient(self):
-        assert jir("調査は開始されるか？") == "質問 Q1: 開始する(対象=調査) = ?"
+        assert jir("調査は開始されるか？") == "質問 Q1: 開始(対象=調査) = ?"

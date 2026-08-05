@@ -65,8 +65,8 @@ def _candidate(
                 "root_key": f"blind-root-{index}",
                 "input": f"担当者{index}が箱{index}を保管した。保管したか。",
                 "target_jir": (
-                    f"事実 F1: 保管する(主体=担当者{index}, 対象=箱{index}) = 真\n"
-                    f"質問 Q1: 保管する(主体=担当者{index}, 対象=箱{index}) = ?"
+                    f"事実 F1: 保管(主体=担当者{index}, 対象=箱{index}) = 真\n"
+                    f"質問 Q1: 保管(主体=担当者{index}, 対象=箱{index}) = ?"
                 ),
                 "capability": "L0",
                 "spec_reference": "docs/jir-format.md#文",

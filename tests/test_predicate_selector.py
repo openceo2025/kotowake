@@ -58,8 +58,8 @@ class TestTrainingDataExtraction:
     def test_only_mismatched_predicates_become_examples(self):
         from train_predicate_selector import predicates
 
-        gold = "事実 F1: 確認する(主体=原田, 対象=稟議書) = 真"
-        assert predicates(gold) == ["確認する"]
+        gold = "事実 F1: 確認(主体=原田, 対象=稟議書) = 真"
+        assert predicates(gold) == ["確認"]
 
     def test_variables_are_not_predicates(self):
         from train_predicate_selector import predicates
@@ -70,5 +70,5 @@ class TestTrainingDataExtraction:
     def test_warning_lines_are_ignored(self):
         from train_predicate_selector import predicates
 
-        text = "# 警告: 例外の結論を継承できない: 'x'\n事実 F1: 提出する(主体=大田) = 真"
-        assert predicates(text) == ["提出する"]
+        text = "# 警告: 例外の結論を継承できない: 'x'\n事実 F1: 提出(主体=大田) = 真"
+        assert predicates(text) == ["提出"]

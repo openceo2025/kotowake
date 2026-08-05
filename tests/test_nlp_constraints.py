@@ -115,7 +115,7 @@ class TestEndToEnd:
     def test_plain_sentence_is_unaffected(self):
         # 量の宣言でない文は従来どおり
         assert natural_to_jir("佐藤が報告書を提出した。") == (
-            "事実 F1: 提出する(主体=佐藤, 対象=報告書) = 真"
+            "事実 F1: 提出(主体=佐藤, 対象=報告書) = 真"
         )
 
 

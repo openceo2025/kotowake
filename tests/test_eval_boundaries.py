@@ -35,8 +35,8 @@ from kotowake.v2.public_eval_seeds import (
 
 def _jir(index: int = 1) -> str:
     return (
-        f"事実 F1: 保管する(主体=担当{index}, 対象=箱{index}) = 真\n"
-        f"質問 Q1: 保管する(主体=担当{index}, 対象=箱{index}) = ?"
+        f"事実 F1: 保管(主体=担当{index}, 対象=箱{index}) = 真\n"
+        f"質問 Q1: 保管(主体=担当{index}, 対象=箱{index}) = ?"
     )
 
 

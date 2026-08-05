@@ -135,7 +135,7 @@ class TestCoreParticleExpansion:
         doc = parse_document(jir)
 
         assert doc.facts[0].atom == Atom.make(
-            "確認する",
+            "確認",
             {"主体": "太郎", "場所": "会議室", "対象": "資料"},
         )
 
@@ -148,7 +148,7 @@ class TestCoreParticleExpansion:
             {"主体": "太郎", "起点": "大阪", "方向": "東京", "対象": "資料"},
         )
         assert doc.facts[1].atom == Atom.make(
-            "保管する",
+            "保管",
             {"対象": "資料", "限度": "明日"},
         )
 
@@ -157,7 +157,7 @@ class TestCoreParticleExpansion:
         doc = parse_document(jir)
 
         assert doc.facts[0].atom == Atom.make(
-            "作業する",
+            "作業",
             {"主体": "太郎", "共同": "花子", "場所": "第一会議室"},
         )
 
@@ -170,7 +170,7 @@ class TestSentenceFinalModalityNormalizer:
         doc = parse_document(jir)
 
         assert doc.facts[0].atom == Atom.make(
-            "提出する",
+            "提出",
             {"主体": "太郎", "対象": "書類"},
             modality="義務",
         )
@@ -181,7 +181,7 @@ class TestSentenceFinalModalityNormalizer:
         doc = parse_document(jir)
 
         assert doc.facts[0].atom == Atom.make(
-            "提出する",
+            "提出",
             {"主体": "太郎", "対象": "書類"},
             modality="禁止",
         )

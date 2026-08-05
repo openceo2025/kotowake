@@ -42,6 +42,7 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import Any
 
+from ..jir.annotation_contract import normalize_jir
 from ..logic.truth_values import TruthValue, negate
 from . import markers
 from .constraints_nl import parse_constraint_query, quantity_facts
@@ -350,7 +351,11 @@ def natural_to_jir(text: str, start_id: int = 1) -> str:
     # 表記を揃えたあとで重なる事実が出るので、もう一度落とす。
     _drop_duplicate_facts(lines)
     _align_query_atoms(lines, query_slots, known_atoms)
-    return "\n".join(lines)
+    # 述語名を注釈契約 v1 の形へ揃える（する / である を落とし、様相を裸トークンへ）。
+    # ここで一度に行うのは、述語名がこの関数の中の多数の経路で組み立てられるためで、
+    # 各経路に同じ規則を散らすと、いずれ一つが取り残される。
+    # 契約は docs/jir-annotation-contract.md が正。
+    return normalize_jir("\n".join(lines))
 
 
 # 事実行の分解（事実 F1: <アトム> = <真理値>）

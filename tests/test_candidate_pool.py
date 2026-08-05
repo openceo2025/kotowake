@@ -42,7 +42,7 @@ class TestLexiconRefusesEvaluationCorpora:
         path.write_text(
             json.dumps(
                 {
-                    "target_jir": "事実 F1: 確認する(主体=前田) = 真",
+                    "target_jir": "事実 F1: 確認(主体=前田) = 真",
                     # 役割は中身から判定される。名前ではない。
                     "metadata": {"corpus_tier": "train"},
                 },
@@ -51,13 +51,13 @@ class TestLexiconRefusesEvaluationCorpora:
             + "\n",
             encoding="utf-8",
         )
-        assert build_lexicon([path]) == ("確認する",)
+        assert build_lexicon([path]) == ("確認",)
 
     def test_a_corpus_without_role_metadata_is_refused(self, tmp_path):
         # 役割を確認できないものは通さない（fail-closed）。
         path = tmp_path / "v2_corpus_train.jsonl"
         path.write_text(
-            json.dumps({"target_jir": "事実 F1: 確認する() = 真"}, ensure_ascii=False)
+            json.dumps({"target_jir": "事実 F1: 確認() = 真"}, ensure_ascii=False)
             + "\n",
             encoding="utf-8",
         )
@@ -70,7 +70,7 @@ class TestLexiconRefusesEvaluationCorpora:
         path.write_text(
             json.dumps(
                 {
-                    "target_jir": "事実 F1: 点検する(主体=検査担当1237) = 真",
+                    "target_jir": "事実 F1: 点検(主体=検査担当1237) = 真",
                     "metadata": {
                         "corpus_tier": "evaluation_only",
                         "eval_split": "calibration",
@@ -101,7 +101,7 @@ class TestMorphologicalCandidates:
 
 
 class TestPoolComposition:
-    RULE_JIR = "規則 R1: もし 尽きる(主体=在庫) = 真 ならば 案内する(対象=代替品) = 真"
+    RULE_JIR = "規則 R1: もし 尽きる(主体=在庫) = 真 ならば 案内(対象=代替品) = 真"
 
     def test_the_rule_layer_output_comes_first(self):
         pool = candidate_pool(self.RULE_JIR, "在庫が尽きたら代替品を案内する。", ("確認する",))

@@ -32,7 +32,7 @@ def _record(**overrides) -> CandidateRecord:
         source_example_id="dev-l0-e-001",
         original="佐藤が報告書を提出した。",
         paraphrase="報告書は佐藤が提出しました。",
-        gold_jir="事実 F1: 提出する(主体=佐藤, 対象=報告書) = 真",
+        gold_jir="事実 F1: 提出(主体=佐藤, 対象=報告書) = 真",
         source_dataset="examples/v2_dev_tune.jsonl",
         source_split="train",
         persona="keigo",

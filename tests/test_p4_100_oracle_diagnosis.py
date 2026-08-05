@@ -11,7 +11,7 @@ calibration 上での実測では oracle@k が k によらず規則層の正解�
 from kotowake.v2.p4_100 import RuleOnlyScorer, evaluate_arm, generate_candidates
 from kotowake.v2.p4_100.scorers import OracleScorer
 
-GOLD = "事実 F1: 確認する(主体=前田, 対象=帳簿) = 真"
+GOLD = "事実 F1: 確認(主体=前田, 対象=帳簿) = 真"
 RULE_WRONG = "事実 F1: 通す(主体=前田, 対象=帳簿) = 真"
 SENTENCE = "前田は帳簿に目を通した。"
 
@@ -37,7 +37,7 @@ class TestOracleSeparatesTheTwoFailures:
         rows = [{"target_jir": GOLD}]
         sets = [
             generate_candidates(
-                "t", SENTENCE, RULE_WRONG, ("提出する", "作成する", "確認する")
+                "t", SENTENCE, RULE_WRONG, ("提出", "作成", "確認")
             )
         ]
         rule = evaluate_arm("rule", rows, sets, RuleOnlyScorer(), k_values=(1, 20))
@@ -48,7 +48,7 @@ class TestOracleSeparatesTheTwoFailures:
         rows = [{"target_jir": GOLD}]
         sets = [
             generate_candidates(
-                "t", SENTENCE, RULE_WRONG, ("提出する", "確認する")
+                "t", SENTENCE, RULE_WRONG, ("提出", "確認")
             )
         ]
         metrics = evaluate_arm(
@@ -66,8 +66,8 @@ class TestPredicateSubstitutionHasLimits:
     """
 
     def test_a_role_difference_is_unreachable(self):
-        gold = "事実 F1: 確認する(主体=前田, 対象=帳簿) = 真"
-        rule = "事実 F1: 確認する(主体=帳簿, 対象=前田) = 真"  # 役割が逆
+        gold = "事実 F1: 確認(主体=前田, 対象=帳簿) = 真"
+        rule = "事実 F1: 確認(主体=帳簿, 対象=前田) = 真"  # 役割が逆
         sets = [generate_candidates("t", SENTENCE, rule, ("確認する", "点検する"))]
         metrics = evaluate_arm(
             "oracle", [{"target_jir": gold}], sets, OracleScorer(gold), k_values=(50,)
@@ -75,8 +75,8 @@ class TestPredicateSubstitutionHasLimits:
         assert metrics.oracle_at[50] == 0.0
 
     def test_a_line_count_difference_is_unreachable(self):
-        gold = "事実 F1: 確認する(主体=前田) = 真\n質問 Q1: 確認する(主体=前田) = ?"
-        rule = "事実 F1: 確認する(主体=前田) = 真"
+        gold = "事実 F1: 確認(主体=前田) = 真\n質問 Q1: 確認(主体=前田) = ?"
+        rule = "事実 F1: 確認(主体=前田) = 真"
         sets = [generate_candidates("t", SENTENCE, rule, ("確認する", "点検する"))]
         metrics = evaluate_arm(
             "oracle", [{"target_jir": gold}], sets, OracleScorer(gold), k_values=(50,)

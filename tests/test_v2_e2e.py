@@ -13,7 +13,7 @@ def test_natural_e2e_accepts_complete_fact_input():
 
     assert result.accepted
     assert result.selected_candidate_id == "rule-bridge"
-    assert "確認する(主体=太郎, 対象=資料)" in result.selected_jir
+    assert "確認(主体=太郎, 対象=資料)" in result.selected_jir
     assert "登録: 事実1件" in result.answer
     assert result.pipeline is not None
     assert result.pipeline.ast.facts
@@ -46,7 +46,7 @@ def test_natural_e2e_rejects_holes_with_clarification_question():
     assert not result.accepted
     assert result.holes[0]["role"] == "主体"
     assert "省略された項" in result.answer
-    assert "確認する の 主体 は何か？" in result.answer
+    assert "確認 の 主体 は何か？" in result.answer
     assert result.pipeline is not None
 
 

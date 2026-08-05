@@ -13,7 +13,7 @@ from kotowake.nlp.converter import natural_to_jir
 
 BASE = "太郎と花子は人だ。太郎は書類を提出した。"
 TAIL = "花子は提出したか？"
-CLOSURE = "閉世界 C1: 提出する(主体=?X, 対象=書類) in 人"
+CLOSURE = "閉世界 C1: 提出(主体=?X, 対象=書類) in 人"
 
 
 def jir(text: str) -> str:

@@ -23,11 +23,11 @@ class TestLexicalConditionMarkers:
             ),
             (
                 "在庫が確保できて初めて受注を確定する。",
-                "規則 R1: もし 在庫確保() = 真 ならば 確定する(対象=受注) = 真",
+                "規則 R1: もし 在庫確保() = 真 ならば 確定(対象=受注) = 真",
             ),
             (
                 "鍵の返却をもって解約が成立する。",
-                "規則 R1: もし 鍵返却() = 真 ならば 成立する(主体=解約) = 真",
+                "規則 R1: もし 鍵返却() = 真 ならば 成立(主体=解約) = 真",
             ),
         ],
     )
@@ -65,7 +65,7 @@ class TestPassiveGenericPromotion:
 
     def test_passive_generic(self):
         assert jir("継続契約は自動更新される。年間保守は継続契約だ。").splitlines() == [
-            "規則 R1: もし 継続契約(主体=?X) = 真 ならば 自動更新する(対象=?X) = 真",
+            "規則 R1: もし 継続契約(主体=?X) = 真 ならば 自動更新(対象=?X) = 真",
             "事実 F2: 継続契約(主体=年間保守) = 真",
         ]
 
@@ -77,7 +77,7 @@ class TestPassiveGenericPromotion:
 
     def test_no_promotion_without_evidence(self):
         assert jir("継続契約は自動更新される。") == (
-            "事実 F1: 自動更新する(対象=継続契約) = 真"
+            "事実 F1: 自動更新(対象=継続契約) = 真"
         )
 
 

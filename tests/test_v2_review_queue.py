@@ -28,7 +28,7 @@ def test_review_queue_accepts_rejects_and_rewrites(tmp_path):
             {
                 "id": "accept",
                 "input": "太郎が出発するか？",
-                "target_jir": "事実 F1: 出発する(主体=太郎)\n質問 Q1: 出発する(主体=太郎) = ?",
+                "target_jir": "事実 F1: 出発(主体=太郎)\n質問 Q1: 出発(主体=太郎) = ?",
                 "metadata": {"capability": "L0"},
             },
             {"id": "reject", "input": "bad", "target_jir": "bad"},
@@ -45,7 +45,7 @@ def test_review_queue_accepts_rejects_and_rewrites(tmp_path):
                 "action": ACTION_REWRITE,
                 "reason": "fixed JIR",
                 "input": "花子が到着するか？",
-                "target_jir": "事実 F1: 到着する(主体=花子)\n質問 Q1: 到着する(主体=花子) = ?",
+                "target_jir": "事実 F1: 到着(主体=花子)\n質問 Q1: 到着(主体=花子) = ?",
             },
         ],
     )
@@ -71,7 +71,7 @@ def test_review_queue_cli_writes_outputs(tmp_path, capsys):
             {
                 "id": "accept",
                 "input": "太郎が出発するか？",
-                "target_jir": "事実 F1: 出発する(主体=太郎)\n質問 Q1: 出発する(主体=太郎) = ?",
+                "target_jir": "事実 F1: 出発(主体=太郎)\n質問 Q1: 出発(主体=太郎) = ?",
                 "metadata": {"capability": "L0"},
             }
         ],

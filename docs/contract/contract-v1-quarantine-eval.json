@@ -1,0 +1,52 @@
+{
+ "schema_version": "kotowake.contract-quarantine.v1",
+ "annotation_contract": "jir-annotation-contract.v1",
+ "package": "20260805-v3",
+ "reason": "R4 未適合の疑い。自動移行すると gold が規則層の出力になる",
+ "excluded_from_scoring": true,
+ "counts": {
+  "calibration.v2.jsonl": 34,
+  "internal_test.v2.jsonl": 16
+ },
+ "ids": {
+  "calibration.v2.jsonl": [
+   "evalcand-11c61f2314a047f5",
+   "evalcand-1210cfa7b02523b4",
+   "evalcand-19407870d11b4db6",
+   "evalcand-203b21aea5756dd0",
+   "evalcand-3cebcefc576ad782",
+   "evalcand-46756862be4f8bc0",
+   "evalcand-47a457b96ea05324",
+   "evalcand-505ac3680dda62d8",
+   "evalcand-608b85773f6c61de",
+   "evalcand-66137d1efe2d19ed",
+   "evalcand-6b4aefd58ab72001",
+   "evalcand-7ed3fb3a2d12a289",
+   "evalcand-8d06dbe173d617cf",
+   "evalcand-8d6c0af9f645879d",
+   "evalcand-8e18e08ab18d8c1a",
+   "evalcand-92e4082423cde0f7",
+   "evalcand-92e9eef833bf763a",
+   "evalcand-96c3f407d9f4e617",
+   "evalcand-a103e8a4d055d79e",
+   "evalcand-aafdc63051386162",
+   "evalcand-b9709761b84e37a0",
+   "evalcand-bd39a1e984d825b0",
+   "evalcand-c04b671ead094647",
+   "evalcand-c32aa520c91eb443",
+   "evalcand-c4ae6732d9419b1f",
+   "evalcand-c56f23ebdba5cd5e",
+   "evalcand-c5c80d4c16af3212",
+   "evalcand-c6bb82a11d1b0f9d",
+   "evalcand-d85405576ccb0ded",
+   "evalcand-defa16eee8ff7b92",
+   "evalcand-e4cf8552cf19a1cf",
+   "evalcand-f099160b6c59666a",
+   "evalcand-fb53cf78d3013365",
+   "evalcand-fcc4640d6c64c57d"
+  ]
+ },
+ "aggregate_only": [
+  "internal_test.v2.jsonl"
+ ]
+}

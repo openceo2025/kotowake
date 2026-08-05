@@ -391,9 +391,27 @@ VSA signal は語彙照合の置き換えにならない。JIR 同士の照合�
 
 ### G3a — JIR 注釈契約の版付き確定
 
-Status: **not started（2026-08-05 時点で最優先）**
+Status: **completed**（2026-08-05）
 Track: 言語（データ）
 Depends on: G1（完全性ゲート）
+
+成果物: [jir-annotation-contract.md](jir-annotation-contract.md) / 実装は
+`src/kotowake/jir/annotation_contract.py` / 報告は
+[v2-g3a-contract.md](reports/v2-g3a-contract.md)。
+
+```text
+ゲート                  結果
+契約 lint が緑          gold 違反 0 / 規則層出力の違反 0 / テスト 41 件
+移行差分を件数付きで記録  11567 件走査・8350 件書き換え・24 件隔離・parse 破壊 0
+                        評価パッケージは別途 1187 + 496 件（隔離 34 + 16）
+manifest に版を載せる    materialization audit / boundary manifest / 行の metadata /
+                        eval_policy.ANNOTATION_CONTRACT と require_same_contract
+禁止（規則層に合わせない） R1・R2 はいずれも規則層の当時の出力に**反する**方向
+```
+
+移行が忠実だったことの確認: 契約 v1 の gold と契約 v1 の規則層で測り直して
+**content 1033/1187、logic 667/787 と移行前と完全に同一**。
+両側を同じ規則で書き換えたので数字が動かない。動いていたら移行が壊れている。
 
 目的: **何を正解 JIR とするかを版付きの契約として確定し**、全コーパスをその版へ揃える。
 

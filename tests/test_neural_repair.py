@@ -15,7 +15,7 @@ from kotowake.models.repair import (
 from kotowake.v2.ranker import Candidate, CandidateSet, rank_candidate_set
 
 RULE_JIR = "事実 F1: 通す(主体=前田, 対象=安全管理表) = 真"
-GOLD_LIKE = "事実 F1: 確認する(主体=前田, 対象=安全管理表) = 真"
+GOLD_LIKE = "事実 F1: 確認(主体=前田, 対象=安全管理表) = 真"
 
 
 class TestPredicateExtraction:
@@ -24,18 +24,18 @@ class TestPredicateExtraction:
         assert predicates_in(jir) == ["会員", "割引"]
 
     def test_duplicates_collapse_in_order(self):
-        jir = "事実 F1: 確認する(主体=A) = 真\n質問 Q1: 確認する(主体=A) = ?"
-        assert predicates_in(jir) == ["確認する"]
+        jir = "事実 F1: 確認(主体=A) = 真\n質問 Q1: 確認(主体=A) = ?"
+        assert predicates_in(jir) == ["確認"]
 
 
 class TestApplyRepairs:
     def test_only_the_predicate_changes(self):
-        out = apply_repairs(RULE_JIR, [RepairProposal("通す", "確認する", 0.9)])
+        out = apply_repairs(RULE_JIR, [RepairProposal("通す", "確認", 0.9)])
         assert out == GOLD_LIKE
 
     def test_roles_and_truth_values_are_untouched(self):
         # 述語だけを書き換える。役割も真理値も NN に触らせない。
-        out = apply_repairs(RULE_JIR, [RepairProposal("通す", "確認する", 0.9)])
+        out = apply_repairs(RULE_JIR, [RepairProposal("通す", "確認", 0.9)])
         assert "主体=前田" in out and "対象=安全管理表" in out and "= 真" in out
 
     def test_a_no_op_proposal_changes_nothing(self):
@@ -43,15 +43,15 @@ class TestApplyRepairs:
         assert out == RULE_JIR
 
     def test_a_predicate_is_not_matched_inside_another(self):
-        jir = "事実 F1: 再確認する(主体=A) = 真\n事実 F2: 確認する(主体=B) = 真"
-        out = apply_repairs(jir, [RepairProposal("確認する", "点検する", 0.9)])
-        assert "再確認する(主体=A)" in out
-        assert "点検する(主体=B)" in out
+        jir = "事実 F1: 再確認(主体=A) = 真\n事実 F2: 確認(主体=B) = 真"
+        out = apply_repairs(jir, [RepairProposal("確認", "点検", 0.9)])
+        assert "再確認(主体=A)" in out
+        assert "点検(主体=B)" in out
 
 
 class TestCandidateOrder:
     def test_the_rule_layer_always_comes_first(self):
-        built = build_candidates(RULE_JIR, [RepairProposal("通す", "確認する", 0.95)])
+        built = build_candidates(RULE_JIR, [RepairProposal("通す", "確認", 0.95)])
         assert built[0][0] == "rule"
         assert built[0][1] == RULE_JIR
 

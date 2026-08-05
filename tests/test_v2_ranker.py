@@ -47,8 +47,8 @@ def test_ranker_without_expected_prefers_valid_grounded_candidate():
         "case-1",
         "太郎が出発する。",
         (
-            Candidate("invalid", "事実 F1: 出発する(主体=?X) = 真", model_score=100.0),
-            Candidate("valid", "事実 F1: 出発する(主体=太郎) = 真", model_score=0.0),
+            Candidate("invalid", "事実 F1: 出発(主体=?X) = 真", model_score=100.0),
+            Candidate("valid", "事実 F1: 出発(主体=太郎) = 真", model_score=0.0),
         ),
     )
 
@@ -66,7 +66,7 @@ def test_load_candidate_sets_groups_flat_rows_and_joins_expected_data(tmp_path):
     example = V2Example.from_jir(
         example_id="x",
         input="太郎が出発するか？",
-        target_jir="事実 F1: 出発する(主体=太郎)\n質問 Q1: 出発する(主体=太郎) = ?",
+        target_jir="事実 F1: 出発(主体=太郎)\n質問 Q1: 出発(主体=太郎) = ?",
     )
     dump_jsonl([example], data_path)
     candidates_path.write_text(
@@ -76,7 +76,7 @@ def test_load_candidate_sets_groups_flat_rows_and_joins_expected_data(tmp_path):
                     {
                         "id": "x",
                         "candidate_id": "a",
-                        "predicted_jir": "質問 Q1: 出発する(主体=太郎) = ?",
+                        "predicted_jir": "質問 Q1: 出発(主体=太郎) = ?",
                     },
                     ensure_ascii=False,
                 ),
@@ -109,16 +109,16 @@ def test_ranker_cli_writes_ranked_jsonl(tmp_path, capsys):
             {
                 "id": "case-1",
                 "input": "太郎が出発する。",
-                "expected_jir": "事実 F1: 出発する(主体=太郎) = 真",
+                "expected_jir": "事実 F1: 出発(主体=太郎) = 真",
                 "candidates": [
                     {
                         "id": "bad",
-                        "jir": "事実 F1: 出発する(主体=?X) = 真",
+                        "jir": "事実 F1: 出発(主体=?X) = 真",
                         "model_score": 10,
                     },
                     {
                         "id": "good",
-                        "jir": "事実 F1: 出発する(主体=太郎) = 真",
+                        "jir": "事実 F1: 出発(主体=太郎) = 真",
                         "model_score": 0,
                     },
                 ],

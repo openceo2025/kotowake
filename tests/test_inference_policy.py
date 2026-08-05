@@ -14,7 +14,7 @@ from kotowake.v2.ranker import Candidate, CandidateSet
 
 
 RULE_JIR = "事実 F1: 通す(主体=前田, 対象=安全管理票) = 真"
-REPAIRED_JIR = "事実 F1: 確認する(主体=前田, 対象=安全管理票) = 真"
+REPAIRED_JIR = "事実 F1: 確認(主体=前田, 対象=安全管理票) = 真"
 UNKNOWN_JIR = "事実 F1: 通す(主体=前田, 対象=安全管理票) = 不明"
 UNKNOWN_QUERY_JIR = "質問 Q1: 通す(主体=前田, 対象=安全管理票) = ?"
 

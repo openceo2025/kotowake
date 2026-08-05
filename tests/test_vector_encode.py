@@ -44,10 +44,10 @@ class TestWordOrderInvariance:
     def test_statement_order_is_bit_identical(self):
         enc = encoder()
         a = enc.encode_jir(
-            "事実 F1: 提出する(主体=佐藤) = 真\n事実 F2: 承認する(主体=鈴木) = 真"
+            "事実 F1: 提出(主体=佐藤) = 真\n事実 F2: 承認(主体=鈴木) = 真"
         )
         b = enc.encode_jir(
-            "事実 F1: 承認する(主体=鈴木) = 真\n事実 F2: 提出する(主体=佐藤) = 真"
+            "事実 F1: 承認(主体=鈴木) = 真\n事実 F2: 提出(主体=佐藤) = 真"
         )
         assert a == b
 

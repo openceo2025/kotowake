@@ -1,0 +1,46 @@
+{
+ "schema_version": "kotowake.contract-quarantine.v1",
+ "annotation_contract": "jir-annotation-contract.v1",
+ "reason": "R4 未適合の疑い。自動移行すると gold が規則層の出力になる",
+ "excluded_from_scoring": true,
+ "counts": {
+  "examples/v2_candidates_l6.jsonl": 2,
+  "examples/v2_candidates_phase3_200.jsonl": 10,
+  "examples/v2_golden_l6.jsonl": 2,
+  "examples/v2_golden_phase3_200.jsonl": 10
+ },
+ "ids": {
+  "examples/v2_candidates_l6.jsonl": [
+   "l6-date-001",
+   "l6-duration-001"
+  ],
+  "examples/v2_candidates_phase3_200.jsonl": [
+   "phase3-l6-011",
+   "phase3-l6-012",
+   "phase3-l6-013",
+   "phase3-l6-014",
+   "phase3-l6-015",
+   "phase3-l6-016",
+   "phase3-l6-017",
+   "phase3-l6-018",
+   "phase3-l6-019",
+   "phase3-l6-020"
+  ],
+  "examples/v2_golden_l6.jsonl": [
+   "l6-date-001",
+   "l6-duration-001"
+  ],
+  "examples/v2_golden_phase3_200.jsonl": [
+   "phase3-l6-011",
+   "phase3-l6-012",
+   "phase3-l6-013",
+   "phase3-l6-014",
+   "phase3-l6-015",
+   "phase3-l6-016",
+   "phase3-l6-017",
+   "phase3-l6-018",
+   "phase3-l6-019",
+   "phase3-l6-020"
+  ]
+ }
+}

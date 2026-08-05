@@ -37,7 +37,7 @@ def row(rid, jir, capability="L0", text="入力", residual="none"):
 
 class TestExtractPredicates:
     def test_fact(self):
-        assert extract_predicates("事実 F1: 提出する(主体=佐藤) = 真") == ("提出する",)
+        assert extract_predicates("事実 F1: 提出(主体=佐藤) = 真") == ("提出",)
 
     def test_rule_takes_condition_and_conclusion(self):
         found = extract_predicates(
@@ -51,9 +51,9 @@ class TestExtractPredicates:
 
     def test_deduplicates(self):
         found = extract_predicates(
-            "事実 F1: 提出する(主体=佐藤) = 真\n質問 Q1: 提出する(主体=佐藤) = ?"
+            "事実 F1: 提出(主体=佐藤) = 真\n質問 Q1: 提出(主体=佐藤) = ?"
         )
-        assert found == ("提出する",)
+        assert found == ("提出",)
 
     def test_ignores_non_statements(self):
         assert extract_predicates("# 警告: 解析に失敗") == ()
@@ -67,12 +67,12 @@ class TestProfile:
         p = profile_rows(
             "t",
             [
-                row("a", "事実 F1: 提出する(主体=佐藤) = 真"),
-                row("b", "事実 F1: 承認する(主体=鈴木) = 真"),
+                row("a", "事実 F1: 提出(主体=佐藤) = 真"),
+                row("b", "事実 F1: 承認(主体=鈴木) = 真"),
             ],
         )
         assert p.rows == 2
-        assert p.predicates == frozenset({"提出する", "承認する"})
+        assert p.predicates == frozenset({"提出", "承認"})
         assert p.predicates_per_row == 1.0
 
     def test_capability_shares(self):
@@ -84,7 +84,7 @@ class TestProfile:
 
     def test_detects_low_vocabulary_diversity(self):
         # 同じ述語ばかりの 20 行 = テンプレート同族
-        rows = [row(f"r{i}", "事実 F1: 提出する(主体=佐藤) = 真") for i in range(20)]
+        rows = [row(f"r{i}", "事実 F1: 提出(主体=佐藤) = 真") for i in range(20)]
         warnings = profile_rows("t", rows).degeneracy_warnings()
         assert any("語彙多様性が低い" in w for w in warnings)
 
@@ -122,17 +122,17 @@ class TestCapabilityDistance:
 
 class TestComparison:
     def test_full_overlap(self):
-        a = profile_rows("a", [row("x", "事実 F1: 提出する(主体=佐藤) = 真")])
-        b = profile_rows("b", [row("y", "事実 F1: 提出する(主体=鈴木) = 真")])
+        a = profile_rows("a", [row("x", "事実 F1: 提出(主体=佐藤) = 真")])
+        b = profile_rows("b", [row("y", "事実 F1: 提出(主体=鈴木) = 真")])
         assert compare(a, b).right_covered_by_left == 1.0
 
     def test_no_overlap(self):
-        a = profile_rows("a", [row("x", "事実 F1: 提出する(主体=佐藤) = 真")])
-        b = profile_rows("b", [row("y", "事実 F1: 承認する(主体=鈴木) = 真")])
+        a = profile_rows("a", [row("x", "事実 F1: 提出(主体=佐藤) = 真")])
+        b = profile_rows("b", [row("y", "事実 F1: 承認(主体=鈴木) = 真")])
         assert compare(a, b).right_covered_by_left == 0.0
 
     def test_report_renders(self):
-        a = profile_rows("a", [row("x", "事実 F1: 提出する(主体=佐藤) = 真")])
+        a = profile_rows("a", [row("x", "事実 F1: 提出(主体=佐藤) = 真")])
         text = render_report([a], [compare(a, a)])
         assert "Corpus distribution profile" in text
         assert "語彙の重なり" in text

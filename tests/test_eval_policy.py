@@ -23,6 +23,8 @@ from kotowake.v2.eval_policy import (
     TRAIN_ACTIVE_V3,
     DatasetPolicy,
     PolicyError,
+    contract_of,
+    require_same_contract,
     resolve,
 )
 
@@ -48,11 +50,25 @@ class TestPolicyResolution:
         )
         assert resolve("x", {"x": fake}) is fake
 
-    def test_both_current_artifacts_are_registered(self):
+    def test_every_registered_artifact_is_accounted_for(self):
+        # 旧版も残す。契約の版が違えば数字を直接比べられないので、
+        # 消して置き換えると「比べられないものを並べた」ことが見えなくなる。
         assert set(EVALUATION_POLICIES) == {
             "train-active-v3",
             "calibration-20260801-v2",
+            "train-active-v4",
+            "calibration-20260805-v3",
         }
+
+    def test_every_artifact_declares_its_annotation_contract(self):
+        # 版の宣言が無い成果物があれば、混在を検出できない。
+        for name in EVALUATION_POLICIES:
+            assert contract_of(name)
+
+    def test_mixing_contract_versions_is_refused(self):
+        assert require_same_contract("train-active-v4", "calibration-20260805-v3")
+        with pytest.raises(PolicyError, match="注釈契約の版が混在"):
+            require_same_contract("train-active-v3", "calibration-20260805-v3")
 
 
 class TestTheRealArtifactsSatisfyTheirPolicy:

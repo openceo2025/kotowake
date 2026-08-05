@@ -24,8 +24,8 @@ class TestObjectNotGluedIntoPredicate:
         assert jir("製品Xを出荷できる。") == "事実 F1: 出荷(対象=製品X, 可能) = 真"
 
     def test_kanou_keeps_object_as_role(self):
-        # 「可能」は原文が語彙として持つので述語名に含める（様相にしない）
-        assert jir("監視ツールを利用可能。") == "事実 F1: 利用可能(対象=監視ツール) = 真"
+        # 様相は裸トークン。述語名に埋め込まない（注釈契約 v1 R2）。
+        assert jir("監視ツールを利用可能。") == "事実 F1: 利用(対象=監視ツール, 可能) = 真"
 
     def test_multiple_roles_survive(self):
         result = jir("佐藤が報告書を提出できる。")
@@ -82,22 +82,21 @@ class TestConditionFromNounPhrase:
 
     def test_conclusion_survives(self):
         result = jir("承認済の場合はクラウドストレージを利用可能。")
-        assert "利用可能(対象=クラウドストレージ)" in result, result
+        assert "利用(対象=クラウドストレージ, 可能)" in result, result
 
 
 class TestQueryAtomAlignment:
     """質問アトムを文書内の既存アトムへ揃える。
 
-    「利用可能」で規則を立てた文書で質問が「利用できるか」と来ても、
-    同じアトムを指さなければ論理層で照合できない。
+    規則が立てたアトムと質問が同じものを指さなければ、論理層で照合できない。
     可能様相の表記揺れの吸収のみで、意味は変えない。
     """
 
     def test_query_matches_rule_conclusion(self):
-        # 質問文の表層は「利用できるか」だが、規則が立てた 利用可能(...) を指す
+        # 質問文の表層は「利用できるか」。規則が立てた 利用(…, 可能) を指す。
         result = jir("人員配置済の場合は監視ツールを利用可能。監視ツールを利用できるか？")
-        assert "利用可能(対象=監視ツール) = ?" in result, result
-        assert "利用(対象=監視ツール, 可能) = ?" not in result
+        assert "利用(対象=監視ツール, 可能) = ?" in result, result
+        assert "利用可能(対象=監視ツール)" not in result
 
     def test_no_alignment_when_already_consistent(self):
         result = jir("承認済がなければ製品Xを出荷できる。製品Xを出荷できるか？")
@@ -106,15 +105,17 @@ class TestQueryAtomAlignment:
     def test_alignment_does_not_invent_atoms(self):
         # 既存アトムに同義形が無ければ書き換えない
         result = jir("佐藤が報告書を提出した。鈴木は書類を承認したか？")
-        assert "承認する" in result
+        assert "承認(主体=鈴木, 対象=書類)" in result
 
 
 class TestPossibilityForm:
-    """「可能」の形は引数の有無で決める。
+    """「可能」は常に裸トークン（注釈契約 v1 R2）。
 
-    dev コーパス全体の実測（凍結セットは参照していない）:
-      役割引数なし: 様相形 32件 / 融合形 0件
-      役割引数あり: 融合形 208件 / 様相形 64件
+    以前は引数の有無で形を変えていた（引数ありは融合形 208件 / 様相形 64件、
+    という dev の実測に合わせていた）。**多数派に合わせただけで、
+    意味の根拠が無かった。** 融合形は「利用」と「利用可能」を無関係な
+    二つの述語にし、同じ基底命題の可能形と平叙形の関係を表現できなくする。
+    CLAUDE.md §2.5 が様相をアトム同一性の一部と定めているので、形は一つに絞る。
     """
 
     def test_no_argument_uses_modality(self):
@@ -122,9 +123,10 @@ class TestPossibilityForm:
         assert "納期短縮(可能)" in result, result
         assert "納期短縮可能()" not in result
 
-    def test_with_argument_uses_glued_predicate(self):
+    def test_with_argument_also_uses_modality(self):
         result = jir("人員配置済の場合は監視ツールを利用可能。")
-        assert "利用可能(対象=監視ツール)" in result, result
+        assert "利用(対象=監視ツール, 可能)" in result, result
+        assert "利用可能(" not in result
 
     def test_dekiru_always_uses_modality(self):
         # 原文が「できる」の例は dev 全 21 件が例外なく様相形
@@ -213,11 +215,11 @@ class TestCoordinatedMembership:
 
     def test_following_sentences_still_parse(self):
         result = jir("太郎と花子は人である。太郎は書類を提出した。")
-        assert "提出する(主体=太郎, 対象=書類)" in result, result
+        assert "提出(主体=太郎, 対象=書類)" in result, result
 
     def test_single_subject_is_untouched(self):
         assert jir("佐藤は報告書を提出した。") == (
-            "事実 F1: 提出する(主体=佐藤, 対象=報告書) = 真"
+            "事実 F1: 提出(主体=佐藤, 対象=報告書) = 真"
         )
 
 
@@ -230,11 +232,11 @@ class TestQuantifiedQuery:
 
     def test_existential(self):
         result = jir("太郎と花子は人である。太郎は書類を提出した。誰かが書類を提出したか？")
-        assert "存在 ?X in 人: 提出する(主体=?X, 対象=書類) = 真" in result, result
+        assert "存在 ?X in 人: 提出(主体=?X, 対象=書類) = 真" in result, result
 
     def test_universal(self):
         result = jir("太郎と花子は人である。太郎は書類を提出した。全員が書類を提出したか？")
-        assert "全称 ?X in 人: 提出する(主体=?X, 対象=書類) = 真" in result, result
+        assert "全称 ?X in 人: 提出(主体=?X, 対象=書類) = 真" in result, result
 
     def test_domain_comes_from_the_document(self):
         result = jir(

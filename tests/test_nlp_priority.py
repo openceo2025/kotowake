@@ -23,8 +23,8 @@ class TestNaturalLanguagePriority:
         ]
 
     def test_priority_sentence_is_not_a_fact(self):
-        # 「優先する(主体=規則)」という事実にしてはならない。
-        assert "優先する(" not in jir(
+        # 「優先(主体=規則)」という事実にしてはならない。
+        assert "優先(" not in jir(
             "会員は入場できる。停止処分者は入場できない。停止処分の規則が優先する。"
         )
 

@@ -14,9 +14,9 @@ from kotowake.v2.p4_100 import (
 from kotowake.v2.p4_100.candidates import CandidateSet
 from kotowake.v2.p4_100.scorers import OracleScorer
 
-GOLD = "事実 F1: 確認する(主体=前田, 対象=安全管理表) = 真"
+GOLD = "事実 F1: 確認(主体=前田, 対象=安全管理表) = 真"
 RULE = "事実 F1: 通す(主体=前田, 対象=安全管理表) = 真"
-LEXICON = ("確認する", "提出する", "作成する")
+LEXICON = ("確認", "提出", "作成")
 SENTENCE = "前田は安全管理表に目を通した。"
 
 

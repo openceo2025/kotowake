@@ -12,10 +12,10 @@ gold に 質問 行があるなら本文は問うていなければならず、
 from kotowake.v2.corpus.gates import run_mechanical_checks
 
 FACT_AND_QUESTION = (
-    "事実 F1: 確認する(主体=原田, 対象=品質記録) = 真\n"
-    "質問 Q1: 確認する(主体=原田, 対象=品質記録) = ?"
+    "事実 F1: 確認(主体=原田, 対象=品質記録) = 真\n"
+    "質問 Q1: 確認(主体=原田, 対象=品質記録) = ?"
 )
-QUESTION_ONLY = "質問 Q1: 確認する(主体=原田, 対象=品質記録) = ?"
+QUESTION_ONLY = "質問 Q1: 確認(主体=原田, 対象=品質記録) = ?"
 
 
 class TestBothActsRequired:

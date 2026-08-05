@@ -31,7 +31,7 @@ def _record(index: int, **overrides) -> CandidateRecord:
         source_example_id=f"source-{index}",
         original="佐藤が報告書を提出した。",
         paraphrase=f"報告書は佐藤が提出しました（{index}）。",
-        gold_jir="事実 F1: 提出する(主体=佐藤, 対象=報告書) = 真",
+        gold_jir="事実 F1: 提出(主体=佐藤, 対象=報告書) = 真",
         source_dataset="fixture.jsonl",
         source_split="train",
         persona="keigo",

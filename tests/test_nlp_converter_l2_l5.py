@@ -95,7 +95,7 @@ class TestCoordinatedFacts:
 
     def test_single_clause_is_unaffected(self):
         assert natural_to_jir("佐藤が報告書を提出した。") == (
-            "事実 F1: 提出する(主体=佐藤, 対象=報告書) = 真"
+            "事実 F1: 提出(主体=佐藤, 対象=報告書) = 真"
         )
 
 
@@ -107,7 +107,7 @@ class TestClosedWorld:
             "柏原と槙野は監査員である。柏原は帳簿を閲覧した。"
             "閲覧はこの二名で閉じる。槙野は帳簿を閲覧したか？"
         )
-        assert "閉世界 C1: 閲覧する(主体=?X, 対象=帳簿) in 監査員" in result
+        assert "閉世界 C1: 閲覧(主体=?X, 対象=帳簿) in 監査員" in result
 
     def test_declaration_is_not_kept_as_a_fact(self):
         result = natural_to_jir(
@@ -131,7 +131,7 @@ class TestFullDocuments:
         [
             (
                 "苦情が入れば調査を開始する。苦情が入った。調査は開始されるか？",
-                ["もし 苦情() = 真", "事実 F1: 苦情() = 真", "開始する(対象=調査) = ?"],
+                ["もし 苦情() = 真", "事実 F1: 苦情() = 真", "開始(対象=調査) = ?"],
             ),
             (
                 "検査に合格すれば出荷を認める。検査に合格した。出荷は認められるか？",
@@ -139,7 +139,7 @@ class TestFullDocuments:
             ),
             (
                 "停電が起きれば発電機を稼働する。停電が起きた。発電機は稼働するか？",
-                ["もし 停電() = 真", "事実 F1: 停電() = 真", "稼働する(対象=発電機) = ?"],
+                ["もし 停電() = 真", "事実 F1: 停電() = 真", "稼働(対象=発電機) = ?"],
             ),
         ],
     )
@@ -154,6 +154,6 @@ class TestFullDocuments:
         assert "R総称" not in result
 
     def test_compound_sahen_predicate_is_kept_whole(self):
-        # 「施錠保管する」を「保管する」に切り詰めない
+        # 「施錠保管」を「保管」に切り詰めない（複合サ変名詞は一語）
         result = natural_to_jir("過酸化物を施錠保管した。")
-        assert "施錠保管する" in result
+        assert "施錠保管(" in result

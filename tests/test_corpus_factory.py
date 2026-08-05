@@ -15,7 +15,7 @@ from kotowake.v2.corpus.factory import (
 from kotowake.v2.corpus.provenance import CorpusTier
 
 ORIGINAL = "佐藤が報告書を提出した。"
-GOLD = "事実 F1: 提出する(主体=佐藤, 対象=報告書) = 真"
+GOLD = "事実 F1: 提出(主体=佐藤, 対象=報告書) = 真"
 
 
 def _generator(texts):

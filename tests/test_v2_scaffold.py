@@ -18,9 +18,9 @@ def test_ast_preserves_l4_l5_statements_in_json_roundtrip():
         "\n".join(
             [
                 "事実 D1: 人(主体=太郎)",
-                "限定 F1: 入室する(主体=太郎) = 真 only 主体 in 人",
-                "閉世界 C1: 提出する(主体=?X) in 人",
-                "量化 Q1: 存在 ?X in 人: 提出する(主体=?X) = 真",
+                "限定 F1: 入室(主体=太郎) = 真 only 主体 in 人",
+                "閉世界 C1: 提出(主体=?X) in 人",
+                "量化 Q1: 存在 ?X in 人: 提出(主体=?X) = 真",
             ]
         )
     )
@@ -36,7 +36,7 @@ def test_v2_example_derives_ast_logic_result_and_trace():
     example = V2Example.from_jir(
         example_id="x",
         input="部長が帰宅するか？",
-        target_jir="事実 F1: 帰宅する(主体=部長)\n質問 Q1: 帰宅する(主体=部長) = ?",
+        target_jir="事実 F1: 帰宅(主体=部長)\n質問 Q1: 帰宅(主体=部長) = ?",
         answer="部長は帰宅します。",
     )
 
@@ -58,8 +58,8 @@ def test_trace_records_are_serializable():
 
 
 def test_evaluate_jir_prediction_reports_slot_scores():
-    expected = "質問 Q1: 比較する(主体=取引先, 対象=価格) = ?"
-    predicted = "質問 Q1: 比較する() = ?"
+    expected = "質問 Q1: 比較(主体=取引先, 対象=価格) = ?"
+    predicted = "質問 Q1: 比較() = ?"
 
     scores = evaluate_jir_prediction(expected, predicted)
 

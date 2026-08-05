@@ -21,12 +21,12 @@ class TestCommaSeparatesNounPhrases:
         assert jir("鍵、管理人に返したよ。") == "事実 F1: 返す(対象=鍵, 相手=管理人) = 真"
 
     def test_temporal_frame_does_not_fuse_with_subject(self):
-        assert jir("昨日、養蜂家が来訪した。") == "事実 F1: 来訪する(主体=養蜂家) = 真"
+        assert jir("昨日、養蜂家が来訪した。") == "事実 F1: 来訪(主体=養蜂家) = 真"
 
     def test_three_roles_survive(self):
         assert (
             jir("先週、通訳が会議へ同行した。")
-            == "事実 F1: 同行する(主体=通訳, 方向=会議) = 真"
+            == "事実 F1: 同行(主体=通訳, 方向=会議) = 真"
         )
 
 
@@ -34,7 +34,7 @@ class TestFrontedBarePhrase:
     """口語で格助詞が落ちた文頭の名詞句。読点がその位置を示す。"""
 
     def test_bare_object(self):
-        assert jir("資料、確認しました。") == "事実 F1: 確認する(対象=資料) = 真"
+        assert jir("資料、確認しました。") == "事実 F1: 確認(対象=資料) = 真"
 
     def test_bare_object_with_other_roles(self):
         assert jir("鍵、管理人に返したよ。") == "事実 F1: 返す(対象=鍵, 相手=管理人) = 真"

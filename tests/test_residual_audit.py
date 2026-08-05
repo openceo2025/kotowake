@@ -20,8 +20,8 @@ from kotowake.evaluation.residual_audit import (
     surface_presence,
 )
 
-FACT = "事実 F1: 確認する(主体=前田, 対象=帳簿) = 真"
-QUESTION = "質問 Q1: 確認する(主体=前田, 対象=帳簿) = ?"
+FACT = "事実 F1: 確認(主体=前田, 対象=帳簿) = 真"
+QUESTION = "質問 Q1: 確認(主体=前田, 対象=帳簿) = ?"
 
 
 class TestItGoesThroughTheRealAst:
@@ -41,8 +41,8 @@ class TestItGoesThroughTheRealAst:
 
 class TestIdsAndOrderAreNotSemantic:
     def test_statement_ids_do_not_matter(self):
-        a = "事実 F1: 確認する(主体=前田) = 真"
-        b = "事実 F9: 確認する(主体=前田) = 真"
+        a = "事実 F1: 確認(主体=前田) = 真"
+        b = "事実 F9: 確認(主体=前田) = 真"
         assert facets_of(a) == facets_of(b)
         assert primary_category(a, b) == "16_断面では差が出ない"
 
@@ -53,8 +53,8 @@ class TestIdsAndOrderAreNotSemantic:
         assert primary_category(a, b) == "16_断面では差が出ない"
 
     def test_role_order_within_an_atom_does_not_matter(self):
-        a = "事実 F1: 確認する(主体=前田, 対象=帳簿) = 真"
-        b = "事実 F1: 確認する(対象=帳簿, 主体=前田) = 真"
+        a = "事実 F1: 確認(主体=前田, 対象=帳簿) = 真"
+        b = "事実 F1: 確認(対象=帳簿, 主体=前田) = 真"
         assert facets_of(a) == facets_of(b)
 
 
@@ -73,7 +73,7 @@ class TestParseFailureIsItsOwnCategory:
 class TestNoEarlyTermination:
     def test_a_kind_difference_does_not_hide_a_predicate_difference(self):
         gold = f"{FACT}\n{QUESTION}"
-        predicted = "事実 F1: 点検する(主体=山田, 対象=帳簿) = 真"
+        predicted = "事実 F1: 点検(主体=山田, 対象=帳簿) = 真"
         labels = differing_facets(gold, predicted)
         assert "命題種別ごとの件数" in labels
         assert "述語" in labels, "種別差で打ち切られている"
@@ -88,19 +88,19 @@ class TestNoEarlyTermination:
 
 class TestPrimaryCategoryIsExclusive:
     def test_a_pure_predicate_difference(self):
-        predicted = "事実 F1: 点検する(主体=前田, 対象=帳簿) = 真"
+        predicted = "事実 F1: 点検(主体=前田, 対象=帳簿) = 真"
         assert primary_category(FACT, predicted) == "6_述語の不一致"
 
     def test_a_pure_role_value_difference(self):
-        predicted = "事実 F1: 確認する(主体=山田, 対象=帳簿) = 真"
+        predicted = "事実 F1: 確認(主体=山田, 対象=帳簿) = 真"
         assert primary_category(FACT, predicted) == "8_役割値の不一致"
 
     def test_a_pure_role_name_difference(self):
-        predicted = "事実 F1: 確認する(主体=前田, 相手=帳簿) = 真"
+        predicted = "事実 F1: 確認(主体=前田, 相手=帳簿) = 真"
         assert primary_category(FACT, predicted) == "7_役割名の不一致"
 
     def test_a_pure_truth_value_difference(self):
-        predicted = "事実 F1: 確認する(主体=前田, 対象=帳簿) = 偽"
+        predicted = "事実 F1: 確認(主体=前田, 対象=帳簿) = 偽"
         assert primary_category(FACT, predicted) == "10_真理値・モダリティの不一致"
 
     def test_role_names_and_values_are_separate_from_their_binding(self):
@@ -121,7 +121,7 @@ class TestPrimaryCategoryIsExclusive:
 
 class TestFacetExtraction:
     def test_modality_is_captured(self):
-        found = facets_of("事実 F1: 提出する(主体=A, 義務) = 真")
+        found = facets_of("事実 F1: 提出(主体=A, 義務) = 真")
         assert found.modalities["義務"] == 1
 
     def test_rule_conditions_and_conclusions_are_separated(self):

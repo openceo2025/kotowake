@@ -50,7 +50,7 @@ class TestDefaultRuleMarker:
     def test_toshite_as_a_real_role_is_kept(self):
         # 「として」が本当に役割を担う文は壊さない。
         assert jir("太郎は委員として出席した。") == (
-            "事実 F1: 出席する(主体=太郎, 共同=委員) = 真"
+            "事実 F1: 出席(主体=太郎, 共同=委員) = 真"
         )
 
 

@@ -12,7 +12,7 @@
 そこを捨てる理由が無い（CLAUDE.md §2.2）。
 
 ```text
-->  提出する(主体=監視員, 対象=報告書)
+->  提出(主体=監視員, 対象=報告書)
 ```
 
 ## 適用範囲は狭い
@@ -33,22 +33,22 @@ from kotowake.v2.pipeline import run_jir_pipeline
 class TestRolesArePreserved:
     def test_subject_and_object_survive_a_case_conditional(self):
         out = natural_to_jir("監視員が報告書を提出した場合、審査を開始する。")
-        assert "提出する(主体=監視員, 対象=報告書)" in out
+        assert "提出(主体=監視員, 対象=報告書)" in out
         assert "監視員報告書提出" not in out
 
     def test_the_same_holds_for_ba_conditionals(self):
         out = natural_to_jir("担当者が書類を提出すれば審査を開始する。")
-        assert "提出する(主体=担当者, 対象=書類)" in out
+        assert "提出(主体=担当者, 対象=書類)" in out
 
     def test_a_compound_sahen_stem_is_not_truncated(self):
         # 施錠保管 を 保管 に切り詰めない。
         out = natural_to_jir("操作者が危険物を施錠保管すれば搬出を認める。")
-        assert "施錠保管する(主体=操作者, 対象=危険物)" in out
+        assert "施錠保管(主体=操作者, 対象=危険物)" in out
 
     def test_a_subject_only_condition_also_keeps_its_role(self):
         # 他の格は任意である。が だけの文がこの修正の中心。
         out = natural_to_jir("警告灯が点灯した場合、搬送路を停止する。")
-        assert "点灯する(主体=警告灯)" in out
+        assert "点灯(主体=警告灯)" in out
         assert "警告灯点灯" not in out
 
 
@@ -63,7 +63,7 @@ class TestTheRuleAndTheFactAgree:
 
     def test_condition_and_fact_are_the_same_literal(self):
         out = natural_to_jir(self.TEXT)
-        assert out.count("提出する(主体=監視員, 対象=報告書)") >= 2
+        assert out.count("提出(主体=監視員, 対象=報告書)") >= 2
 
     def test_the_question_resolves_to_true(self):
         result = run_jir_pipeline(natural_to_jir(self.TEXT))
@@ -111,11 +111,11 @@ class TestScopeIsNarrow:
 
     def test_a_passive_between_the_stem_and_the_marker_blocks_it(self):
         out = natural_to_jir("補助金が交付されれば着工する。")
-        assert "交付する(主体=補助金)" not in out
+        assert "交付(主体=補助金)" not in out
 
     def test_a_causative_blocks_it(self):
         out = natural_to_jir("責任者が担当者に報告させれば記録する。")
-        assert "報告する(主体=責任者" not in out
+        assert "報告(主体=責任者" not in out
 
     def test_no_calibration_vocabulary_is_hardcoded(self):
         from pathlib import Path

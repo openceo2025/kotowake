@@ -13,7 +13,7 @@ def _query_example() -> V2Example:
     return V2Example.from_jir(
         example_id="case-1",
         input="太郎が出発する。太郎は出発するか？",
-        target_jir="事実 F1: 出発する(主体=太郎)\n質問 Q1: 出発する(主体=太郎) = ?",
+        target_jir="事実 F1: 出発(主体=太郎)\n質問 Q1: 出発(主体=太郎) = ?",
     )
 
 
@@ -23,7 +23,7 @@ def test_trace_baseline_answer_contains_query_and_trace():
     answer = render_trace_baseline_answer(example)
 
     assert "Q1 への回答" in answer
-    assert "出発する(主体=太郎) = 真" in answer
+    assert "出発(主体=太郎) = 真" in answer
     assert example.trace[0].message in answer
 
 
@@ -43,7 +43,7 @@ def test_baseline_candidate_builder_can_skip_non_query_examples():
     fact_only = V2Example.from_jir(
         example_id="fact-only",
         input="花子が到着する。",
-        target_jir="事実 F1: 到着する(主体=花子)",
+        target_jir="事実 F1: 到着(主体=花子)",
     )
 
     candidate_sets = build_baseline_answer_candidate_sets(

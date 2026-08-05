@@ -12,9 +12,9 @@ from kotowake.models.morphology_encoder import (  # noqa: E402
 from kotowake.v2.p4_100.arms import ConservativeArm, morphology_arm  # noqa: E402
 from kotowake.v2.p4_100.scorers import CandidateScorer  # noqa: E402
 
-VALID_RULE = "事実 F1: 確認する(主体=前田, 対象=安全管理表) = 真"
+VALID_RULE = "事実 F1: 確認(主体=前田, 対象=安全管理表) = 真"
 BROKEN_RULE = "事実 F1: (((壊れた"
-CANDIDATES = [VALID_RULE, "事実 F1: 提出する(主体=前田, 対象=安全管理表) = 真"]
+CANDIDATES = [VALID_RULE, "事実 F1: 提出(主体=前田, 対象=安全管理表) = 真"]
 
 
 @pytest.fixture(scope="module")

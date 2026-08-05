@@ -32,7 +32,7 @@ def write(path, rows):
     return path
 
 
-def train_row(predicate="確認する"):
+def train_row(predicate="確認"):
     return {
         "input": "前田が帳簿を確認した。",
         "target_jir": f"事実 F1: {predicate}(主体=前田, 対象=帳簿) = 真",
@@ -40,7 +40,7 @@ def train_row(predicate="確認する"):
     }
 
 
-def calibration_row(predicate="点検する"):
+def calibration_row(predicate="点検"):
     return {
         "input": "検査担当1237が設備記録1237を点検した。",
         "target_jir": f"事実 F1: {predicate}(主体=検査担当1237) = 真",

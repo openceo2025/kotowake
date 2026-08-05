@@ -22,8 +22,8 @@ def result(*queries):
     }
 
 
-ATOM = "点検する(主体=検査担当, 対象=設備記録)"
-OTHER = "確認する(主体=検査担当, 対象=設備記録)"
+ATOM = "点検(主体=検査担当, 対象=設備記録)"
+OTHER = "確認(主体=検査担当, 対象=設備記録)"
 
 
 class TestNumberingIsIgnored:
@@ -111,8 +111,8 @@ class TestApplicability:
 
 class TestNormalisation:
     def test_width_and_spacing_are_folded(self):
-        assert normalize_atom("点検する(主体=Ａ, 対象=Ｂ)") == normalize_atom(
-            "点検する(主体=A,対象=B)"
+        assert normalize_atom("点検(主体=Ａ, 対象=Ｂ)") == normalize_atom(
+            "点検(主体=A,対象=B)"
         )
 
     def test_folding_does_not_merge_different_atoms(self):

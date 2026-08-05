@@ -28,7 +28,7 @@ class TestExistential:
     )
     def test_existential(self, question):
         assert quantifier_line(BASE + question) == (
-            "量化 Q4: 存在 ?X in 人: 提出する(主体=?X, 対象=書類) = 真"
+            "量化 Q4: 存在 ?X in 人: 提出(主体=?X, 対象=書類) = 真"
         )
 
 
@@ -44,7 +44,7 @@ class TestUniversal:
     )
     def test_universal(self, question):
         assert quantifier_line(BASE + question) == (
-            "量化 Q4: 全称 ?X in 人: 提出する(主体=?X, 対象=書類) = 真"
+            "量化 Q4: 全称 ?X in 人: 提出(主体=?X, 対象=書類) = 真"
         )
 
     def test_quantifier_word_is_not_part_of_the_predicate(self):
@@ -57,7 +57,7 @@ class TestNegativeUniversal:
         # 「誰も提出していない」は「全員が提出していない」であって
         # 「誰かが提出した」の否定ではない。
         assert quantifier_line(BASE + "誰も提出していないか？") == (
-            "量化 Q4: 全称 ?X in 人: 提出する(主体=?X, 対象=書類) = 偽"
+            "量化 Q4: 全称 ?X in 人: 提出(主体=?X, 対象=書類) = 偽"
         )
 
 

@@ -142,6 +142,6 @@ class TestPersistedFamiliesAreUntouched:
         from kotowake.v2.corpus.provenance import ast_family_id
 
         # 既存コーパスの family が動いていないこと。値そのものを固定する。
-        assert ast_family_id("事実 F1: 確認する(主体=前田) = 真") == ast_family_id(
-            "事実 F9: 確認する(主体=前田) = 真"
+        assert ast_family_id("事実 F1: 確認(主体=前田) = 真") == ast_family_id(
+            "事実 F9: 確認(主体=前田) = 真"
         )

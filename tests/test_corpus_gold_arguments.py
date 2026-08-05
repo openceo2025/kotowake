@@ -9,7 +9,7 @@ gold が 対象=稟議書 と言うのに本文のどこにも稟議書が無け
 
 from kotowake.v2.corpus.gates import run_mechanical_checks
 
-GOLD = "事実 F1: 確認する(主体=原田, 対象=稟議書) = 真"
+GOLD = "事実 F1: 確認(主体=原田, 対象=稟議書) = 真"
 
 
 class TestGoldArgumentsTraceable:
@@ -32,7 +32,7 @@ class TestGoldArgumentsTraceable:
 
     def test_abbreviation_counts_as_traceable(self):
         # VPNサービス -> VPN、品質記録 -> 記録 は正当な短縮。
-        gold = "事実 F1: 契約する(対象=VPNサービス) = 真"
+        gold = "事実 F1: 契約(対象=VPNサービス) = 真"
         checks = run_mechanical_checks(
             "VPNサービスを契約する。", "VPN契約します。", gold
         )
@@ -54,6 +54,6 @@ class TestGoldArgumentsTraceable:
 
     def test_single_character_values_are_ignored_by_traceability(self):
         # 1 文字の値は偶然の一致が多すぎるので見ない。
-        gold = "事実 F1: 出席する(主体=甲) = 真"
+        gold = "事実 F1: 出席(主体=甲) = 真"
         checks = run_mechanical_checks("甲が出席した。", "出席がありました。", gold)
         assert checks.gold_arguments_traceable

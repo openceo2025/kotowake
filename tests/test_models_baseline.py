@@ -23,7 +23,7 @@ def test_memory_baseline_predicts_seen_input():
     example = _example(
         "x",
         "太郎が出発する。",
-        "事実 F1: 出発する(主体=太郎) = 真",
+        "事実 F1: 出発(主体=太郎) = 真",
     )
     model = MemoryRuleBridgeBaseline()
     model.fit([example])
@@ -38,13 +38,13 @@ def test_split_examples_honors_metadata_split():
     train_example = _example(
         "train",
         "太郎が出発する。",
-        "事実 F1: 出発する(主体=太郎) = 真",
+        "事実 F1: 出発(主体=太郎) = 真",
         "train",
     )
     eval_example = _example(
         "eval",
         "花子が到着する。",
-        "事実 F1: 到着する(主体=花子) = 真",
+        "事実 F1: 到着(主体=花子) = 真",
         "test",
     )
 
@@ -58,13 +58,13 @@ def test_run_baseline_reports_eval_scores_for_memory_prediction():
     train = _example(
         "train",
         "太郎が出発する。",
-        "事実 F1: 出発する(主体=太郎) = 真",
+        "事実 F1: 出発(主体=太郎) = 真",
         "train",
     )
     eval_item = _example(
         "eval",
         "太郎が出発する。",
-        "事実 F1: 出発する(主体=太郎) = 真",
+        "事実 F1: 出発(主体=太郎) = 真",
         "test",
     )
 
@@ -83,13 +83,13 @@ def test_baseline_cli_writes_report_and_predictions(tmp_path, capsys):
     train = _example(
         "train",
         "太郎が出発する。",
-        "事実 F1: 出発する(主体=太郎) = 真",
+        "事実 F1: 出発(主体=太郎) = 真",
         "train",
     )
     eval_item = _example(
         "eval",
         "太郎が出発する。",
-        "事実 F1: 出発する(主体=太郎) = 真",
+        "事実 F1: 出発(主体=太郎) = 真",
         "test",
     )
     dump_jsonl([train, eval_item], data)
