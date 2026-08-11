@@ -1428,3 +1428,45 @@ operations as part of this handoff.  The next single task is P4-106: construct
 a larger role corpus with split-fixed semantic roots, independent review, and
 zero overlap.  Keep `rule_only` until P4-107's three-seed selector gate shows
 break 0 and net gain.
+
+### 19.9 Current Handoff (2026-08-11, after M3)
+
+P4-106 and P4-107 have completed the bounded role-selection safety milestone.
+The corpus is versioned and authenticated by four policies:
+
+```text
+role_corpus_v2_train       280 rows (20 roots x 7 roles x 2 forms)
+candidate_dev_v2             70 rows
+selector_tune_v1            70 rows
+selector_holdout_v1         70 rows
+```
+
+There are 245 predicate roots, 48 template variants (maximum 18 rows, below
+the 5% limit), zero normalized-input/root/AST-family/predicate overlap with
+the existing corpora, and typed candidate reachability is 490/490.  Promotion
+was performed by an independent mechanical contract/reachability reviewer;
+the quarantine source remains immutable.
+
+The one-shot selector measurement on `selector_holdout_v1` was:
+
+```text
+rule-only: 15/70 = 21.4%
+A (morphology lexical arm), seeds 0/1/2: 70/70, fix 55, break 0
+B (Japanese subword lexical arm), seeds 0/1/2: 70/70, fix 55, break 0
+logic result: 70/70 for both arms; parse/validate/grounding break 0
+gate: 55 open / 15 closed on every seed
+```
+
+This is a **role-coverage safety result only**.  B deliberately uses an
+offline Japanese subword lexical encoder; no pretrained BERT checkpoint was
+downloaded, and the result must not be described as Japanese-BERT capability.
+The lexical cues are shared by the train and holdout role vocabulary.  The
+shipping configuration therefore remains `rule_only`; no model is enabled for
+general Japanese.  The frozen, consumed internal, and blind artifacts were
+not opened.
+
+Next work is a fresh, independently reviewed role tranche with new lexical
+cues and a stricter held-out contract.  Only if that tranche preserves
+`break=0` and positive gain should a real pretrained encoder comparison be
+considered.  Do not use this synthetic M3 result to authorize frozen or
+production measurement.

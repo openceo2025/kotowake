@@ -136,8 +136,8 @@ typed oracle  4/4
 | P4-105C | DONE | 「に」の7役割 inventory と typed candidate 経路を統一 | P4-105B |
 | P4-105D | DONE | 独立した role candidate-dev v1 を作成・レビュー | P4-105C |
 | P4-105E | DONE | role candidate-dev 上で oracle gate を測定 | P4-105D |
-| P4-106 | TODO | role corpus v2 を意味族分離して整備 | P4-105E |
-| P4-107 | BLOCKED | morphology-first / Japanese BERT の3-seed選択実験 | P4-106 |
+| P4-106 | DONE | role corpus v2 を意味族分離して整備 | P4-105E |
+| P4-107 | DONE (bounded safety) | morphology-first / Japanese subword の3-seed選択実験 | P4-106 |
 | P4-108 | BLOCKED | 新しい internal を作成し、一度だけ測定 | P4-107 合格 |
 | P4-109 | BLOCKED | 命題構造の型付き候補を段階追加 | P4-105E |
 | P4-110 | BLOCKED | blind-v4 を独立作成し、固定構成を一度だけ測定 | P4-108 と P4-109 |
@@ -291,6 +291,8 @@ fresh internal / blind の測定へ先回りしない。
 
 ### P4-106 — role corpus v2
 
+Status: **DONE (2026-08-11)**.  See [v2-p4-106-role-corpus.md](reports/v2-p4-106-role-corpus.md).
+
 目的: 述語暗記と表層暗記を分離して、役割選択を学べるデータを作る。
 
 目標規模:
@@ -318,6 +320,8 @@ per role:
 - 既存評価の失敗例・語彙・固有名を素材にしない
 
 ### P4-107 — 小型役割選択器の3-seed比較
+
+Status: **DONE for bounded role safety (2026-08-11)**.  See [v2-p4-107-role-selector.md](reports/v2-p4-107-role-selector.md).  This is not a pretrained-BERT capability claim; production remains `rule_only`.
 
 目的: 同じ候補集合から、安全に正解候補を選べるかを初めて測る。
 

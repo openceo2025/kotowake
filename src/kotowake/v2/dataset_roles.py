@@ -119,8 +119,8 @@ def infer_role(path: Path) -> RoleEvidence:
     if len(splits) == 1 and len(tiers) == 1:
         split = next(iter(splits))
         tier = next(iter(tiers))
-        if tier == "train" and split == "":
-            role, basis = DatasetRole.TRAIN, "corpus_tier=train"
+        if tier == "train" and split in ("", "role_corpus_v2_train"):
+            role, basis = DatasetRole.TRAIN, f"corpus_tier=train,eval_split={split or '<empty>'}"
         elif tier == "evaluation_only" and split == "calibration":
             role, basis = DatasetRole.CALIBRATION, "eval_split=calibration"
         elif tier == "evaluation_only" and split == "internal_test":
@@ -129,8 +129,8 @@ def infer_role(path: Path) -> RoleEvidence:
             role, basis = DatasetRole.BLIND, f"eval_split={split}"
         elif split == "frozen":
             role, basis = DatasetRole.FROZEN, "eval_split=frozen"
-        elif tier == "probe" and split == "candidate_dev":
-            role, basis = DatasetRole.CANDIDATE_DEV, "corpus_tier=probe,eval_split=candidate_dev"
+        elif tier == "probe" and split in ("candidate_dev", "candidate_dev_v2", "selector_tune_v1", "selector_holdout_v1"):
+            role, basis = DatasetRole.CANDIDATE_DEV, f"corpus_tier=probe,eval_split={split}"
     else:
         basis = (
             f"役割が混在している: eval_split={dict(splits)} corpus_tier={dict(tiers)}"

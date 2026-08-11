@@ -1508,6 +1508,26 @@ dev_v4        rule 109/409 -> oracle 119/409（+10）
 候補集合の表現力は確認できたが、選択器が安全に選べることはまだ示していない。
 したがって出荷は `rule_only` のまま、次は P4-106 の意味族分離 role corpus v2 とする。
 
+### 8.3e M3 — 役割選択の安全性（2026-08-11）
+
+P4-106/P4-107 を bounded role-coverage slice で完了した。7役割×35述語根×2表層形の490行を、train 280、candidate-dev 70、selector-tune 70、selector-holdout 70へ
+root単位で分離し、独立機械レビュー・候補到達性・policy/boundary hashを固定した。
+
+```text
+predicate roots 245 / template variants 48 / 最大18行
+typed candidate reachability 490/490
+holdout rule-only 15/70 = 21.4%
+A/B 3 seed: 70/70, fix 55, break 0（両arm・全seed）
+gate open 55 / close 15（各seed）
+logic 70/70、parse/validate/grounding break 0
+```
+
+ただし B はネットワーク無しの日本語 subword lexical armであり、pretrained
+BERT の性能測定ではない。語彙手掛かりが train/holdout 間で共有される合成
+スライスの安全性結果なので、出荷は `rule_only` のままとする。凍結・既消費
+internal・blind は開いていない。次は新しい語彙手掛かりを使う role tranche を
+独立レビューし、その後にのみ実BERT比較を検討する。
+
 ### 8.4 このプロジェクトの見通し（正直な区分）
 
 | 目標 | 見通し |

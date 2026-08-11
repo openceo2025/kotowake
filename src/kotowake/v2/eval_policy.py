@@ -186,6 +186,49 @@ ROLE_CANDIDATE_DEV_V1 = DatasetPolicy(
     ),
 )
 
+# P4-106 role-coverage package.  The three probe policies share the same
+# DatasetRole for fail-closed compatibility, but their paths, split contracts,
+# and boundary commitments are distinct and cannot be substituted.
+ROLE_CORPUS_V2_TRAIN = DatasetPolicy(
+    name="role-corpus-v2-train",
+    dataset_path="examples/role_corpus_v2_train.jsonl",
+    dataset_id="role_corpus_v2_train",
+    role="train",
+    record_count=280,
+    boundary_path="docs/evaluation/v2-boundaries/role_corpus_v2_train.boundary.json",
+    boundary_commitment="sha256:d2a146340d7bbafb037dcfac9714cf84ee5ea790848529cc1f234e186b0afa9c",
+)
+
+ROLE_CORPUS_V2_CANDIDATE_DEV = DatasetPolicy(
+    name="role-corpus-v2-candidate-dev",
+    dataset_path="examples/role_corpus_v2_candidate_dev.jsonl",
+    dataset_id="candidate_dev_v2",
+    role="candidate_dev",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/candidate_dev_v2.boundary.json",
+    boundary_commitment="sha256:2ff565e6ab4494d908603ad5540f37d364f2977f0196c8b6e85796f45fb4eeb4",
+)
+
+ROLE_CORPUS_V2_SELECTOR_TUNE = DatasetPolicy(
+    name="role-corpus-v2-selector-tune",
+    dataset_path="examples/role_corpus_v2_selector_tune.jsonl",
+    dataset_id="selector_tune_v1",
+    role="candidate_dev",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/selector_tune_v1.boundary.json",
+    boundary_commitment="sha256:6bc411878c5c2657b8cdff21fab1a317f52d5d915cd297697196fef5e0bb4587",
+)
+
+ROLE_CORPUS_V2_SELECTOR_HOLDOUT = DatasetPolicy(
+    name="role-corpus-v2-selector-holdout",
+    dataset_path="examples/role_corpus_v2_selector_holdout.jsonl",
+    dataset_id="selector_holdout_v1",
+    role="candidate_dev",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/selector_holdout_v1.boundary.json",
+    boundary_commitment="sha256:2a3c0262bbe2afe82e61b599bd56acdccdc3bb4f39520f9d065a8a314a8b588b",
+)
+
 EVALUATION_POLICIES: dict[str, DatasetPolicy] = {
     policy.name: policy
     for policy in (
@@ -197,6 +240,10 @@ EVALUATION_POLICIES: dict[str, DatasetPolicy] = {
         CALIBRATION_20260806_V4,
         TRAIN_ACTIVE_V7_ROLECOV,
         ROLE_CANDIDATE_DEV_V1,
+        ROLE_CORPUS_V2_TRAIN,
+        ROLE_CORPUS_V2_CANDIDATE_DEV,
+        ROLE_CORPUS_V2_SELECTOR_TUNE,
+        ROLE_CORPUS_V2_SELECTOR_HOLDOUT,
     )
 }
 
@@ -211,6 +258,10 @@ ANNOTATION_CONTRACT: dict[str, str] = {
     CALIBRATION_20260806_V4.name: "jir-annotation-contract.v1+R6",
     TRAIN_ACTIVE_V7_ROLECOV.name: "jir-annotation-contract.v1+R6",
     ROLE_CANDIDATE_DEV_V1.name: "jir-annotation-contract.v1+R6",
+    ROLE_CORPUS_V2_TRAIN.name: "jir-annotation-contract.v1+R6",
+    ROLE_CORPUS_V2_CANDIDATE_DEV.name: "jir-annotation-contract.v1+R6",
+    ROLE_CORPUS_V2_SELECTOR_TUNE.name: "jir-annotation-contract.v1+R6",
+    ROLE_CORPUS_V2_SELECTOR_HOLDOUT.name: "jir-annotation-contract.v1+R6",
 }
 
 
