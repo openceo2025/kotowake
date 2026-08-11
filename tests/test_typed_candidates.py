@@ -23,7 +23,9 @@ import pytest
 from kotowake.jir.annotation_contract import conforms
 from kotowake.v2.typed_candidates import (
     is_stative,
+    ni_values,
     particle_after,
+    role_inject,
     role_relabel,
     typed_candidates,
 )
@@ -47,6 +49,32 @@ class TestGrounding:
         # 「を」は対象に一義。候補を出せば順位づけを無駄に難しくする。
         out = role_relabel("整備士が発電機を停止した。", "事実 F1: 停止(対象=発電機) = 真")
         assert all("対象 ->" not in c.detail for c in out)
+
+    def test_ni_inventory_includes_all_r3_roles(self):
+        out = role_relabel(
+            "端末Kが規格Zに適合した。",
+            "事実 F1: 適合(相手=規格Z) = 真",
+        )
+        details = {c.detail for c in out}
+        assert "適合: 相手 -> 対象" in details
+        assert "適合: 相手 -> 主体" in details
+
+    def test_ni_value_can_be_injected_when_the_rule_lost_the_argument(self):
+        text = "端末Kが規格Zに適合した。端末Kは規格Zに適合したか。"
+        jir = (
+            "事実 F1: 適合(主体=端末K) = 真\n"
+            "質問 Q1: 適合(主体=端末K) = ?"
+        )
+        assert ni_values(text) == ("規格Z",)
+        out = role_inject(text, jir)
+        assert any("適合(主体=端末K, 対象=規格Z)" in c.jir for c in out)
+
+    def test_injection_is_fail_closed_without_ni_evidence(self):
+        out = role_inject(
+            "端末Kが規格Zを確認した。",
+            "事実 F1: 確認(主体=端末K) = 真",
+        )
+        assert out == []
 
 
 class TestStativeSubjects:

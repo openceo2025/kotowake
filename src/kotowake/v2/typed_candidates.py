@@ -43,7 +43,9 @@ from ..jir.ast import AstDocument
 PARTICLE_ROLES: dict[str, tuple[str, ...]] = {
     "が": ("主体",),
     "を": ("対象",),
-    "に": ("相手", "場所", "時点", "目的", "方向"),
+    # 「に」は R3 で七役割の inventory として固定する。既存の順序を
+    # 先頭側に保ち、追加候補は入力の「に」根拠がある場合だけ出す。
+    "に": ("相手", "場所", "時点", "目的", "方向", "対象", "主体"),
     # 「へ」が指すのは着点である。着点が場所として現れるか方向として現れるかは
     # 述語による（「倉庫へ搬出」は方向、「薬品庫へ入室」は場所）。
     # 述語ごとの表を持たないので、両方を候補にして順位づけへ渡す。
@@ -169,8 +171,22 @@ def role_relabel(sentence: str, jir: str) -> list[TypedCandidate]:
             if role and role in ROLES:
                 grouped.setdefault((match.group("pred"), role), set()).add(value)
 
+    # 役割の列挙順も契約の一部である。受身の「に」主体のように、同じ
+    # 文書で複数役割を同時に直す必要がある場合、相手の候補を先に出して
+    # 深さ・幅の上限で正しい合成候補が欠落しないようにする。
+    role_priority = {
+        "相手": 0,
+        "主体": 1,
+        "対象": 2,
+        "方向": 3,
+        "場所": 4,
+        "時点": 5,
+        "目的": 6,
+    }
     out: list[TypedCandidate] = []
-    for (predicate, role), values in sorted(grouped.items()):
+    for (predicate, role), values in sorted(
+        grouped.items(), key=lambda item: (item[0][0], role_priority.get(item[0][1], 99), item[0][1])
+    ):
         alternatives: list[str] = []
         for value in sorted(values):
             particle = particle_after(sentence, value)
@@ -195,6 +211,81 @@ def role_relabel(sentence: str, jir: str) -> list[TypedCandidate]:
                         f"{predicate}: {role} -> {candidate_role}",
                     )
                 )
+    return out
+
+
+_NI_VALUE = re.compile(r"(?P<value>[一-龥々ーァ-ヶA-Za-z0-9０-９]+)に")
+
+
+def ni_values(sentence: str) -> tuple[str, ...]:
+    """入力に明示された「に」直前の名詞値を決定的に返す。
+
+    これは自由な名詞生成ではなく、入力表層に実際に現れた値だけを
+    候補にするための根拠抽出である。曖昧な係り受けの解決は順位付け側に
+    委ね、ここでは重複を除いた語彙だけを返す。
+    """
+
+    text = _normalize(sentence)
+    return tuple(sorted({m.group("value") for m in _NI_VALUE.finditer(text)}))
+
+
+def _inject_all(jir: str, predicate: str, role: str, value: str) -> str:
+    """同じ述語の全出現へ、入力由来の値と役割を追加する。"""
+
+    def rewrite(match: re.Match[str]) -> str:
+        if match.group("pred") != predicate:
+            return match.group(0)
+        args = _parse_args(match.group("args"))
+        if any(v == value or r == role for r, v in args):
+            return match.group(0)
+        return f"{predicate}({_render_args(args + [(role, value)])})"
+
+    return _ATOM.sub(rewrite, jir)
+
+
+def role_inject(sentence: str, jir: str) -> list[TypedCandidate]:
+    """「に」直前の入力値が欠落している述語項へ型付き候補を追加する。
+
+    既存の述語・値・文書構造を推測で置換せず、値は ``ni_values`` から、
+    役割は ``PARTICLE_ROLES["に"]`` からのみ選ぶ。既に同じ値または役割
+    がある atom は変更せず、文書全体で同じ述語を一貫して更新する。
+    """
+
+    text = _normalize(sentence)
+    values = ni_values(text)
+    if not values:
+        return []
+
+    predicates: dict[str, list[list[tuple[str, str]]]] = {}
+    for match in _ATOM.finditer(jir):
+        predicates.setdefault(match.group("pred"), []).append(
+            _parse_args(match.group("args"))
+        )
+
+    out: list[TypedCandidate] = []
+    for predicate, atom_args in sorted(predicates.items()):
+        if predicate not in text:
+            continue
+        for value in values:
+            for role in PARTICLE_ROLES["に"]:
+                missing = any(
+                    not any(
+                        existing_value == value or existing_role == role
+                        for existing_role, existing_value in args
+                    )
+                    for args in atom_args
+                )
+                if not missing:
+                    continue
+                patched = _inject_all(jir, predicate, role, value)
+                if patched != jir:
+                    out.append(
+                        TypedCandidate(
+                            patched,
+                            "role_inject",
+                            f"{predicate}: {role}={value} from に",
+                        )
+                    )
     return out
 
 
@@ -312,7 +403,7 @@ def modality_move(sentence: str, jir: str) -> list[TypedCandidate]:
     return out
 
 
-OPERATIONS = (role_relabel, compound_split, compound_merge, modality_move)
+OPERATIONS = (role_relabel, role_inject, compound_split, compound_merge, modality_move)
 
 
 def _acceptable(jir: str) -> bool:

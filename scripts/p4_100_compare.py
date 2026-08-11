@@ -54,9 +54,10 @@ from kotowake.v2.dataset_roles import (
     require_row_contract,
 )
 from kotowake.v2.eval_policy import resolve
-from kotowake.v2.p4_100 import evaluate_arm, generate_candidates
+from kotowake.v2.p4_100 import evaluate_arm, generate_typed_candidates
 from kotowake.v2.p4_100.harness import PreflightError, preflight_logic_results
 from kotowake.v2.p4_100.arms import ConservativeArm, bert_arm, morphology_arm
+from kotowake.v2.p4_100.ni_gate import NiSelectionGate
 from kotowake.v2.p4_100.scorers import OracleScorer, RuleOnlyScorer
 
 BERT = "cl-tohoku/bert-base-japanese"
@@ -115,8 +116,8 @@ def train_bi_encoder(model, encode, pairs, seed: int, device: str):
 def main() -> int:
     ap = argparse.ArgumentParser(description="P4-100 A/B comparison")
     # パスではなく policy 名を受け取る。
-    ap.add_argument("--train-policy", default="train-active-v3")
-    ap.add_argument("--calibration-policy", default="calibration-20260801-v2")
+    ap.add_argument("--train-policy", default="train-active-v7-rolecov")
+    ap.add_argument("--calibration-policy", default="calibration-20260806-v4")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--limit", type=int, default=0, help="calibration の先頭 N 件")
     ap.add_argument("--max-candidates", type=int, default=16)
@@ -172,6 +173,7 @@ def main() -> int:
 
     # 候補集合は一度だけ作り、両 arm で使い回す。ここが同一でなければ比較にならない。
     candidate_sets = []
+    ni_gate = NiSelectionGate()
     for record in rows:
         sentence = str(record["input"])
         try:
@@ -179,9 +181,9 @@ def main() -> int:
         except Exception:
             rule_jir = ""
         candidate_sets.append(
-            generate_candidates(
-                str(record.get("id", "")), sentence, rule_jir, lexicon,
-                max_candidates=args.max_candidates,
+            generate_typed_candidates(
+                str(record.get("id", "")), sentence, rule_jir,
+                max_candidates=args.max_candidates, gate=ni_gate,
             )
         )
 

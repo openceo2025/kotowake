@@ -21,6 +21,7 @@ from kotowake.v2.eval_policy import (
     CALIBRATION_20260801_V2,
     EVALUATION_POLICIES,
     TRAIN_ACTIVE_V3,
+    TRAIN_ACTIVE_V7_ROLECOV,
     DatasetPolicy,
     PolicyError,
     contract_of,
@@ -60,6 +61,7 @@ class TestPolicyResolution:
             "calibration-20260805-v3",
             "train-active-v5",
             "calibration-20260806-v4",
+            "train-active-v7-rolecov",
         }
 
     def test_every_artifact_declares_its_annotation_contract(self):
@@ -77,6 +79,14 @@ class TestTheRealArtifactsSatisfyTheirPolicy:
     def test_train_passes(self):
         evidence = require_policy("train-active-v3")
         assert evidence.record_count == 2370
+
+    def test_rolecov_v7_passes(self):
+        evidence = require_policy("train-active-v7-rolecov")
+        assert evidence.record_count == 2374
+        boundary = json.loads(
+            TRAIN_ACTIVE_V7_ROLECOV.resolved_boundary().read_text(encoding="utf-8")
+        )
+        assert evidence.sha256 == boundary["source_sha256"].removeprefix("sha256:")
 
     def test_calibration_passes(self):
         evidence = require_policy("calibration-20260801-v2")

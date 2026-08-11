@@ -15,7 +15,7 @@ B. 日本語 BERT encoder + 制約付き AST/JIR 候補 ranker
 すべてを parser → validator → symbolic core へ通す。
 """
 
-from .candidates import CandidateSet, generate_candidates
+from .candidates import CandidateSet, generate_candidates, generate_typed_candidates
 from .harness import ArmMetrics, evaluate_arm
 from .scorers import CandidateScorer, RuleOnlyScorer
 
@@ -26,4 +26,5 @@ __all__ = [
     "RuleOnlyScorer",
     "evaluate_arm",
     "generate_candidates",
+    "generate_typed_candidates",
 ]

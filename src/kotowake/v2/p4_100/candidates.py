@@ -26,6 +26,8 @@ from typing import Sequence
 
 from ...models.candidate_pool import candidate_pool, predicates_in
 from ...models.repair import RepairProposal, apply_repairs
+from ..typed_candidates import typed_candidates
+from .ni_gate import NiSelectionGate
 
 
 @dataclass(frozen=True)
@@ -110,3 +112,34 @@ def generate_candidates(
     return CandidateSet(
         example_id, sentence, rule_jir, tuple(candidates), tuple(pool)
     )
+
+
+def generate_typed_candidates(
+    example_id: str,
+    sentence: str,
+    rule_jir: str,
+    *,
+    max_candidates: int = 64,
+    depth: int = 2,
+    gate: NiSelectionGate | None = None,
+) -> CandidateSet:
+    """入力根拠付き候補を共通 A/B 経路へ適合させる。
+
+    先頭の規則層出力と役割操作だけを共有し、採点器には候補生成の判断を
+    させない。旧 ``generate_candidates`` は履歴比較用に残す。
+    """
+
+    typed = typed_candidates(
+        sentence, rule_jir, max_candidates=max_candidates, depth=depth
+    )
+    selected = (gate or NiSelectionGate()).filter(
+        typed, rule_jir, max_candidates=max_candidates
+    )
+    candidates = tuple(
+        Candidate(
+            jir=item.jir,
+            origin="rule" if item.operation == "rule" else f"typed:{item.operation}",
+        )
+        for item in selected
+    )
+    return CandidateSet(example_id, sentence, rule_jir, candidates, tuple())

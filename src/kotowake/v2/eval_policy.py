@@ -143,6 +143,24 @@ TRAIN_ACTIVE_V5 = DatasetPolicy(
     ),
 )
 
+# ---- role-coverage successor (P4-105B) ------------------------------------
+#
+# v6 is historical: its reviewed rows retain quarantine-era derived metadata
+# and it is intentionally not registered as an active training policy.  v7 is
+# a newly materialized package whose four reviewed rows were recomputed from
+# target JIR through AST, logic, Trace, and the deterministic answer renderer.
+TRAIN_ACTIVE_V7_ROLECOV = DatasetPolicy(
+    name="train-active-v7-rolecov",
+    dataset_path="examples/v2_corpus_train_v7_rolecov.jsonl",
+    dataset_id="active-train-v7-rolecov",
+    role="train",
+    record_count=2374,
+    boundary_path="docs/evaluation/v2-boundaries/train-active-v7-rolecov.boundary.json",
+    boundary_commitment=(
+        "sha256:ecd40db59e2ea8239272ece713dd7a2cd5fee6103b9dc76ff7904c9cbdc10328"
+    ),
+)
+
 CALIBRATION_20260806_V4 = DatasetPolicy(
     name="calibration-20260806-v4",
     dataset_path="examples/evaluation_v2/20260806-v4/calibration.v2.jsonl",
@@ -165,6 +183,7 @@ EVALUATION_POLICIES: dict[str, DatasetPolicy] = {
         CALIBRATION_20260805_V3,
         TRAIN_ACTIVE_V5,
         CALIBRATION_20260806_V4,
+        TRAIN_ACTIVE_V7_ROLECOV,
     )
 }
 
@@ -177,6 +196,7 @@ ANNOTATION_CONTRACT: dict[str, str] = {
     CALIBRATION_20260805_V3.name: "jir-annotation-contract.v1",
     TRAIN_ACTIVE_V5.name: "jir-annotation-contract.v1+R6",
     CALIBRATION_20260806_V4.name: "jir-annotation-contract.v1+R6",
+    TRAIN_ACTIVE_V7_ROLECOV.name: "jir-annotation-contract.v1+R6",
 }
 
 

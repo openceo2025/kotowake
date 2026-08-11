@@ -54,13 +54,13 @@
 
 | 対象 | 現在値 | 読み方 |
 |---|---:|---|
-| テスト | 1500 passed, 2 warnings | 現 HEAD の WSL2 実測 |
-| train v6 rolecov | 2374 行 | train v5 2370 + 人手確認済み 4 |
+| テスト | 1511 passed, 2 warnings | M1実装後のWSL2実測 |
+| train v7 rolecov | 2374 行 | train v5 2370 + 是正済み人手確認4 |
 | calibration v4 content | 1033/1187 = 87.0% | 1000 行が易しい L0。製品精度ではない |
 | calibration v4 logic | 667/787 = 84.8% | applicable 787 |
 | dev_v4 content | 109/409 = 26.7% | 多様な文型に対する現在の厳しい基準 |
 | dev_v4 logic | 86/236 = 36.4% | applicable 236 |
-| dev_v4 typed oracle | 118/409 = 28.9% | rule-only より +9、3 文型 |
+| dev_v4 typed oracle | 119/409 = 29.1% | `NiSelectionGate` 比較経路。従来118以上 |
 | 消費済み PhaseA | 99/369 = 26.8% | 再測定・失敗例の採掘をしない |
 | 出荷 | `rule_only` | NN は未採用 |
 
@@ -76,23 +76,23 @@
 ```
 
 これは重要な seed だが、各役割1文だけなので、汎化能力や安全性を測る量ではない。
-さらに現 HEAD を読み取り測定すると、この4文は次の状態にある。
+P4-105B/C後の入力由来候補を読み取り測定すると、この4文は次の状態になった。
 
 ```text
 rule-only  0/4
-typed oracle  0/4
-候補数 平均 1.0 / 最大 1
+typed oracle  4/4
+候補数 平均 23.25 / 最大 51（NiSelectionGate後）
 ```
 
-つまり、**学習以前に候補集合が正解へ届いていない**。また、train v6 には
-次の整合不良が残っている。
+これは、学習前に「入力根拠付き候補が正解へ届く」ことを4役割seedで確認した状態である。
+ただし4文は汎化評価ではなく、次のrole-heldoutを作るための契約seedにすぎない。
+是正前のtrain v6にあった不整合は、v7へ持ち越していない。
 
-- 承認済み行の `answer` に「未レビュー」が残る
-- `judge_prompt_version` に `pending-independent-review` が残る
-- train 行が quarantine 由来の `schema_version` を保持している
-- `train-active-v6-rolecov` が外部評価 policy に登録されていない
-- A/B 比較スクリプトが旧 train、旧候補、旧 failure gate のままである
-- 「に」の型付き候補が `対象` と `主体` を生成しない
+- v7では `answer`、AST、logic_result、Traceをtarget JIRから再生成した
+- v7のhuman review metadataはpendingを持たず、昇格元quarantineは履歴として保持する
+- `train-active-v7-rolecov`を固定commitment付きpolicyへ登録した
+- A/B比較経路をtyped candidates、`NiSelectionGate`、v7 policyへ配線した
+- 「に」の候補inventoryを主体・対象を含む7役割へ統一した
 
 よって、次に大きなデータ生成や NN 学習へ進んではならない。
 
@@ -132,8 +132,8 @@ typed oracle  0/4
 | ID | 状態 | タスク | 依存 |
 |---|---|---|---|
 | P4-105A | DONE | 4役割 seed の隔離、独立確認、train v6 materialize | — |
-| P4-105B | **NEXT** | train v6 の不整合を後継 v7 で解消し、policyへ固定 | P4-105A |
-| P4-105C | TODO | 「に」の7役割 inventory と typed candidate 経路を統一 | P4-105B |
+| P4-105B | DONE | train v6 の不整合を後継 v7 で解消し、policyへ固定 | P4-105A |
+| P4-105C | DONE | 「に」の7役割 inventory と typed candidate 経路を統一 | P4-105B |
 | P4-105D | TODO | 独立した role candidate-dev v1 を作成・レビュー | P4-105C |
 | P4-105E | BLOCKED | role candidate-dev 上で oracle gate を測定 | P4-105D |
 | P4-106 | BLOCKED | role corpus v2 を意味族分離して整備 | P4-105E |
@@ -202,8 +202,11 @@ typed oracle  0/4
 - 候補数の上限64を維持し、最大・平均と打切り理由を報告する
 - `dev_v4` の typed oracle 118/409 を下回らない
 - `p4_100_compare` が typed candidates、`NiSelectionGate`、train v7 policy を
-  実際の経路で共有する
+   実際の経路で共有する
 - shipping は `rule_only` のまま
+
+実測: 4役割seedのtyped oracleは4/4、NiSelectionGateを通るdev_v4は119/409
+（従来118/409）。候補数は平均23.25、最大51。選択器の採用判定はまだ行わない。
 
 停止条件:
 
@@ -211,6 +214,8 @@ typed oracle  0/4
 - 入力に根拠のない役割を候補にする
 - 候補爆発を隠して切り捨てる
 - dev_v4 の既知保護例または既存単体テストを壊す
+
+受入レポート: [v2-p4-105-m1.md](reports/v2-p4-105-m1.md)
 
 ### P4-105D — role candidate-dev v1
 
