@@ -174,6 +174,18 @@ CALIBRATION_20260806_V4 = DatasetPolicy(
     audit_key="calibration_v2",
 )
 
+ROLE_CANDIDATE_DEV_V1 = DatasetPolicy(
+    name="role-candidate-dev-v1",
+    dataset_path="examples/role_candidate_dev_v1.jsonl",
+    dataset_id="role-candidate-dev-v1",
+    role="candidate_dev",
+    record_count=72,
+    boundary_path="docs/evaluation/v2-boundaries/role-candidate-dev-v1.boundary.json",
+    boundary_commitment=(
+        "sha256:d12fde4c3f90df23b8f116bee4723a3d000435b80d5f062c106e4e5958248875"
+    ),
+)
+
 EVALUATION_POLICIES: dict[str, DatasetPolicy] = {
     policy.name: policy
     for policy in (
@@ -184,6 +196,7 @@ EVALUATION_POLICIES: dict[str, DatasetPolicy] = {
         TRAIN_ACTIVE_V5,
         CALIBRATION_20260806_V4,
         TRAIN_ACTIVE_V7_ROLECOV,
+        ROLE_CANDIDATE_DEV_V1,
     )
 }
 
@@ -197,6 +210,7 @@ ANNOTATION_CONTRACT: dict[str, str] = {
     TRAIN_ACTIVE_V5.name: "jir-annotation-contract.v1+R6",
     CALIBRATION_20260806_V4.name: "jir-annotation-contract.v1+R6",
     TRAIN_ACTIVE_V7_ROLECOV.name: "jir-annotation-contract.v1+R6",
+    ROLE_CANDIDATE_DEV_V1.name: "jir-annotation-contract.v1+R6",
 }
 
 

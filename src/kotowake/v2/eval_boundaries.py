@@ -33,6 +33,7 @@ INTERNAL_TEST = "internal_test"
 BLIND_FROZEN_V2 = "blind_frozen_v2"
 EVALUATION_SPLITS = (CALIBRATION, INTERNAL_TEST, BLIND_FROZEN_V2)
 BOUNDARY_ROLES = ("train", "existing_dev", "frozen")
+BOUNDARY_ROLE_VALUES = BOUNDARY_ROLES + ("candidate_dev",)
 BOUNDARY_KEYS = (
     "candidate_id",
     "normalized_input",
@@ -128,7 +129,7 @@ class BoundaryManifest:
         problems: list[str] = []
         if self.schema_version != BOUNDARY_MANIFEST_VERSION:
             problems.append("schema_version_mismatch")
-        if self.role not in BOUNDARY_ROLES:
+        if self.role not in BOUNDARY_ROLE_VALUES:
             problems.append(f"unknown_role:{self.role}")
         if not self.dataset_id:
             problems.append("missing_dataset_id")
@@ -346,7 +347,7 @@ def build_boundary_manifest(
     source_sha256: str,
     root_fallback: str = "none",
 ) -> BoundaryManifest:
-    if role not in BOUNDARY_ROLES:
+    if role not in BOUNDARY_ROLE_VALUES:
         raise ValueError(f"unknown boundary role: {role}")
     if root_fallback not in {"none", "id"}:
         raise ValueError("root_fallback must be 'none' or 'id'")

@@ -40,6 +40,7 @@ class DatasetRole(str, Enum):
     INTERNAL_TEST = "internal_test"
     FROZEN = "frozen"
     BLIND = "blind"
+    CANDIDATE_DEV = "candidate_dev"
     UNKNOWN = "unknown"
 
 
@@ -128,6 +129,8 @@ def infer_role(path: Path) -> RoleEvidence:
             role, basis = DatasetRole.BLIND, f"eval_split={split}"
         elif split == "frozen":
             role, basis = DatasetRole.FROZEN, "eval_split=frozen"
+        elif tier == "probe" and split == "candidate_dev":
+            role, basis = DatasetRole.CANDIDATE_DEV, "corpus_tier=probe,eval_split=candidate_dev"
     else:
         basis = (
             f"役割が混在している: eval_split={dict(splits)} corpus_tier={dict(tiers)}"

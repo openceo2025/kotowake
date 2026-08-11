@@ -1397,3 +1397,34 @@ Stop the implementation turn and report exact evidence instead of improvising if
 - current worktree changes overlap the target code in a way that cannot be preserved
 - a proposed shortcut would bypass JIR/AST/Trace or weaken deterministic proof
 ```
+
+### 19.8 Current Handoff (2026-08-11, after M2)
+
+P4-105D/E and milestone M2 are complete at commit `f350e4c` plus the
+candidate-dev artifacts introduced after it.  The new held-out role probe is
+authenticated by policy `role-candidate-dev-v1`:
+
+```text
+examples/role_candidate_dev_v1.jsonl       72 rows, corpus_tier=probe
+candidate-dev rule-only                    16/72
+candidate-dev typed oracle                 72/72
+controlled role rows                       70/70
+controls                                   2/2
+roles with oracle > rule-only               6
+existing dev_v4 rule/oracle                109/409 -> 119/409
+unreachable candidate-dev rows             0
+shipping                                  rule_only
+```
+
+The source quarantine artifact is retained at
+`examples/quarantine/role_candidate_dev_v1.jsonl`; it is not a train source.
+The boundary manifest is pinned in `src/kotowake/v2/eval_policy.py`, and the
+review and gate reports are `docs/reports/v2-p4-105-m2-review.md` and
+`docs/reports/v2-p4-105-m2.md`.
+
+M2 proves candidate reachability, not selector safety or product accuracy.
+Do not train A/B, create fresh internal, open blind data, or add structural
+operations as part of this handoff.  The next single task is P4-106: construct
+a larger role corpus with split-fixed semantic roots, independent review, and
+zero overlap.  Keep `rule_only` until P4-107's three-seed selector gate shows
+break 0 and net gain.

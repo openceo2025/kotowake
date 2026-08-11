@@ -62,6 +62,7 @@ class TestPolicyResolution:
             "train-active-v5",
             "calibration-20260806-v4",
             "train-active-v7-rolecov",
+            "role-candidate-dev-v1",
         }
 
     def test_every_artifact_declares_its_annotation_contract(self):

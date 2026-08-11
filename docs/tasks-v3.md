@@ -2,7 +2,7 @@
 
 作成日: 2026-08-11
 
-基準コミット: `fa614996e8d569076afe905db435d47462be7263`
+基準コミット: `f350e4c`（M1完了時点）
 
 対象ブランチ: `v2-logic-trace-architecture`
 
@@ -54,7 +54,7 @@
 
 | 対象 | 現在値 | 読み方 |
 |---|---:|---|
-| テスト | 1511 passed, 2 warnings | M1実装後のWSL2実測 |
+| テスト | 1515 passed, 2 warnings | M2実装後のWSL2実測 |
 | train v7 rolecov | 2374 行 | train v5 2370 + 是正済み人手確認4 |
 | calibration v4 content | 1033/1187 = 87.0% | 1000 行が易しい L0。製品精度ではない |
 | calibration v4 logic | 667/787 = 84.8% | applicable 787 |
@@ -134,9 +134,9 @@ typed oracle  4/4
 | P4-105A | DONE | 4役割 seed の隔離、独立確認、train v6 materialize | — |
 | P4-105B | DONE | train v6 の不整合を後継 v7 で解消し、policyへ固定 | P4-105A |
 | P4-105C | DONE | 「に」の7役割 inventory と typed candidate 経路を統一 | P4-105B |
-| P4-105D | TODO | 独立した role candidate-dev v1 を作成・レビュー | P4-105C |
-| P4-105E | BLOCKED | role candidate-dev 上で oracle gate を測定 | P4-105D |
-| P4-106 | BLOCKED | role corpus v2 を意味族分離して整備 | P4-105E |
+| P4-105D | DONE | 独立した role candidate-dev v1 を作成・レビュー | P4-105C |
+| P4-105E | DONE | role candidate-dev 上で oracle gate を測定 | P4-105D |
+| P4-106 | TODO | role corpus v2 を意味族分離して整備 | P4-105E |
 | P4-107 | BLOCKED | morphology-first / Japanese BERT の3-seed選択実験 | P4-106 |
 | P4-108 | BLOCKED | 新しい internal を作成し、一度だけ測定 | P4-107 合格 |
 | P4-109 | BLOCKED | 命題構造の型付き候補を段階追加 | P4-105E |
@@ -255,6 +255,39 @@ typed oracle  4/4
 - 既存 dev_v4 の oracle と安全回帰を併記する
 
 未達なら P4-105C へ戻る。**P4-106 / P4-107 のデータ増量・学習は禁止する。**
+
+### P4-105D/E 実施結果 — M2 役割候補成立
+
+P4-105D は、起草前に固定した 7役割×5述語根×2表層形の70行と、
+「席にいる」「人に渡す」の2 control 行を quarantine から作成した。
+独立した機械レビュー（契約・役割根拠・入力変換到達性の別パス）で
+72/72 の一致となり、`candidate_dev` probe へ昇格した。train へは昇格していない。
+
+成果物:
+
+```text
+examples/quarantine/role_candidate_dev_v1.jsonl
+examples/role_candidate_dev_v1.jsonl
+docs/evaluation/v2-boundaries/role-candidate-dev-v1.boundary.json
+docs/reports/v2-p4-105-m2-review.md
+docs/reports/v2-p4-105-m2.md
+```
+
+P4-105E の実測は次のとおり。
+
+```text
+candidate-dev       rule 16/72 → oracle 72/72（+56）
+役割行             oracle 70/70、control 2/2
+oracle > rule       主体・対象・場所・方向・時点・目的の6役割
+到達不能分類       0件
+rule-first保持      72/72
+既存 dev_v4        rule 109/409 → oracle 119/409（+10）
+```
+
+したがって M2 は合格とする。ただし候補の表現力が確認できただけで、
+選択器の安全性や出荷精度を示すものではない。出荷構成は引き続き `rule_only`。
+次は P4-106（意味族を分離した role corpus v2）であり、ここで学習や
+fresh internal / blind の測定へ先回りしない。
 
 ### P4-106 — role corpus v2
 
@@ -431,17 +464,16 @@ pilot の判定軸:
 
 ## 8. 次に実行する一単位
 
-**次は P4-105B だけを実行する。** P4-105C以降へ先回りしない。
+**次は P4-106 だけを実行する。** P4-107 の選択器学習、internal、blind、
+構造候補 P4-109 へ先回りしない。
 
 納品物の想定:
 
 ```text
-examples/v2_corpus_train_rolecov_v2.jsonl
-examples/v2_corpus_train_v7_rolecov.jsonl
-docs/evaluation/v2-boundaries/train-active-v7-rolecov.boundary.json
-docs/reports/v2-train-v7-rolecov.md
-src/kotowake/v2/eval_policy.py の版付き policy
-対応する build / audit / offline tests
+examples/quarantine/role_corpus_v2.jsonl
+examples/v2_role_corpus_v2_candidate_dev.jsonl
+docs/reports/v2-p4-106-role-corpus.md
+対応する意味族分離・重複監査・offline tests
 ```
 
 完了報告には、変更前後の artifact hash、4行の六要素整合結果、policy の fail-closed
