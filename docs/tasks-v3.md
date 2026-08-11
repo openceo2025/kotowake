@@ -1,0 +1,443 @@
+# KOTOWAKE 今後の開発方針と実行タスク v3
+
+作成日: 2026-08-11
+
+基準コミット: `fa614996e8d569076afe905db435d47462be7263`
+
+対象ブランチ: `v2-logic-trace-architecture`
+
+この文書は、`docs/roadmap-v3.md` §8 のゲートを、現在のリポジトリから
+実行できる大きさのタスクへ展開したものである。`docs/tasks-v2.md` は完了済みの
+履歴として変更しない。安全契約が競合する場合は `AGENTS.md`、注釈の意味が
+競合する場合は `docs/jir-annotation-contract.md` を優先する。
+
+---
+
+## 1. 結論
+
+当面の主目標は、**自然日本語から正しい JIR / AST 候補を作り、安全に一つを
+選ぶ入力境界を育てること**である。論理コアを作り直したり、先にモデルを
+大型化したりはしない。
+
+開発順は次で固定する。
+
+```text
+学習成果物と候補生成の契約を整える
+→ 候補が正解へ届くことを oracle で確認する
+→ 意味族を分離した役割データを作る
+→ 小型選択器を 3 seed で測る
+→ 新しい internal を一度だけ測る
+→ 構造候補を増やす
+→ 契約整合した blind-v4 を一度だけ測る
+```
+
+出荷構成は、すべてのゲートを通るまで `rule_only` のままにする。
+
+---
+
+## 2. 現在地
+
+### 2.1 完成している部分
+
+- JIR parser / validator、canonical AST
+- 事実、規則、例外、優先、量化、閉世界、制約、矛盾、不足前提
+- Logic Engine、Trace、Trace-grounded renderer、対話経路
+- データ provenance、hash boundary、評価集合の隔離、one-shot receipt
+- 注釈契約 `jir-annotation-contract.v1+R6`
+- balanced development set `dev_v4`
+- 入力由来の型付き候補と oracle 測定基盤
+
+したがって、現在の主なボトルネックは論理エンジンではなく、
+**日本語から述語・項・役割・命題構造を復元する入口**である。
+
+### 2.2 基準値
+
+| 対象 | 現在値 | 読み方 |
+|---|---:|---|
+| テスト | 1500 passed, 2 warnings | 現 HEAD の WSL2 実測 |
+| train v6 rolecov | 2374 行 | train v5 2370 + 人手確認済み 4 |
+| calibration v4 content | 1033/1187 = 87.0% | 1000 行が易しい L0。製品精度ではない |
+| calibration v4 logic | 667/787 = 84.8% | applicable 787 |
+| dev_v4 content | 109/409 = 26.7% | 多様な文型に対する現在の厳しい基準 |
+| dev_v4 logic | 86/236 = 36.4% | applicable 236 |
+| dev_v4 typed oracle | 118/409 = 28.9% | rule-only より +9、3 文型 |
+| 消費済み PhaseA | 99/369 = 26.8% | 再測定・失敗例の採掘をしない |
+| 出荷 | `rule_only` | NN は未採用 |
+
+### 2.3 直近の4文が意味すること
+
+日本語話者による確認で、次の4役割は確定した。
+
+```text
+適合  規格Z       対象
+封印  監査員      主体
+寄託  資料庫      相手
+移行  新環境Z     方向
+```
+
+これは重要な seed だが、各役割1文だけなので、汎化能力や安全性を測る量ではない。
+さらに現 HEAD を読み取り測定すると、この4文は次の状態にある。
+
+```text
+rule-only  0/4
+typed oracle  0/4
+候補数 平均 1.0 / 最大 1
+```
+
+つまり、**学習以前に候補集合が正解へ届いていない**。また、train v6 には
+次の整合不良が残っている。
+
+- 承認済み行の `answer` に「未レビュー」が残る
+- `judge_prompt_version` に `pending-independent-review` が残る
+- train 行が quarantine 由来の `schema_version` を保持している
+- `train-active-v6-rolecov` が外部評価 policy に登録されていない
+- A/B 比較スクリプトが旧 train、旧候補、旧 failure gate のままである
+- 「に」の型付き候補が `対象` と `主体` を生成しない
+
+よって、次に大きなデータ生成や NN 学習へ進んではならない。
+
+### 2.4 評価資産の扱い
+
+- 既存 internal 496 行は、版名が違っても実体 SHA が
+  `sha256:238459c35caeeeb03f7a9b310212578f7ca3d713baaabd5b7951874234de75d4`
+  で同一であり、その SHA の receipt は既に `claimed` である。**未消費として
+  再利用しない。** 次回は新しい内容・新しい SHA の internal を作る。
+- blind-v3 は形式上未消費だが、gold が契約 v0、capability 情報も無い。
+  **開封せず、契約 v1+R6 の blind-v4 を作る。**
+- `dev_v4` の個別誤答から規則、辞書、学習文を作らない。集計による回帰確認だけに使う。
+- calibration は開発診断に使えるが、87.0% を製品精度として公表しない。
+
+---
+
+## 3. 譲らない開発方針
+
+1. NN は候補の生成・順位づけを補助してよいが、真理値、否定、例外、優先、
+   量化、証明を決める最終権限を持たない。
+2. 正解が候補集合に無い状態でモデルを訓練しない。毎回 `oracle > rule-only` を先に測る。
+3. 同じ意味族、述語族、表層変種を train と評価へ分けない。分割は起草前に固定する。
+4. 起草者と同じ判断主体が同じセッションで train 昇格を承認しない。
+5. 人間の確認が必要なのは曖昧・対立した項目だけでよい。別セッションのモデル、
+   独立した機械検査も `review_method` を記録すれば使える。
+6. historical corpus、消費済み評価、sealed gold を上書きしない。必ず新しい版を作る。
+7. 集計値だけでなく、能力層、役割、文型、gate、fix、break、seed 分散を報告する。
+8. 有料 API、大規模生成、internal/blind の実行は、明示されたゲート前に行わない。
+9. 一つでも既知の安全例を壊したら、その構成は出荷しない。
+10. 任意の日本語で exact JIR 85% を短期目標にしない。まず管理された業務文体で
+    検証可能な純増を作る。
+
+---
+
+## 4. タスクボード
+
+| ID | 状態 | タスク | 依存 |
+|---|---|---|---|
+| P4-105A | DONE | 4役割 seed の隔離、独立確認、train v6 materialize | — |
+| P4-105B | **NEXT** | train v6 の不整合を後継 v7 で解消し、policyへ固定 | P4-105A |
+| P4-105C | TODO | 「に」の7役割 inventory と typed candidate 経路を統一 | P4-105B |
+| P4-105D | TODO | 独立した role candidate-dev v1 を作成・レビュー | P4-105C |
+| P4-105E | BLOCKED | role candidate-dev 上で oracle gate を測定 | P4-105D |
+| P4-106 | BLOCKED | role corpus v2 を意味族分離して整備 | P4-105E |
+| P4-107 | BLOCKED | morphology-first / Japanese BERT の3-seed選択実験 | P4-106 |
+| P4-108 | BLOCKED | 新しい internal を作成し、一度だけ測定 | P4-107 合格 |
+| P4-109 | BLOCKED | 命題構造の型付き候補を段階追加 | P4-105E |
+| P4-110 | BLOCKED | blind-v4 を独立作成し、固定構成を一度だけ測定 | P4-108 と P4-109 |
+| P4-111 | BLOCKED | 限定業務領域での pilot / release 判定 | P4-110 合格 |
+
+---
+
+## 5. 実行タスク
+
+### P4-105B — train v7 rolecov の真正性と六要素整合
+
+目的: 人手確認済み4文を、履歴を壊さず本当に学習へ渡せる成果物にする。
+
+実装:
+
+- train v6 と既存4行を上書きしない
+- 正しい `answer` を Trace から再生成する
+- approved 行から `pending`、`未レビュー`、active schema としての quarantine 残留をなくす
+- `promoted_from_tier=quarantine` などの昇格履歴は provenance として保持する
+- 人が確認した範囲と機械検査した範囲を metadata で分ける
+- 是正済み supplement v2 と `train_v7_rolecov` を新規 materialize する
+- boundary manifest を作り、外部 policy と注釈契約表へ commitment を固定する
+- 読込、語彙構築、CUDA 初期化より前に policy 違反を拒否する
+
+完了条件:
+
+- 4/4 で input / JIR / AST / logic_result / Trace / answer が整合する
+- 4/4 で parse / validate / logic / Trace-grounding が通る
+- approved 行の active tier/schema に `pending`、`未レビュー`、quarantine が残らない
+- quarantine から昇格した履歴自体は失われない
+- v5、v6、quarantine の内容と hash が不変
+- 偽データと再署名 manifest の組が fail closed で拒否される
+- 全テストと `git diff --check` が通る
+
+停止条件:
+
+- 4文の意味判断を変更する必要が生じた
+- historical artifact の上書きが必要になった
+- user-owned の mode-only 差分を巻き込む
+
+### P4-105C — 「に」の役割 inventory と候補経路の統一
+
+目的: 学習前に、正しい役割が候補集合へ必ず入る状態を作る。
+
+正準 inventory の最低範囲:
+
+```text
+主体  対象  相手  場所  方向  時点  目的
+```
+
+単なる7択にはしない。受身、述語種別、複合助詞、入力中の格付き値など、
+入力にある根拠で候補を限定する。定義は一か所に置き、候補生成、slot scorer、
+監査、テストから共有する。
+
+完了条件:
+
+- 人手確認済み4文の gold が候補集合へ 4/4 入る
+- 候補は入力中の該当値だけを変更する
+- 同じ述語・値は文書全体で一貫して変更する
+- 真理値、否定、様相、条件、例外、優先、命題数・種別を変えない
+- 全候補が parse / validate を通り、生成順と ID が決定的である
+- 候補数の上限64を維持し、最大・平均と打切り理由を報告する
+- `dev_v4` の typed oracle 118/409 を下回らない
+- `p4_100_compare` が typed candidates、`NiSelectionGate`、train v7 policy を
+  実際の経路で共有する
+- shipping は `rule_only` のまま
+
+停止条件:
+
+- gold や評価IDを見て述語ごとの例外表を作る
+- 入力に根拠のない役割を候補にする
+- 候補爆発を隠して切り捨てる
+- dev_v4 の既知保護例または既存単体テストを壊す
+
+### P4-105D — role candidate-dev v1
+
+目的: 4文の暗記ではなく、未知述語でも候補が届くかを測る開発用集合を作る。
+
+設計目標:
+
+```text
+7役割 × 5 predicate roots × 2表層形 = 70行
+```
+
+条件:
+
+- predicate root と semantic root の割当を文の起草前に固定する
+- train v7、dev_v4、calibration、internal、PhaseA、blind と
+  normalized input / root / AST family / predicate lemma が重ならない
+- 各役割で能動・受動・主題化など少なくとも2表層型を含む
+- 単一テンプレートは10%以下、目標5%以下
+- 「席にいる」「人に渡す」のような破壊防止 control を別枠で含める
+- 最初は全行 quarantine。独立 review 後だけ candidate-dev へ昇格する
+- reviewer 間の初回一致率を報告し、90%未満ならデータを増やさず契約を修正する
+- 最終的な未解決 disagreement は0件にする
+
+この review をユーザー本人が全件行う必要はない。別セッションのモデルと独立した
+機械検査を通常経路とし、意味が割れた項目だけ日本語話者へ戻す。
+
+### P4-105E — role oracle gate
+
+目的: モデルではなく候補集合の表現力を測る。
+
+完了条件:
+
+- controlled role probe で gold 到達率100%
+- rule-only より oracle が高い役割が4種類以上
+- candidate-dev 全体で `oracle > rule-only`
+- 到達しない行は、述語、役割、構造、parse、上限打切りへ排他分類する
+- 既存 dev_v4 の oracle と安全回帰を併記する
+
+未達なら P4-105C へ戻る。**P4-106 / P4-107 のデータ増量・学習は禁止する。**
+
+### P4-106 — role corpus v2
+
+目的: 述語暗記と表層暗記を分離して、役割選択を学べるデータを作る。
+
+目標規模:
+
+```text
+7役割 × 35 predicate roots × 2表層形 = 490行
+
+per role:
+  train              20 roots
+  candidate_dev       5 roots
+  selector_tune       5 roots
+  selector_holdout    5 roots
+```
+
+完了条件:
+
+- split は起草前に固定し、同一 root の変種を分割しない
+- split 間の normalized input / root / AST family / predicate lemma overlap が0
+- 各役割、態、文体、単文・条件文を均衡させる
+- 各 split で同一テンプレート5%以下
+- candidate_dev だけを候補設計に使う
+- selector_tune だけを閾値選択に使う
+- selector_holdout は gold 封緘、固定実験一回、集計のみとする
+- 全行を独立 review し、曖昧・不一致は quarantine のままにする
+- 既存評価の失敗例・語彙・固有名を素材にしない
+
+### P4-107 — 小型役割選択器の3-seed比較
+
+目的: 同じ候補集合から、安全に正解候補を選べるかを初めて測る。
+
+比較:
+
+```text
+A 形態素優先の小型 encoder + typed candidate scorer
+B 日本語 BERT encoder + 同じ typed candidate scorer
+```
+
+共通条件:
+
+- train、候補、予算、seed 0/1/2、閾値手続き、上位層をそろえる
+- 規則候補を必ず残し、棄権を許す
+- 閾値は selector_tune だけで固定する
+- selector_holdout の全 checkpoint 測定は一回の予定実験として同時に行う
+- gated / ungated、gate open / close 理由、role macro-F1、content、logic、
+  fix、break、seed 分散、oracle 回収率、VRAM を報告する
+
+統合条件:
+
+- 3 seed の各 seed で `break = 0` かつ `net gain > 0`
+- 最悪 seed も合格する。平均だけで採用しない
+- gate が実際に開く。全閉の結果を「同等」と呼ばない
+- parse / validate / Trace-grounding の break が0
+- 場所、相手、時点、目的、受身主体の保護例がすべて緑
+- ensemble も同じ条件を満たす
+
+一つでも失敗したら NN は出荷せず、`rule_only` を維持する。モデル大型化ではなく、
+候補またはデータへ戻る。
+
+### P4-108 — fresh internal one-shot
+
+目的: 固定した候補・gate・selector が、未使用データでも規則正解を壊さないか確認する。
+
+既存496行は再利用しない。契約 v1+R6 で、別の semantic roots と別の dataset SHA を持つ
+新しい internal を独立作成する。
+
+実行前条件:
+
+- candidate generator、gate、3 checkpoint、ensemble、閾値、train hash、commitを固定
+- train / internal の注釈契約が一致
+- exact dataset SHA に receipt が存在しない
+- receipt をデータ読込・推論より先に原子的に作る
+- 例別出力を禁止し、集計だけを保存する
+
+合格条件:
+
+- observed `break = 0`
+- `net gain > 0`
+- rule-correct 例を299件以上含み、break 0時の片側95%上限を1%未満にする
+- parse / validate / Trace-grounding の退行0
+- content と logic の applicable_count、役割別指標を報告する
+
+失敗、例外、中断でも receipt を消さず、再試行しない。不合格なら `rule_only` のまま。
+
+### P4-109 — 命題構造候補
+
+目的: 役割付け替えの外にある L2-L5 の大きな残差へ進む。
+
+優先順:
+
+1. 入力に明示標識がある EXCEPTION / PRIORITY
+2. 全員・誰かなどの VARIABLE_RULE / FORALL
+3. FOCUS
+4. CLOSED_WORLD
+
+各操作を別タスクにし、canonical AST の同時差分で対象を数える。単一 facet の件数だけで
+優先しない。各操作は次の同じゲートを通す。
+
+```text
+独立 candidate-dev
+→ 入力に根拠を持つ bounded candidate
+→ 複数意味族で oracle > rule-only
+→ 3 seed selector
+→ 全seed break 0 かつ純増
+```
+
+真理値、否定、例外の有無を根拠なく反転する候補は禁止する。
+
+### P4-110 — blind-v4
+
+目的: 契約と分布が明示された、最終の一度だけの評価を作る。
+
+作成条件:
+
+- 契約 `jir-annotation-contract.v1+R6`
+- 独立した author / reviewer
+- train / dev / calibration / fresh internal と全隔離
+- L0-L6 各50件以上、合計350件以上、L0 30%以下
+- 同一テンプレート5%以下
+- capability metadata は公開し、gold は封緘する
+- public input hash、sealed gold hash、custody audit、one-shot receipt を用意する
+
+blind-v3 は開封・再利用しない。blind-v4 の実行は、P4-108に合格し、かつ役割以外の
+構造候補でも純増が確認された固定 release candidate に限る。失敗例を次の開発へ
+還流しない。
+
+### P4-111 — 限定業務 pilot
+
+最初の適用先は、契約条件、設備手順、社内規則、判定基準など、語彙と文体を管理できる
+領域から一つ選ぶ。一般チャットや任意日本語を対象にしない。
+
+pilot の判定軸:
+
+- exact JIR / logic_result
+- 矛盾・不足前提の検出
+- Trace と回答の忠実性
+- 未知・棄権を正しく返す率
+- 文型・述語を変えた held-out での安全性
+
+---
+
+## 6. マイルストーン
+
+| マイルストーン | 到達条件 | 到達後に許可されること |
+|---|---|---|
+| M1 候補配管完成 | P4-105B/C 合格、4 seed 到達 | role candidate-dev 作成 |
+| M2 役割候補成立 | P4-105D/E 合格 | role corpus の本格整備 |
+| M3 安全な役割選択 | P4-106/107 合格 | fresh internal 作成・実行 |
+| M4 構造候補成立 | P4-109で2操作以上が合格 | blind release candidate 固定 |
+| M5 内部安全確認 | P4-108 合格 | blind-v4 一回実行 |
+| M6 限定領域の根拠 | P4-110 合格 | pilot / release 判断 |
+
+---
+
+## 7. 全体の中止・方向転換条件
+
+次のいずれかが起きたら、その場で作業を止めて原因と選択肢を報告する。
+
+- 注釈者の初回一致が90%未満で、役割契約が安定しない
+- 2回の独立データ tranche でも `oracle > rule-only` にならない
+- selector が oracle gain の半分も回収できない、または1件でも壊す
+- 改善が一つのテンプレート・一つの述語にしか出ない
+- train と評価の semantic root / predicate / AST family overlap が見つかる
+- 自己レビュー、評価からの語彙採掘、消費済み集合の再利用が必要になる
+- 有料APIまたは大規模計算が必要になり、ユーザー承認がない
+- 任意日本語85%の数字を出すために安全ゲートを緩める必要が生じる
+
+この場合も、記号コアと `rule_only` は維持できる。失敗はプロジェクト全体の失敗ではなく、
+その候補操作・データ設計・選択器を不採用にする根拠である。
+
+---
+
+## 8. 次に実行する一単位
+
+**次は P4-105B だけを実行する。** P4-105C以降へ先回りしない。
+
+納品物の想定:
+
+```text
+examples/v2_corpus_train_rolecov_v2.jsonl
+examples/v2_corpus_train_v7_rolecov.jsonl
+docs/evaluation/v2-boundaries/train-active-v7-rolecov.boundary.json
+docs/reports/v2-train-v7-rolecov.md
+src/kotowake/v2/eval_policy.py の版付き policy
+対応する build / audit / offline tests
+```
+
+完了報告には、変更前後の artifact hash、4行の六要素整合結果、policy の fail-closed
+実測、全テスト数、`git diff --check`、評価集合未参照、出荷 `rule_only` を必ず含める。
