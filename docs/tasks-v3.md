@@ -650,3 +650,22 @@ It also does not authorize opening blind-v3 or running blind-v4 until the
 fixed release candidate and its broader semantic coverage are reviewed. The
 first v1 fresh-internal draft is retained as a failed preflight artifact and
 is not an evaluation source.
+
+### 14. P4-111 limited-domain benchmark (2026-08-12)
+
+The next implementation target is the limited-domain benchmark described in
+[`docs/limited-domain-benchmark.md`](limited-domain-benchmark.md).
+
+```text
+public anchor      JFLD (Japanese Formal Logic Deduction)
+primary domain     synthetic equipment inspection / maintenance rules
+main depth         D3
+sanity / stress    D1_minus, D1 / D8
+shipping           rule_only until independent zero-break evidence
+```
+
+JFLD's public test remains external-only.  The development slice must be split
+by root example, canonical AST family, proof-tree family, predicate signature,
+and template family; vocabulary-only replacement is not sufficient to prevent
+memorization.  The first implementation must produce a manifest, JIR/AST/Trace
+adapter, shortcut audit, and a shared scorer before any model comparison.
