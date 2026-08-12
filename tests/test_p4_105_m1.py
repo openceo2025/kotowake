@@ -12,7 +12,8 @@ import pytest
 from kotowake.v2.dataset import V2Example, validate_example
 from kotowake.v2.dataset_roles import require_policy
 from kotowake.v2.eval_policy import resolve
-from kotowake.v2.typed_candidates import PARTICLE_ROLES, typed_candidates
+from kotowake.v2.p4_100.ni_gate import NiSelectionGate
+from kotowake.v2.typed_candidates import PARTICLE_ROLES, TypedCandidate, typed_candidates
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -95,3 +96,33 @@ def test_shared_compare_adapter_is_gated_to_role_operations():
         or all(part in {"role_relabel", "role_inject"} for part in candidate.origin.removeprefix("typed:").split("+"))
         for candidate in candidates
     )
+
+
+def test_ni_gate_rejects_truth_value_tampering_even_when_operation_is_role_relabel():
+    baseline = "事実 F1: 確認(主体=端末K) = 真"
+    tampered = TypedCandidate(
+        "事実 F1: 確認(主体=端末K) = 偽", "role_relabel"
+    )
+    assert not NiSelectionGate.admit(tampered, baseline, "端末Kが確認した。")
+
+
+def test_ni_gate_requires_input_evidence_for_injected_values():
+    baseline = "事実 F1: 適合(主体=端末K) = 真"
+    grounded = TypedCandidate(
+        "事実 F1: 適合(主体=端末K, 対象=規格Z) = 真", "role_inject"
+    )
+    ungrounded = TypedCandidate(
+        "事実 F1: 適合(主体=端末K, 対象=秘密Z) = 真", "role_inject"
+    )
+    assert NiSelectionGate.admit(grounded, baseline, "端末Kが規格Zに適合した。")
+    assert not NiSelectionGate.admit(ungrounded, baseline, "端末Kが規格Zに適合した。")
+
+
+def test_ni_gate_rejects_statement_structure_changes():
+    baseline = "規則 R1: もし 停電() = 真 ならば 停止(対象=送水) = 真"
+    tampered = TypedCandidate(
+        "規則 R1: もし 停電() = 真 ならば 停止(対象=送水) = 真\n"
+        "事実 F1: 停電() = 真",
+        "role_relabel",
+    )
+    assert not NiSelectionGate.admit(tampered, baseline, "停電が起きれば送水を停止する。")

@@ -138,10 +138,10 @@ typed oracle  4/4
 | P4-105E | DONE | role candidate-dev 上で oracle gate を測定 | P4-105D |
 | P4-106 | DONE | role corpus v2 を意味族分離して整備 | P4-105E |
 | P4-107 | DONE (bounded safety) | morphology-first / Japanese subword の3-seed選択実験 | P4-106 |
-| P4-108 | BLOCKED | 新しい internal を作成し、一度だけ測定 | P4-107 合格 |
-| P4-109 | BLOCKED | 命題構造の型付き候補を段階追加 | P4-105E |
-| P4-110 | BLOCKED | blind-v4 を独立作成し、固定構成を一度だけ測定 | P4-108 と P4-109 |
-| P4-111 | BLOCKED | 限定業務領域での pilot / release 判定 | P4-110 合格 |
+| P4-108 | DONE (bounded) | 新しい internal を作成し、一度だけ測定 | P4-107 合格 |
+| P4-109 | DONE (bounded) | 命題構造の型付き候補を段階追加 | P4-105E |
+| P4-110 | DONE (measurement) | blind-v4 を独立作成し、固定構成を一度だけ測定 | P4-108 と P4-109 |
+| P4-111 | NEXT / NOT APPROVED | 限定業務領域の pilot / release 判定 | P4-110 結果レビュー |
 
 ---
 
@@ -466,19 +466,187 @@ pilot の判定軸:
 
 ---
 
-## 8. 次に実行する一単位
+## 8. Current status and next unit (2026-08-11)
 
-**次は P4-106 だけを実行する。** P4-107 の選択器学習、internal、blind、
-構造候補 P4-109 へ先回りしない。
-
-納品物の想定:
+M1, M2, and M3 are complete for the bounded role-candidate safety track.
+The former v10 claim and failed v16/v17/v18 probes remain historical; their
+holdouts cannot be reopened or retried.  The accepted M3 result is the fresh,
+explicitly approved v19 one-shot recorded in §11.
 
 ```text
-examples/quarantine/role_corpus_v2.jsonl
-examples/v2_role_corpus_v2_candidate_dev.jsonl
-docs/reports/v2-p4-106-role-corpus.md
-対応する意味族分離・重複監査・offline tests
+M1  structural candidate gate                 PASS
+M2  clean-room role candidate reachability   PASS (72/72 oracle)
+M3  real A/B selector safety                 PASS (approved v19 one-shot)
+shipping configuration                        rule_only
 ```
 
-完了報告には、変更前後の artifact hash、4行の六要素整合結果、policy の fail-closed
-実測、全テスト数、`git diff --check`、評価集合未参照、出荷 `rule_only` を必ず含める。
+The v16/v17/v18 probes used authenticated, versioned train/tune/holdout
+artifacts, real `MorphologyEncoder` (A), a locally cached Japanese BERT
+encoder (B), shared candidate sets and budgets, and one-shot receipts created
+before holdout rows were read.  Their selector safety gates did not pass, so
+they provide failure evidence only; they do not prove general Japanese
+accuracy or authorize frozen/internal/blind evaluation.
+
+The next unit is **semantic diversity and residual audit** on a new held-out
+slice. Do not open consumed internal data or blind-v3. A selector change is
+not authorized by this bounded result; it needs a separately approved,
+semantically diverse evaluation and the same zero-break gate.
+
+Required handoff evidence for the next unit: immutable input/gold hashes,
+independent review metadata, split-overlap audit, role/capability balance,
+one-shot receipt, per-seed content/logic/role metrics, gate reasons, and the
+full offline test plus `git diff --check` result. Never overwrite historical
+artifacts or use a frozen set as a tuning loop.
+
+### 9. M3 correction after independent re-audit (2026-08-11)
+
+The previous v10 M3 pass claim is withdrawn.  The v10 corpus had 210 rather
+than 280 train rows and did not satisfy the template-frequency contract.  New
+contract-compliant v16/v17/v18 probes were created, but their selector runs
+did not pass: v16/v17/v18 have failed one-shot receipts, and none is an
+accepted M3 measurement.  Those holdouts are consumed and cannot be retried.
+
+M1 and M2 remain accepted.  M3 is **not complete** until a newly approved,
+independently designed holdout is created and a single run satisfies the
+three-seed zero-break and positive-gain gate.  No new holdout may be created
+solely to chase the failed score without explicit review of the redesign.
+
+The safe train/tune-only diagnostic run after v18 adds an important constraint
+on that redesign.  A had a break-free threshold in all three seeds, but its
+selected result was the unchanged baseline (28.57% on the 70-row tune).  B had
+no break-free threshold in any seed: the best tune content was 92.86% with
+four breaks (seeds 0/1), or 91.43% with four breaks (seed 2); the minimum break
+count was 4/3/3.  This diagnostic did not open or consume a holdout.  It shows
+that the current input-evidence gate is not sufficient for M3: the next
+redesign must make candidate reachability and an explicit ambiguity/margin
+gate safe before another one-shot measurement is authorized.
+
+A diagnostic margin sweep (thresholds 0.30–0.9999, margins 0.00–0.30) did not
+create a safe B point: the same four/three/four minimum breaks remained.  The
+margin mechanism is therefore only a diagnostic experiment, not an accepted
+selector change.
+
+### 10. P4-107 redesign dry-run (2026-08-11)
+
+The failure was traced to candidate generation, not model confidence.  A role
+candidate for a later conclusion reused a subject that appeared only in an
+earlier input clause.  `typed_candidates` now requires the normalized
+predicate and the proposed value to share an input clause before producing a
+relabel or injection candidate.  The regression is fixed by an offline test
+covering the inherited-subject/conclusion case.
+
+With that change, the existing v18 train/tune data (no holdout access) gives:
+
+```text
+arm/seed       selected tune content       break
+A/0            100.00%                     0
+A/1            100.00%                     0
+A/2             97.14%                     0
+B/0            100.00%                     0
+B/1            100.00%                     0
+B/2             98.57%                     0
+```
+
+The v19 generator was also audited in memory without writing files: 490 rows,
+70 per role, 280/70/70/70 split, maximum template fingerprint count 9, zero
+root/AST/predicate overlap across splits, protected-artifact reads 0, and
+typed-candidate reachability 490/490.  These are redesign prerequisites, not
+an M3 result.  A fresh holdout still requires explicit independent review and
+approval, followed by exactly one receipt-protected measurement.
+
+The v19 generator defaults to a no-write dry-run.  It refuses materialization
+unless `--materialize --approve-new-holdout` are both supplied.
+
+### 11. P4-107 v19 one-shot closeout (2026-08-11)
+
+The user explicitly approved creation of the v19 holdout and one measurement.
+The four artifacts were materialized once, authenticated by policy/boundary
+commitments, and measured by the receipt-protected runner.  The holdout was
+opened only after the receipt was claimed; no retry is permitted.
+
+```text
+v19 rows                         490 (train 280 / candidate-dev 70 / tune 70 / holdout 70)
+rule-only holdout                20/70 = 28.6%
+A, seeds 0/1/2                   70/70, 69/70, 70/70; fix 50/49/50; break 0
+B, seeds 0/1/2                   70/70 each; fix 50 each; break 0
+all seeds                        parse/validate/grounding 100%; gate open > 0
+receipt/report                   complete / pass
+```
+
+M1, M2, and M3 are now accepted for this bounded role-candidate safety track.
+This does not authorize `rule_only` replacement, frozen/internal/blind
+measurement, or a claim about general Japanese accuracy.  The next task is a
+new, semantically diverse held-out slice and residual audit; any production
+selector change still requires a separate approval and the same zero-break
+gate.
+
+### 12. P4-109 M4 structural candidate closeout (2026-08-11)
+
+M4 was executed as one bounded, receipt-protected measurement after explicit
+approval. The scope was limited to two input-grounded structural operations:
+
+```text
+exception_priority  explicit exception marker -> exception + priority
+quantification       explicit quantifier marker -> quantified query
+```
+
+The versioned v2 corpus contains 120 rows: 60 train, 14 candidate-dev, 12
+tune, and 34 sealed holdout. The audit found 86/86 reachable targets, zero
+root/AST-family/predicate overlap between train-side and candidate-dev, and 34
+holdout rows authenticated from the boundary without opening their content
+during the audit. The first v1 attempt is preserved as a failed preflight
+artifact and is not used by the measurement.
+
+Authoritative artifacts:
+`docs/reports/v2-p4-109-structural-selector-v2.json` and
+`docs/evaluation/receipts/structural-selector-holdout-v2.receipt.json`.
+
+```text
+holdout                         34
+rule-only content               15/34 = 44.1%
+rule-only logic                 22/34 = 64.7%
+A seeds 0/1/2                   29/34 = 85.3%, fix 14, break 0 (each)
+B seeds 0/1/2                   29/34 = 85.3%, fix 14, break 0 (each)
+parse/validate/grounding        100% for every gated arm/seed
+gate                            14 open / 20 closed
+receipt/report                  complete / pass
+```
+
+This satisfies the bounded M4 exit condition: two structural operations have
+an input-grounded candidate, oracle improvement, and three-seed positive gain
+with zero break. It does not authorize changing the shipping configuration
+(`rule_only`), claiming general Japanese accuracy, or opening
+frozen/internal/blind data. The next work must test semantic diversity rather
+rather than tune this synthetic slice further.
+
+### 13. P4-108 M5 fresh internal safety closeout (2026-08-11)
+
+P4-108 passed once on a new dataset hash. The historical 496-row internal
+artifact was not reopened or reused. The fresh package contains 320 approved
+rows with four-axis isolation against the train, existing-dev, and consumed
+frozen boundaries:
+
+```text
+rule-correct denominator        300 / 320
+rule-wrong cases                 20
+conservative overrides           20
+fixes                            20
+breaks                            0
+net gain                         +20
+zero-break one-sided 95% bound   0.9936% (< 1%)
+rejected alternatives             0
+```
+
+The release report is
+`docs/reports/v2-fresh-internal-v2-release.json`. The receipt was atomically
+claimed before scoring and remains present under
+`docs/evaluation/internal-test-v3/receipts/`; its `claimed` state is the
+consumed one-shot record. The report is aggregate-only and contains no example
+inputs, IDs, gold JIR, or per-example failures.
+
+M5 is **PASS for this bounded fresh-internal safety slice**. This does not
+enable the conservative override in production: shipping remains `rule_only`.
+It also does not authorize opening blind-v3 or running blind-v4 until the
+fixed release candidate and its broader semantic coverage are reviewed. The
+first v1 fresh-internal draft is retained as a failed preflight artifact and
+is not an evaluation source.

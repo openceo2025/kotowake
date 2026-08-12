@@ -1,0 +1,1891 @@
+{
+  "aggregate": {
+    "content_match": 40,
+    "package_id": "blindv2-f8dee36b12c3ea89",
+    "parse_ok": 345,
+    "predicate_accuracy": 0.3559523809523813,
+    "report_policy": "aggregate_only_no_example_failures",
+    "role_f1": 0.4323826966684121,
+    "schema_version": "kotowake.blind-v2-predictions.v1",
+    "total": 350,
+    "truth_value_accuracy": 0.5916666666666678,
+    "valid_ok": 345
+  },
+  "blind_v3_opened": false,
+  "capability_counts": {
+    "L0": 50,
+    "L1": 50,
+    "L2": 50,
+    "L3": 50,
+    "L4": 50,
+    "L5": 50,
+    "L6": 50
+  },
+  "custody_audit_sha256": "sha256:fc13745eef4a1609ade86f19fec84c72c5f91fe9aadcffac42df7bf3cc776713",
+  "dataset_id": "kotowake-blind-v4-limited-domain-20260811-v1",
+  "evaluation": "blind-v4",
+  "fixed_configuration": "rule_only",
+  "annotation_contract": "jir-annotation-contract.v1+R6",
+  "contract_validation": "all 350 gold rows parse, validate, and pass R6 violations check",
+  "gold_plaintext_written_to_repository": false,
+  "limitations": [
+    "controlled-domain, mechanically reviewed source",
+    "rule_only baseline; no production selector promotion",
+    "aggregate-only report; no example failures retained"
+  ],
+  "manifest_sha256": "sha256:2539c676e42980f4a9efa985835bd6415dc1d61c63e9d1f08210e935893d7ca9",
+  "one_shot": true,
+  "pilot_release_decision": "not_approved",
+  "pilot_release_reason": "rule_only exact content_match is 40/350; this is measurement evidence, not a release-quality result",
+  "package_engine_schema": "kotowake.blind-v2-package.v3",
+  "package_label": "kotowake-blind-v4-20260811-v1",
+  "public_inputs_sha256": "sha256:ee25b0659f6fdd52f28dbe30416640d2ba471a2cb399615912eea22faa4b139b",
+  "public_metadata": {
+    "capability_counts": {
+      "L0": 50,
+      "L1": 50,
+      "L2": 50,
+      "L3": 50,
+      "L4": 50,
+      "L5": 50,
+      "L6": 50
+    },
+    "dataset_id": "kotowake-blind-v4-limited-domain-20260811-v1",
+    "package_label": "kotowake-blind-v4-20260811-v1",
+    "record_count": 350,
+    "rows": [
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-000",
+        "template_fingerprint": "L0-surface-00"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-001",
+        "template_fingerprint": "L0-surface-01"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-002",
+        "template_fingerprint": "L0-surface-02"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-003",
+        "template_fingerprint": "L0-surface-03"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-004",
+        "template_fingerprint": "L0-surface-04"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-005",
+        "template_fingerprint": "L0-surface-05"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-006",
+        "template_fingerprint": "L0-surface-06"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-007",
+        "template_fingerprint": "L0-surface-07"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-008",
+        "template_fingerprint": "L0-surface-08"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-009",
+        "template_fingerprint": "L0-surface-09"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-010",
+        "template_fingerprint": "L0-surface-00"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-011",
+        "template_fingerprint": "L0-surface-01"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-012",
+        "template_fingerprint": "L0-surface-02"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-013",
+        "template_fingerprint": "L0-surface-03"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-014",
+        "template_fingerprint": "L0-surface-04"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-015",
+        "template_fingerprint": "L0-surface-05"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-016",
+        "template_fingerprint": "L0-surface-06"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-017",
+        "template_fingerprint": "L0-surface-07"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-018",
+        "template_fingerprint": "L0-surface-08"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-019",
+        "template_fingerprint": "L0-surface-09"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-020",
+        "template_fingerprint": "L0-surface-00"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-021",
+        "template_fingerprint": "L0-surface-01"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-022",
+        "template_fingerprint": "L0-surface-02"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-023",
+        "template_fingerprint": "L0-surface-03"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-024",
+        "template_fingerprint": "L0-surface-04"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-025",
+        "template_fingerprint": "L0-surface-05"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-026",
+        "template_fingerprint": "L0-surface-06"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-027",
+        "template_fingerprint": "L0-surface-07"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-028",
+        "template_fingerprint": "L0-surface-08"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-029",
+        "template_fingerprint": "L0-surface-09"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-030",
+        "template_fingerprint": "L0-surface-00"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-031",
+        "template_fingerprint": "L0-surface-01"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-032",
+        "template_fingerprint": "L0-surface-02"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-033",
+        "template_fingerprint": "L0-surface-03"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-034",
+        "template_fingerprint": "L0-surface-04"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-035",
+        "template_fingerprint": "L0-surface-05"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-036",
+        "template_fingerprint": "L0-surface-06"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-037",
+        "template_fingerprint": "L0-surface-07"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-038",
+        "template_fingerprint": "L0-surface-08"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-039",
+        "template_fingerprint": "L0-surface-09"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-040",
+        "template_fingerprint": "L0-surface-00"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-041",
+        "template_fingerprint": "L0-surface-01"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-042",
+        "template_fingerprint": "L0-surface-02"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-043",
+        "template_fingerprint": "L0-surface-03"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-044",
+        "template_fingerprint": "L0-surface-04"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-045",
+        "template_fingerprint": "L0-surface-05"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-046",
+        "template_fingerprint": "L0-surface-06"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-047",
+        "template_fingerprint": "L0-surface-07"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-048",
+        "template_fingerprint": "L0-surface-08"
+      },
+      {
+        "capability": "L0",
+        "id": "blind-v4-l0-049",
+        "template_fingerprint": "L0-surface-09"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-000",
+        "template_fingerprint": "L1-surface-00"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-001",
+        "template_fingerprint": "L1-surface-01"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-002",
+        "template_fingerprint": "L1-surface-02"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-003",
+        "template_fingerprint": "L1-surface-03"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-004",
+        "template_fingerprint": "L1-surface-04"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-005",
+        "template_fingerprint": "L1-surface-05"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-006",
+        "template_fingerprint": "L1-surface-06"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-007",
+        "template_fingerprint": "L1-surface-07"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-008",
+        "template_fingerprint": "L1-surface-08"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-009",
+        "template_fingerprint": "L1-surface-09"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-010",
+        "template_fingerprint": "L1-surface-00"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-011",
+        "template_fingerprint": "L1-surface-01"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-012",
+        "template_fingerprint": "L1-surface-02"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-013",
+        "template_fingerprint": "L1-surface-03"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-014",
+        "template_fingerprint": "L1-surface-04"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-015",
+        "template_fingerprint": "L1-surface-05"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-016",
+        "template_fingerprint": "L1-surface-06"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-017",
+        "template_fingerprint": "L1-surface-07"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-018",
+        "template_fingerprint": "L1-surface-08"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-019",
+        "template_fingerprint": "L1-surface-09"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-020",
+        "template_fingerprint": "L1-surface-00"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-021",
+        "template_fingerprint": "L1-surface-01"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-022",
+        "template_fingerprint": "L1-surface-02"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-023",
+        "template_fingerprint": "L1-surface-03"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-024",
+        "template_fingerprint": "L1-surface-04"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-025",
+        "template_fingerprint": "L1-surface-05"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-026",
+        "template_fingerprint": "L1-surface-06"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-027",
+        "template_fingerprint": "L1-surface-07"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-028",
+        "template_fingerprint": "L1-surface-08"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-029",
+        "template_fingerprint": "L1-surface-09"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-030",
+        "template_fingerprint": "L1-surface-00"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-031",
+        "template_fingerprint": "L1-surface-01"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-032",
+        "template_fingerprint": "L1-surface-02"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-033",
+        "template_fingerprint": "L1-surface-03"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-034",
+        "template_fingerprint": "L1-surface-04"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-035",
+        "template_fingerprint": "L1-surface-05"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-036",
+        "template_fingerprint": "L1-surface-06"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-037",
+        "template_fingerprint": "L1-surface-07"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-038",
+        "template_fingerprint": "L1-surface-08"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-039",
+        "template_fingerprint": "L1-surface-09"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-040",
+        "template_fingerprint": "L1-surface-00"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-041",
+        "template_fingerprint": "L1-surface-01"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-042",
+        "template_fingerprint": "L1-surface-02"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-043",
+        "template_fingerprint": "L1-surface-03"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-044",
+        "template_fingerprint": "L1-surface-04"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-045",
+        "template_fingerprint": "L1-surface-05"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-046",
+        "template_fingerprint": "L1-surface-06"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-047",
+        "template_fingerprint": "L1-surface-07"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-048",
+        "template_fingerprint": "L1-surface-08"
+      },
+      {
+        "capability": "L1",
+        "id": "blind-v4-l1-049",
+        "template_fingerprint": "L1-surface-09"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-000",
+        "template_fingerprint": "L2-surface-00"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-001",
+        "template_fingerprint": "L2-surface-01"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-002",
+        "template_fingerprint": "L2-surface-02"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-003",
+        "template_fingerprint": "L2-surface-03"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-004",
+        "template_fingerprint": "L2-surface-04"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-005",
+        "template_fingerprint": "L2-surface-05"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-006",
+        "template_fingerprint": "L2-surface-06"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-007",
+        "template_fingerprint": "L2-surface-07"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-008",
+        "template_fingerprint": "L2-surface-08"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-009",
+        "template_fingerprint": "L2-surface-09"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-010",
+        "template_fingerprint": "L2-surface-00"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-011",
+        "template_fingerprint": "L2-surface-01"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-012",
+        "template_fingerprint": "L2-surface-02"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-013",
+        "template_fingerprint": "L2-surface-03"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-014",
+        "template_fingerprint": "L2-surface-04"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-015",
+        "template_fingerprint": "L2-surface-05"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-016",
+        "template_fingerprint": "L2-surface-06"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-017",
+        "template_fingerprint": "L2-surface-07"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-018",
+        "template_fingerprint": "L2-surface-08"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-019",
+        "template_fingerprint": "L2-surface-09"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-020",
+        "template_fingerprint": "L2-surface-00"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-021",
+        "template_fingerprint": "L2-surface-01"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-022",
+        "template_fingerprint": "L2-surface-02"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-023",
+        "template_fingerprint": "L2-surface-03"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-024",
+        "template_fingerprint": "L2-surface-04"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-025",
+        "template_fingerprint": "L2-surface-05"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-026",
+        "template_fingerprint": "L2-surface-06"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-027",
+        "template_fingerprint": "L2-surface-07"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-028",
+        "template_fingerprint": "L2-surface-08"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-029",
+        "template_fingerprint": "L2-surface-09"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-030",
+        "template_fingerprint": "L2-surface-00"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-031",
+        "template_fingerprint": "L2-surface-01"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-032",
+        "template_fingerprint": "L2-surface-02"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-033",
+        "template_fingerprint": "L2-surface-03"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-034",
+        "template_fingerprint": "L2-surface-04"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-035",
+        "template_fingerprint": "L2-surface-05"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-036",
+        "template_fingerprint": "L2-surface-06"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-037",
+        "template_fingerprint": "L2-surface-07"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-038",
+        "template_fingerprint": "L2-surface-08"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-039",
+        "template_fingerprint": "L2-surface-09"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-040",
+        "template_fingerprint": "L2-surface-00"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-041",
+        "template_fingerprint": "L2-surface-01"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-042",
+        "template_fingerprint": "L2-surface-02"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-043",
+        "template_fingerprint": "L2-surface-03"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-044",
+        "template_fingerprint": "L2-surface-04"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-045",
+        "template_fingerprint": "L2-surface-05"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-046",
+        "template_fingerprint": "L2-surface-06"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-047",
+        "template_fingerprint": "L2-surface-07"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-048",
+        "template_fingerprint": "L2-surface-08"
+      },
+      {
+        "capability": "L2",
+        "id": "blind-v4-l2-049",
+        "template_fingerprint": "L2-surface-09"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-000",
+        "template_fingerprint": "L3-surface-00"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-001",
+        "template_fingerprint": "L3-surface-01"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-002",
+        "template_fingerprint": "L3-surface-02"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-003",
+        "template_fingerprint": "L3-surface-03"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-004",
+        "template_fingerprint": "L3-surface-04"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-005",
+        "template_fingerprint": "L3-surface-05"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-006",
+        "template_fingerprint": "L3-surface-06"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-007",
+        "template_fingerprint": "L3-surface-07"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-008",
+        "template_fingerprint": "L3-surface-08"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-009",
+        "template_fingerprint": "L3-surface-09"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-010",
+        "template_fingerprint": "L3-surface-00"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-011",
+        "template_fingerprint": "L3-surface-01"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-012",
+        "template_fingerprint": "L3-surface-02"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-013",
+        "template_fingerprint": "L3-surface-03"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-014",
+        "template_fingerprint": "L3-surface-04"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-015",
+        "template_fingerprint": "L3-surface-05"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-016",
+        "template_fingerprint": "L3-surface-06"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-017",
+        "template_fingerprint": "L3-surface-07"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-018",
+        "template_fingerprint": "L3-surface-08"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-019",
+        "template_fingerprint": "L3-surface-09"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-020",
+        "template_fingerprint": "L3-surface-00"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-021",
+        "template_fingerprint": "L3-surface-01"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-022",
+        "template_fingerprint": "L3-surface-02"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-023",
+        "template_fingerprint": "L3-surface-03"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-024",
+        "template_fingerprint": "L3-surface-04"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-025",
+        "template_fingerprint": "L3-surface-05"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-026",
+        "template_fingerprint": "L3-surface-06"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-027",
+        "template_fingerprint": "L3-surface-07"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-028",
+        "template_fingerprint": "L3-surface-08"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-029",
+        "template_fingerprint": "L3-surface-09"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-030",
+        "template_fingerprint": "L3-surface-00"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-031",
+        "template_fingerprint": "L3-surface-01"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-032",
+        "template_fingerprint": "L3-surface-02"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-033",
+        "template_fingerprint": "L3-surface-03"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-034",
+        "template_fingerprint": "L3-surface-04"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-035",
+        "template_fingerprint": "L3-surface-05"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-036",
+        "template_fingerprint": "L3-surface-06"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-037",
+        "template_fingerprint": "L3-surface-07"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-038",
+        "template_fingerprint": "L3-surface-08"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-039",
+        "template_fingerprint": "L3-surface-09"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-040",
+        "template_fingerprint": "L3-surface-00"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-041",
+        "template_fingerprint": "L3-surface-01"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-042",
+        "template_fingerprint": "L3-surface-02"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-043",
+        "template_fingerprint": "L3-surface-03"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-044",
+        "template_fingerprint": "L3-surface-04"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-045",
+        "template_fingerprint": "L3-surface-05"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-046",
+        "template_fingerprint": "L3-surface-06"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-047",
+        "template_fingerprint": "L3-surface-07"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-048",
+        "template_fingerprint": "L3-surface-08"
+      },
+      {
+        "capability": "L3",
+        "id": "blind-v4-l3-049",
+        "template_fingerprint": "L3-surface-09"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-000",
+        "template_fingerprint": "L4-surface-00"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-001",
+        "template_fingerprint": "L4-surface-01"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-002",
+        "template_fingerprint": "L4-surface-02"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-003",
+        "template_fingerprint": "L4-surface-03"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-004",
+        "template_fingerprint": "L4-surface-04"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-005",
+        "template_fingerprint": "L4-surface-05"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-006",
+        "template_fingerprint": "L4-surface-06"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-007",
+        "template_fingerprint": "L4-surface-07"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-008",
+        "template_fingerprint": "L4-surface-08"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-009",
+        "template_fingerprint": "L4-surface-09"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-010",
+        "template_fingerprint": "L4-surface-00"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-011",
+        "template_fingerprint": "L4-surface-01"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-012",
+        "template_fingerprint": "L4-surface-02"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-013",
+        "template_fingerprint": "L4-surface-03"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-014",
+        "template_fingerprint": "L4-surface-04"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-015",
+        "template_fingerprint": "L4-surface-05"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-016",
+        "template_fingerprint": "L4-surface-06"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-017",
+        "template_fingerprint": "L4-surface-07"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-018",
+        "template_fingerprint": "L4-surface-08"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-019",
+        "template_fingerprint": "L4-surface-09"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-020",
+        "template_fingerprint": "L4-surface-00"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-021",
+        "template_fingerprint": "L4-surface-01"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-022",
+        "template_fingerprint": "L4-surface-02"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-023",
+        "template_fingerprint": "L4-surface-03"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-024",
+        "template_fingerprint": "L4-surface-04"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-025",
+        "template_fingerprint": "L4-surface-05"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-026",
+        "template_fingerprint": "L4-surface-06"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-027",
+        "template_fingerprint": "L4-surface-07"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-028",
+        "template_fingerprint": "L4-surface-08"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-029",
+        "template_fingerprint": "L4-surface-09"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-030",
+        "template_fingerprint": "L4-surface-00"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-031",
+        "template_fingerprint": "L4-surface-01"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-032",
+        "template_fingerprint": "L4-surface-02"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-033",
+        "template_fingerprint": "L4-surface-03"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-034",
+        "template_fingerprint": "L4-surface-04"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-035",
+        "template_fingerprint": "L4-surface-05"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-036",
+        "template_fingerprint": "L4-surface-06"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-037",
+        "template_fingerprint": "L4-surface-07"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-038",
+        "template_fingerprint": "L4-surface-08"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-039",
+        "template_fingerprint": "L4-surface-09"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-040",
+        "template_fingerprint": "L4-surface-00"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-041",
+        "template_fingerprint": "L4-surface-01"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-042",
+        "template_fingerprint": "L4-surface-02"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-043",
+        "template_fingerprint": "L4-surface-03"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-044",
+        "template_fingerprint": "L4-surface-04"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-045",
+        "template_fingerprint": "L4-surface-05"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-046",
+        "template_fingerprint": "L4-surface-06"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-047",
+        "template_fingerprint": "L4-surface-07"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-048",
+        "template_fingerprint": "L4-surface-08"
+      },
+      {
+        "capability": "L4",
+        "id": "blind-v4-l4-049",
+        "template_fingerprint": "L4-surface-09"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-000",
+        "template_fingerprint": "L5-surface-00"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-001",
+        "template_fingerprint": "L5-surface-01"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-002",
+        "template_fingerprint": "L5-surface-02"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-003",
+        "template_fingerprint": "L5-surface-03"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-004",
+        "template_fingerprint": "L5-surface-04"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-005",
+        "template_fingerprint": "L5-surface-05"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-006",
+        "template_fingerprint": "L5-surface-06"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-007",
+        "template_fingerprint": "L5-surface-07"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-008",
+        "template_fingerprint": "L5-surface-08"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-009",
+        "template_fingerprint": "L5-surface-09"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-010",
+        "template_fingerprint": "L5-surface-00"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-011",
+        "template_fingerprint": "L5-surface-01"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-012",
+        "template_fingerprint": "L5-surface-02"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-013",
+        "template_fingerprint": "L5-surface-03"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-014",
+        "template_fingerprint": "L5-surface-04"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-015",
+        "template_fingerprint": "L5-surface-05"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-016",
+        "template_fingerprint": "L5-surface-06"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-017",
+        "template_fingerprint": "L5-surface-07"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-018",
+        "template_fingerprint": "L5-surface-08"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-019",
+        "template_fingerprint": "L5-surface-09"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-020",
+        "template_fingerprint": "L5-surface-00"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-021",
+        "template_fingerprint": "L5-surface-01"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-022",
+        "template_fingerprint": "L5-surface-02"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-023",
+        "template_fingerprint": "L5-surface-03"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-024",
+        "template_fingerprint": "L5-surface-04"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-025",
+        "template_fingerprint": "L5-surface-05"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-026",
+        "template_fingerprint": "L5-surface-06"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-027",
+        "template_fingerprint": "L5-surface-07"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-028",
+        "template_fingerprint": "L5-surface-08"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-029",
+        "template_fingerprint": "L5-surface-09"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-030",
+        "template_fingerprint": "L5-surface-00"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-031",
+        "template_fingerprint": "L5-surface-01"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-032",
+        "template_fingerprint": "L5-surface-02"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-033",
+        "template_fingerprint": "L5-surface-03"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-034",
+        "template_fingerprint": "L5-surface-04"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-035",
+        "template_fingerprint": "L5-surface-05"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-036",
+        "template_fingerprint": "L5-surface-06"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-037",
+        "template_fingerprint": "L5-surface-07"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-038",
+        "template_fingerprint": "L5-surface-08"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-039",
+        "template_fingerprint": "L5-surface-09"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-040",
+        "template_fingerprint": "L5-surface-00"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-041",
+        "template_fingerprint": "L5-surface-01"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-042",
+        "template_fingerprint": "L5-surface-02"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-043",
+        "template_fingerprint": "L5-surface-03"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-044",
+        "template_fingerprint": "L5-surface-04"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-045",
+        "template_fingerprint": "L5-surface-05"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-046",
+        "template_fingerprint": "L5-surface-06"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-047",
+        "template_fingerprint": "L5-surface-07"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-048",
+        "template_fingerprint": "L5-surface-08"
+      },
+      {
+        "capability": "L5",
+        "id": "blind-v4-l5-049",
+        "template_fingerprint": "L5-surface-09"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-000",
+        "template_fingerprint": "L6-surface-00"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-001",
+        "template_fingerprint": "L6-surface-01"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-002",
+        "template_fingerprint": "L6-surface-02"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-003",
+        "template_fingerprint": "L6-surface-03"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-004",
+        "template_fingerprint": "L6-surface-04"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-005",
+        "template_fingerprint": "L6-surface-05"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-006",
+        "template_fingerprint": "L6-surface-06"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-007",
+        "template_fingerprint": "L6-surface-07"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-008",
+        "template_fingerprint": "L6-surface-08"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-009",
+        "template_fingerprint": "L6-surface-09"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-010",
+        "template_fingerprint": "L6-surface-00"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-011",
+        "template_fingerprint": "L6-surface-01"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-012",
+        "template_fingerprint": "L6-surface-02"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-013",
+        "template_fingerprint": "L6-surface-03"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-014",
+        "template_fingerprint": "L6-surface-04"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-015",
+        "template_fingerprint": "L6-surface-05"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-016",
+        "template_fingerprint": "L6-surface-06"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-017",
+        "template_fingerprint": "L6-surface-07"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-018",
+        "template_fingerprint": "L6-surface-08"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-019",
+        "template_fingerprint": "L6-surface-09"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-020",
+        "template_fingerprint": "L6-surface-00"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-021",
+        "template_fingerprint": "L6-surface-01"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-022",
+        "template_fingerprint": "L6-surface-02"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-023",
+        "template_fingerprint": "L6-surface-03"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-024",
+        "template_fingerprint": "L6-surface-04"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-025",
+        "template_fingerprint": "L6-surface-05"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-026",
+        "template_fingerprint": "L6-surface-06"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-027",
+        "template_fingerprint": "L6-surface-07"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-028",
+        "template_fingerprint": "L6-surface-08"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-029",
+        "template_fingerprint": "L6-surface-09"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-030",
+        "template_fingerprint": "L6-surface-00"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-031",
+        "template_fingerprint": "L6-surface-01"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-032",
+        "template_fingerprint": "L6-surface-02"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-033",
+        "template_fingerprint": "L6-surface-03"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-034",
+        "template_fingerprint": "L6-surface-04"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-035",
+        "template_fingerprint": "L6-surface-05"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-036",
+        "template_fingerprint": "L6-surface-06"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-037",
+        "template_fingerprint": "L6-surface-07"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-038",
+        "template_fingerprint": "L6-surface-08"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-039",
+        "template_fingerprint": "L6-surface-09"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-040",
+        "template_fingerprint": "L6-surface-00"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-041",
+        "template_fingerprint": "L6-surface-01"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-042",
+        "template_fingerprint": "L6-surface-02"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-043",
+        "template_fingerprint": "L6-surface-03"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-044",
+        "template_fingerprint": "L6-surface-04"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-045",
+        "template_fingerprint": "L6-surface-05"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-046",
+        "template_fingerprint": "L6-surface-06"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-047",
+        "template_fingerprint": "L6-surface-07"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-048",
+        "template_fingerprint": "L6-surface-08"
+      },
+      {
+        "capability": "L6",
+        "id": "blind-v4-l6-049",
+        "template_fingerprint": "L6-surface-09"
+      }
+    ],
+    "schema_version": "kotowake.blind-v4-public-metadata.v1",
+    "template_counts": {
+      "L0-surface-00": 5,
+      "L0-surface-01": 5,
+      "L0-surface-02": 5,
+      "L0-surface-03": 5,
+      "L0-surface-04": 5,
+      "L0-surface-05": 5,
+      "L0-surface-06": 5,
+      "L0-surface-07": 5,
+      "L0-surface-08": 5,
+      "L0-surface-09": 5,
+      "L1-surface-00": 5,
+      "L1-surface-01": 5,
+      "L1-surface-02": 5,
+      "L1-surface-03": 5,
+      "L1-surface-04": 5,
+      "L1-surface-05": 5,
+      "L1-surface-06": 5,
+      "L1-surface-07": 5,
+      "L1-surface-08": 5,
+      "L1-surface-09": 5,
+      "L2-surface-00": 5,
+      "L2-surface-01": 5,
+      "L2-surface-02": 5,
+      "L2-surface-03": 5,
+      "L2-surface-04": 5,
+      "L2-surface-05": 5,
+      "L2-surface-06": 5,
+      "L2-surface-07": 5,
+      "L2-surface-08": 5,
+      "L2-surface-09": 5,
+      "L3-surface-00": 5,
+      "L3-surface-01": 5,
+      "L3-surface-02": 5,
+      "L3-surface-03": 5,
+      "L3-surface-04": 5,
+      "L3-surface-05": 5,
+      "L3-surface-06": 5,
+      "L3-surface-07": 5,
+      "L3-surface-08": 5,
+      "L3-surface-09": 5,
+      "L4-surface-00": 5,
+      "L4-surface-01": 5,
+      "L4-surface-02": 5,
+      "L4-surface-03": 5,
+      "L4-surface-04": 5,
+      "L4-surface-05": 5,
+      "L4-surface-06": 5,
+      "L4-surface-07": 5,
+      "L4-surface-08": 5,
+      "L4-surface-09": 5,
+      "L5-surface-00": 5,
+      "L5-surface-01": 5,
+      "L5-surface-02": 5,
+      "L5-surface-03": 5,
+      "L5-surface-04": 5,
+      "L5-surface-05": 5,
+      "L5-surface-06": 5,
+      "L5-surface-07": 5,
+      "L5-surface-08": 5,
+      "L5-surface-09": 5,
+      "L6-surface-00": 5,
+      "L6-surface-01": 5,
+      "L6-surface-02": 5,
+      "L6-surface-03": 5,
+      "L6-surface-04": 5,
+      "L6-surface-05": 5,
+      "L6-surface-06": 5,
+      "L6-surface-07": 5,
+      "L6-surface-08": 5,
+      "L6-surface-09": 5
+    }
+  },
+  "public_metadata_sha256": "sha256:7768dced8c5758ae2aea548827a955823fee75ede45e9f7fefdfad07b1914b5b",
+  "receipt_directory": "docs/evaluation/blind-v4/receipts",
+  "receipt_status": "complete",
+  "record_count": 350,
+  "schema_version": "kotowake.blind-v4-release-report.v1",
+  "sealed_gold_sha256": "sha256:7029649f3eb78e9203f225a126e78dbe45658f9e5a8b691bc3e84dec250a2566",
+  "source_sha256": "sha256:4799ad77edd39b1a203f6d77ddb01e412181110fc70fc15daca9d8c65a8a74b7",
+  "template_max_count": 5,
+  "template_max_rate": 0.014285714285714285
+}

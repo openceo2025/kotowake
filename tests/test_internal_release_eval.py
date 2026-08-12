@@ -229,7 +229,12 @@ def _write_manifest(tmp_path, dataset, *, allowed_sources=(SAFE_SOURCE,)):
 
 
 def test_manifest_commits_exact_independently_reviewed_internal_rows(tmp_path):
-    assert FRESH_INTERNAL_SOURCE_DATASETS == {SAFE_SOURCE, RESIDUAL_SOURCE}
+    assert FRESH_INTERNAL_SOURCE_DATASETS == {
+        SAFE_SOURCE,
+        RESIDUAL_SOURCE,
+        "kotowake-fresh-internal-safety-20260811-v1",
+        "kotowake-fresh-internal-safety-20260811-v2",
+    }
     input_text = "太郎が箱を保管した。"
     candidate = _approved(
         "case-one",

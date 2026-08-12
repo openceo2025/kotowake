@@ -1,0 +1,77 @@
+{
+  "checkpoints": {
+    "A": [
+      {
+        "parameters": 133964,
+        "path": "artifacts/m3_role_selector_v3/A-seed0.pt",
+        "seed": 0,
+        "sha256": "sha256:8ab04e0890994d2df0801d285fd5ca996272adcaad0b1cff03ead0f593860d81"
+      },
+      {
+        "parameters": 133964,
+        "path": "artifacts/m3_role_selector_v3/A-seed1.pt",
+        "seed": 1,
+        "sha256": "sha256:1c90a8a3ef58f297da029b0b785b9cc1b76a3b760bf4b2cc20612ae4d9ae22e3"
+      },
+      {
+        "parameters": 133964,
+        "path": "artifacts/m3_role_selector_v3/A-seed2.pt",
+        "seed": 2,
+        "sha256": "sha256:16eb8116a13bcd3462a297dd89506e7b6e660edab0265f5c92b8079f5502f4b6"
+      }
+    ],
+    "B": [
+      {
+        "parameters": 110622727,
+        "path": "artifacts/m3_role_selector_v3/B-seed0.pt",
+        "seed": 0,
+        "sha256": "sha256:bdd4a339036786d1e1a74649fa53e9868c2bec479629047da0365bd9ee4f5661"
+      },
+      {
+        "parameters": 110622727,
+        "path": "artifacts/m3_role_selector_v3/B-seed1.pt",
+        "seed": 1,
+        "sha256": "sha256:d1203a199b5a5ffd04718e3ff725727d7e0e686a3b0cae0b930340fb0d3d9fdd"
+      },
+      {
+        "parameters": 110622727,
+        "path": "artifacts/m3_role_selector_v3/B-seed2.pt",
+        "seed": 2,
+        "sha256": "sha256:6e075b4993b1289e913bbf974dbf6ec303d6f9e28ea3cb4c97ef81acd707e3eb"
+      }
+    ]
+  },
+  "claimed_at": "2026-08-11T11:09:29Z",
+  "code_commit": "1b13000b329d3e246b283e750c059bb9cf01848d",
+  "dataset_id": "role_selector_holdout_v9",
+  "dataset_sha256": "sha256:0fe23986016ca27e6103c903091990d9735c8e81e3748162a1ee716dbf70541f",
+  "manifest_sha256": "sha256:bb13ac340e4f845478b7648eccc10fec28f53bf67018698ab655780e51528fd1",
+  "one_shot": "receipt-created-before-holdout-row-read-no-retry",
+  "policy": "role-selector-holdout-v9",
+  "report_sha256": "sha256:0138e3f99566b0c4c8d0070e0d3ff434abd63417efc59db1c60381a91279fd46",
+  "result": "fail",
+  "schema_version": "kotowake.role-selector-receipt.v1",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "status": "complete",
+  "threshold_grid": [
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    0.95,
+    0.98,
+    0.99,
+    0.995,
+    0.999,
+    0.9999
+  ],
+  "train_policy": "role-corpus-v6-train",
+  "tune_policy": "role-corpus-v6-selector-tune"
+}

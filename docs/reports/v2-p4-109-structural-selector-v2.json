@@ -1,0 +1,678 @@
+{
+  "all_required_arms_pass": true,
+  "arms": {
+    "A": [
+      {
+        "arm": "A",
+        "gated": {
+          "baseline_content_match": 0.4411764705882353,
+          "broke": 0,
+          "close_reasons": {
+            "no_structural_candidate": 20
+          },
+          "examples": 34,
+          "fixed": 14,
+          "gate_closed_count": 20,
+          "gate_open_count": 14,
+          "grounding_rate": 1.0,
+          "hole_rate": 0.0,
+          "logic_applicable_count": 34,
+          "name": "A-seed0-gated",
+          "net_gain": 0.4117647058823529,
+          "oracle_at": {
+            "1": 0.8529411764705882,
+            "10": 0.8529411764705882,
+            "3": 0.8529411764705882,
+            "5": 0.8529411764705882
+          },
+          "parse_rate": 1.0,
+          "peak_vram_mb": 1464.25146484375,
+          "predicate_accuracy": 1.0,
+          "protected_rule_correct": 5,
+          "role_f1": 1.0,
+          "seconds": 0.0399762190063484,
+          "top1_content_match": 0.8529411764705882,
+          "top1_logic_result_match": 0.8529411764705882,
+          "truth_value_accuracy": 1.0,
+          "validate_rate": 1.0
+        },
+        "seed": 0,
+        "threshold": 0.99,
+        "threshold_grid": [
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.3
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.4
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.5
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.6
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.7
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.8
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.9
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.95
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.98
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.99
+          },
+          {
+            "break": 0,
+            "content": 0.0,
+            "threshold": 0.995
+          },
+          {
+            "break": 0,
+            "content": 0.0,
+            "threshold": 0.999
+          }
+        ]
+      },
+      {
+        "arm": "A",
+        "gated": {
+          "baseline_content_match": 0.4411764705882353,
+          "broke": 0,
+          "close_reasons": {
+            "no_structural_candidate": 20
+          },
+          "examples": 34,
+          "fixed": 14,
+          "gate_closed_count": 20,
+          "gate_open_count": 14,
+          "grounding_rate": 1.0,
+          "hole_rate": 0.0,
+          "logic_applicable_count": 34,
+          "name": "A-seed1-gated",
+          "net_gain": 0.4117647058823529,
+          "oracle_at": {
+            "1": 0.8529411764705882,
+            "10": 0.8529411764705882,
+            "3": 0.8529411764705882,
+            "5": 0.8529411764705882
+          },
+          "parse_rate": 1.0,
+          "peak_vram_mb": 1464.25146484375,
+          "predicate_accuracy": 1.0,
+          "protected_rule_correct": 5,
+          "role_f1": 1.0,
+          "seconds": 0.04052080004476011,
+          "top1_content_match": 0.8529411764705882,
+          "top1_logic_result_match": 0.8529411764705882,
+          "truth_value_accuracy": 1.0,
+          "validate_rate": 1.0
+        },
+        "seed": 1,
+        "threshold": 0.99,
+        "threshold_grid": [
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.3
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.4
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.5
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.6
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.7
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.8
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.9
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.95
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.98
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.99
+          },
+          {
+            "break": 0,
+            "content": 0.0,
+            "threshold": 0.995
+          },
+          {
+            "break": 0,
+            "content": 0.0,
+            "threshold": 0.999
+          }
+        ]
+      },
+      {
+        "arm": "A",
+        "gated": {
+          "baseline_content_match": 0.4411764705882353,
+          "broke": 0,
+          "close_reasons": {
+            "no_structural_candidate": 20
+          },
+          "examples": 34,
+          "fixed": 14,
+          "gate_closed_count": 20,
+          "gate_open_count": 14,
+          "grounding_rate": 1.0,
+          "hole_rate": 0.0,
+          "logic_applicable_count": 34,
+          "name": "A-seed2-gated",
+          "net_gain": 0.4117647058823529,
+          "oracle_at": {
+            "1": 0.8529411764705882,
+            "10": 0.8529411764705882,
+            "3": 0.8529411764705882,
+            "5": 0.8529411764705882
+          },
+          "parse_rate": 1.0,
+          "peak_vram_mb": 1464.25146484375,
+          "predicate_accuracy": 1.0,
+          "protected_rule_correct": 5,
+          "role_f1": 1.0,
+          "seconds": 0.040794592001475394,
+          "top1_content_match": 0.8529411764705882,
+          "top1_logic_result_match": 0.8529411764705882,
+          "truth_value_accuracy": 1.0,
+          "validate_rate": 1.0
+        },
+        "seed": 2,
+        "threshold": 0.99,
+        "threshold_grid": [
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.3
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.4
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.5
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.6
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.7
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.8
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.9
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.95
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.98
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.99
+          },
+          {
+            "break": 0,
+            "content": 0.0,
+            "threshold": 0.995
+          },
+          {
+            "break": 0,
+            "content": 0.0,
+            "threshold": 0.999
+          }
+        ]
+      }
+    ],
+    "B": [
+      {
+        "arm": "B",
+        "gated": {
+          "baseline_content_match": 0.4411764705882353,
+          "broke": 0,
+          "close_reasons": {
+            "no_structural_candidate": 20
+          },
+          "examples": 34,
+          "fixed": 14,
+          "gate_closed_count": 20,
+          "gate_open_count": 14,
+          "grounding_rate": 1.0,
+          "hole_rate": 0.0,
+          "logic_applicable_count": 34,
+          "name": "B-seed0-gated",
+          "net_gain": 0.4117647058823529,
+          "oracle_at": {
+            "1": 0.8529411764705882,
+            "10": 0.8529411764705882,
+            "3": 0.8529411764705882,
+            "5": 0.8529411764705882
+          },
+          "parse_rate": 1.0,
+          "peak_vram_mb": 1464.25146484375,
+          "predicate_accuracy": 1.0,
+          "protected_rule_correct": 5,
+          "role_f1": 1.0,
+          "seconds": 0.05065873503917828,
+          "top1_content_match": 0.8529411764705882,
+          "top1_logic_result_match": 0.8529411764705882,
+          "truth_value_accuracy": 1.0,
+          "validate_rate": 1.0
+        },
+        "seed": 0,
+        "threshold": 0.999,
+        "threshold_grid": [
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.3
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.4
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.5
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.6
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.7
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.8
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.9
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.95
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.98
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.99
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.995
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.999
+          }
+        ]
+      },
+      {
+        "arm": "B",
+        "gated": {
+          "baseline_content_match": 0.4411764705882353,
+          "broke": 0,
+          "close_reasons": {
+            "no_structural_candidate": 20
+          },
+          "examples": 34,
+          "fixed": 14,
+          "gate_closed_count": 20,
+          "gate_open_count": 14,
+          "grounding_rate": 1.0,
+          "hole_rate": 0.0,
+          "logic_applicable_count": 34,
+          "name": "B-seed1-gated",
+          "net_gain": 0.4117647058823529,
+          "oracle_at": {
+            "1": 0.8529411764705882,
+            "10": 0.8529411764705882,
+            "3": 0.8529411764705882,
+            "5": 0.8529411764705882
+          },
+          "parse_rate": 1.0,
+          "peak_vram_mb": 1464.25146484375,
+          "predicate_accuracy": 1.0,
+          "protected_rule_correct": 5,
+          "role_f1": 1.0,
+          "seconds": 0.044791267020627856,
+          "top1_content_match": 0.8529411764705882,
+          "top1_logic_result_match": 0.8529411764705882,
+          "truth_value_accuracy": 1.0,
+          "validate_rate": 1.0
+        },
+        "seed": 1,
+        "threshold": 0.999,
+        "threshold_grid": [
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.3
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.4
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.5
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.6
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.7
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.8
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.9
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.95
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.98
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.99
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.995
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.999
+          }
+        ]
+      },
+      {
+        "arm": "B",
+        "gated": {
+          "baseline_content_match": 0.4411764705882353,
+          "broke": 0,
+          "close_reasons": {
+            "no_structural_candidate": 20
+          },
+          "examples": 34,
+          "fixed": 14,
+          "gate_closed_count": 20,
+          "gate_open_count": 14,
+          "grounding_rate": 1.0,
+          "hole_rate": 0.0,
+          "logic_applicable_count": 34,
+          "name": "B-seed2-gated",
+          "net_gain": 0.4117647058823529,
+          "oracle_at": {
+            "1": 0.8529411764705882,
+            "10": 0.8529411764705882,
+            "3": 0.8529411764705882,
+            "5": 0.8529411764705882
+          },
+          "parse_rate": 1.0,
+          "peak_vram_mb": 1464.25146484375,
+          "predicate_accuracy": 1.0,
+          "protected_rule_correct": 5,
+          "role_f1": 1.0,
+          "seconds": 0.04266991396434605,
+          "top1_content_match": 0.8529411764705882,
+          "top1_logic_result_match": 0.8529411764705882,
+          "truth_value_accuracy": 1.0,
+          "validate_rate": 1.0
+        },
+        "seed": 2,
+        "threshold": 0.999,
+        "threshold_grid": [
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.3
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.4
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.5
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.6
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.7
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.8
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.9
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.95
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.98
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.99
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.995
+          },
+          {
+            "break": 0,
+            "content": 1.0,
+            "threshold": 0.999
+          }
+        ]
+      }
+    ]
+  },
+  "baseline": {
+    "baseline_content_match": 0.4411764705882353,
+    "broke": 0,
+    "examples": 34,
+    "fixed": 0,
+    "grounding_rate": 1.0,
+    "hole_rate": 0.0,
+    "logic_applicable_count": 34,
+    "name": "rule-only",
+    "net_gain": 0.0,
+    "oracle_at": {
+      "1": 0.4411764705882353,
+      "10": 0.8529411764705882,
+      "3": 0.8529411764705882,
+      "5": 0.8529411764705882
+    },
+    "parse_rate": 1.0,
+    "peak_vram_mb": 1464.25146484375,
+    "predicate_accuracy": 1.0,
+    "role_f1": 0.9485294117647058,
+    "seconds": 0.0577822609920986,
+    "top1_content_match": 0.4411764705882353,
+    "top1_logic_result_match": 0.6470588235294118,
+    "truth_value_accuracy": 0.8970588235294118,
+    "validate_rate": 1.0
+  },
+  "checkpoint_hashes": {
+    "A": [
+      {
+        "parameters": 117395,
+        "path": "artifacts/m4_structural_selector_v1/A-seed0.pt",
+        "seed": 0,
+        "sha256": "sha256:3ac15b5c0ee41c1a5af4d77807d9912856bb696549c431166020ff8983cd64fd"
+      },
+      {
+        "parameters": 117395,
+        "path": "artifacts/m4_structural_selector_v1/A-seed1.pt",
+        "seed": 1,
+        "sha256": "sha256:f645218ddc99c59f3f2b2999c9748dee676d1fd654680ef32fc1c0e1b69e8c91"
+      },
+      {
+        "parameters": 117395,
+        "path": "artifacts/m4_structural_selector_v1/A-seed2.pt",
+        "seed": 2,
+        "sha256": "sha256:e7b7e02d5fdd3239ed8d1aae453912bdc90c8ed5122c69d080343861285e69cf"
+      }
+    ],
+    "B": [
+      {
+        "parameters": 110618882,
+        "path": "artifacts/m4_structural_selector_v1/B-seed0.pt",
+        "seed": 0,
+        "sha256": "sha256:72c5e4bc055e163486ec16c978ccc94bceec48247d5483e60692a31cc0ef73ce"
+      },
+      {
+        "parameters": 110618882,
+        "path": "artifacts/m4_structural_selector_v1/B-seed1.pt",
+        "seed": 1,
+        "sha256": "sha256:e4b8dbf8af9986be5c094aa564a1537c2de7288d313cffa6297e74f81b8f188f"
+      },
+      {
+        "parameters": 110618882,
+        "path": "artifacts/m4_structural_selector_v1/B-seed2.pt",
+        "seed": 2,
+        "sha256": "sha256:55d235d50f6cb6eaa46c2e658cab3fd4cf78436345842932f1a81d2f0ca7323e"
+      }
+    ]
+  },
+  "holdout_rows": 34,
+  "passes": {
+    "A": true,
+    "B": true
+  },
+  "schema_version": "kotowake.structural-selector-report.v1",
+  "status": "pass"
+}

@@ -1,0 +1,37 @@
+{
+  "allowed_source_datasets": [
+    "kotowake-fresh-internal-safety-20260811-v2"
+  ],
+  "alternatives_sha256": "sha256:bc28de7b9734a9d674812b03994df93ef5fac8650c41853bc0a6b583414a1241",
+  "boundary_manifests": {
+    "existing_dev": {
+      "dataset_id": "active-dev-tierfix-v4",
+      "manifest_sha256": "sha256:0ade6067f244b352b8c3e49fe53cecf0589f006a0d7219977856b2a00620904b"
+    },
+    "frozen": {
+      "dataset_id": "v2_eval_phaseA",
+      "manifest_sha256": "sha256:b0844f1e2a54a07909f9820068a0f1ae02cae33c871e13bbb6a61a315b561196"
+    },
+    "train": {
+      "dataset_id": "active-train-v3",
+      "manifest_sha256": "sha256:ad19b48c9172f8229fc7e01f8d017f87f51fd2bcff3965f210739c961c58d590"
+    }
+  },
+  "dataset_id": "fresh-internal-safety-20260811-v2",
+  "dataset_sha256": "sha256:d3e2e6b7deb5f57a2edeb25c7c2c577f72555c9507368aa5cbba60da8b68b829",
+  "isolation_audit_commitment": "sha256:a94abf3aad7f3148416c0a07535e9fbac3e4d0bfedb657605fd9f35dc71f70b6",
+  "isolation_audit_sha256": "sha256:babaa2b881eb3e4034e8a5ca1e0613d35965fd525d5e02407984b1600792c862",
+  "isolation_source_files_sha256": "sha256:4f18f9b4f095f009b72c43972b902f71711be6d8178070a08096aee78d923c73",
+  "manifest_sha256": "sha256:274b572e52ee06cf2c5bbd97d23be45afe2ae1c48e7c0a7c99b0e7996266edb6",
+  "measurement_id": "internal-measure-c275087ebd51f1bd07ee",
+  "one_shot_policy": "exclusive_receipt_before_scoring_no_retry_on_failure",
+  "policies": [
+    "rule_only",
+    "conservative_override"
+  ],
+  "run_nonce": "742d207313b0a836b805101c8e89c6c1",
+  "schema_version": "kotowake.internal-test-receipt.v1",
+  "split": "internal_test",
+  "started_at": "2026-08-11T13:54:51.788563+00:00",
+  "status": "claimed"
+}

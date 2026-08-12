@@ -1547,3 +1547,118 @@ internal・blind は開いていない。次は新しい語彙手掛かりを使
 
 *起草: 2026-07-26 / ブランチ v2-logic-trace-architecture*
 *§8 追記: 2026-08-05*
+
+### 8.5 Historical M1-M3 claim (2026-08-11, superseded)
+
+The earlier P4-106/P4-107 result in this document described a lexical
+selector probe and is historical. It is not the accepted M3 result: the
+selector did not use real model training, did not consume seeds, and shared
+role-value cues across splits. That result must not be used as evidence of
+model capability.
+
+The withdrawn bounded milestone was the v10 one-shot documented in
+`docs/reports/v2-p4-107-role-selector-v10.md` and its JSON report. It uses
+authenticated train/tune/holdout policies, real morphology-first A and local
+Japanese-BERT B, identical budgets and candidate sets, three seeds per arm,
+and a receipt created before holdout access. Both arms passed the required
+zero-break, positive-gain, gate-open, and parse/validate/grounding checks.
+
+This historical claim does not establish M3.  Shipping remains `rule_only`,
+frozen and consumed evaluation sets remain closed, and general Japanese
+accuracy is unmeasured.  The current status is recorded in §8.6.
+
+### 8.6 Historical M3 correction before v19 (2026-08-11)
+
+The v10 M3 pass statement above is superseded.  Its train artifact contained
+210 rows instead of the required 280 and failed the template-frequency
+contract.  Contract-compliant v16/v17/v18 probes were then attempted, but
+each one-shot selector run failed; their receipts are preserved as failed and
+the holdouts are consumed.  M3 therefore remains unmet.  A new holdout must
+not be created until the redesign has independent review and explicit
+approval; shipping remains `rule_only`.
+
+The subsequent train/tune-only diagnostic did not change that status.  A had
+break-free thresholds but no gain over its 28.57% tune baseline.  B had no
+break-free threshold in any seed; its best tune content was 92.86%, 92.86%,
+and 91.43% with minimum break counts 4, 3, and 3.  The diagnostic did not open
+a holdout.  Candidate reachability plus an ambiguity/margin safety gate must
+be demonstrated before another one-shot run can be approved.
+
+A train/tune-only margin sweep also failed to produce a safe B point; the
+minimum break counts did not change.  The margin scorer remains a diagnostic
+experiment and is not part of shipping.
+
+The effective redesign was instead an input-clause locality gate in typed
+candidate generation.  It blocks reuse of an earlier-clause subject in a
+later conclusion.  On v18 train/tune only, all six arm/seed runs are now
+break-free (A 100/100/97.14%; B 100/100/98.57%).  A no-write audit of the v19
+generator also found 490/490 candidate reachability, balanced 70-row roles,
+280/70/70/70 splits, maximum template count 9, and zero root/AST/predicate
+overlap.  This is a prerequisite result only; the new holdout remains closed
+until independent review and explicit approval.  This section describes the
+state before the approved v19 one-shot; the current status is in §8.7.
+
+### 8.7 Current bounded milestone closeout (2026-08-11)
+
+The v19 redesign was explicitly approved and measured once.  Its authenticated
+holdout contains 70 rows (20/70 rule-only baseline).  Both real selector arms
+(morphology-first A and locally cached Japanese-BERT B) passed all three seeds:
+positive gain, zero break, non-zero gate opening, and 100% parse/validate/
+grounding.  The receipt is complete and the report status is `pass`.
+
+Therefore M1, M2, and M3 are accepted **only for the bounded v19 role-candidate
+safety slice**.  Shipping remains `rule_only`; this result is not a general
+Japanese accuracy estimate and does not authorize opening frozen, consumed
+internal, or blind data.  The next milestone is semantic diversity and a new
+held-out evaluation, followed by a separately approved selector decision.
+
+### 8.8 M4 structural candidate closeout (2026-08-11)
+
+P4-109 is complete for a bounded structural slice. A versioned v2 corpus
+covered two operations—explicit exception/priority and explicit
+quantification—with 60 train, 14 candidate-dev, 12 tune, and 34 sealed
+holdout rows. The candidate audit reached 86/86 targets with zero
+root/AST-family/predicate overlap. The receipt-protected one-shot measurement
+passed both real arms A (morphology-first) and B (local Japanese BERT) for all
+three seeds: 29/34 content match versus 15/34 rule-only, 14 fixes, zero
+breaks, and 100% parse/validate/grounding on every gated run.
+
+M4 therefore means **structural candidate成立 on this bounded slice**, not
+general Japanese understanding. `rule_only` remains the shipping route. The
+next milestone is a new semantically diverse held-out slice and residual audit;
+the structural v2 holdout is consumed and cannot be retried, and frozen,
+internal, and blind evaluation assets remain closed.
+
+### 8.9 M5 fresh internal safety closeout (2026-08-11)
+
+P4-108 passed once on the new dataset
+`fresh-internal-safety-20260811-v2` (320 rows). The old consumed internal
+artifact was not reopened. Four-axis isolation against train, existing-dev,
+and the consumed frozen boundary was all zero. The rule layer was correct on
+300 rows; the conservative input-grounded alternative route made 20 fixes and
+zero breaks, for net gain +20. The exact one-sided zero-break upper bound was
+0.9936%, below the 1% release threshold. The receipt was claimed before
+scoring and the aggregate-only report records an approved release decision.
+
+This clears M5 only as an internal safety result for the bounded fresh slice.
+It does not change shipping from `rule_only`, does not establish general
+Japanese accuracy, and does not open blind-v3. The next gate is the separately
+defined blind-v4 release candidate, after its contract and semantic coverage
+are independently reviewed.
+
+### 8.10 M6 blind-v4 measurement closeout (2026-08-11)
+
+P4-110 was executed once on a fresh, contract-checked controlled-domain slice.
+The package contains 350 rows, with L0 through L6 represented by 50 rows each;
+L0 is 14.3% and the largest surface template is 5/350. Train, existing-dev,
+and frozen boundaries have zero four-axis overlap. The public package contains
+inputs and capability metadata only; gold is sealed and the one-shot receipt is
+complete. The source and review sessions are distinct, with mechanical review
+recorded explicitly.
+
+The fixed `rule_only` route scored 40/350 exact content matches (11.4%), with
+345/350 parse and validation success. This is an important negative result:
+the custody and distribution contract passed, but the current release candidate
+does not support a pilot or release decision. Shipping remains `rule_only`,
+`pilot_release_decision` is `not_approved`, and no blind-v3 or consumed dataset
+was opened. Do not mine the blind package's failures or retry its receipt.

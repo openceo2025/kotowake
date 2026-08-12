@@ -94,6 +94,15 @@ class TestStativeSubjects:
         out = role_relabel("警報器が作動した。", "事実 F1: 作動(主体=警報器) = 真")
         assert all("作動(対象=警報器)" not in c.jir for c in out)
 
+    def test_inherited_subject_is_not_relabelled_in_a_later_conclusion(self):
+        text = "確認結果では、資料に監査員が関連記録接続業務をした場合、記録確認が必要である。"
+        jir = (
+            "規則 R1: もし 関連記録接続業務(主体=監査員, 相手=資料) = 真 ならば "
+            "記録確認(主体=監査員) = 真"
+        )
+        out = role_relabel(text, jir)
+        assert all("記録確認(対象=監査員)" not in c.jir for c in out)
+
 
 class TestDocumentWideRelabelling:
     """項構造は述語の性質であって、出現箇所の性質ではない。"""

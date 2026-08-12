@@ -103,6 +103,26 @@ def particle_after(sentence: str, value: str) -> str:
     return ""
 
 
+def _predicate_value_share_clause(sentence: str, predicate: str, value: str) -> bool:
+    """Require visible predicate/value locality before relabelling an atom.
+
+    A document may carry a subject into a later conclusion atom even though
+    that conclusion predicate never occurs beside the subject in the input.
+    Treating the inherited subject as evidence for a new role creates an
+    ungrounded candidate.  When the normalized predicate is not literally
+    visible, keep the historical permissive path; the locality check applies
+    only where both strings can be observed.
+    """
+
+    text = _normalize(sentence)
+    pred = _normalize(predicate)
+    target = _normalize(value)
+    if not pred or not target or pred not in text or target not in text:
+        return True
+    clauses = re.split(r"[、。！？；;,!?]|場合|ならば|なら|とき|際", text)
+    return any(pred in clause and target in clause for clause in clauses)
+
+
 def is_stative(sentence: str, predicate: str) -> bool:
     """入力の中で、その述語語が動詞として使われていないか。
 
@@ -187,8 +207,16 @@ def role_relabel(sentence: str, jir: str) -> list[TypedCandidate]:
     for (predicate, role), values in sorted(
         grouped.items(), key=lambda item: (item[0][0], role_priority.get(item[0][1], 99), item[0][1])
     ):
+        # In a passive frame ``Xが Yに Pされた``, the ``に`` phrase is the
+        # deep subject/agent.  Relabelling that established 主体 to an
+        # arbitrary ``に`` sense is not an input-grounded alternative and
+        # creates a direct path for a selector to break a correct rule.
+        if role == "主体" and re.search(r"され(?:た|る|て|ない)", _normalize(sentence)):
+            continue
         alternatives: list[str] = []
         for value in sorted(values):
+            if not _predicate_value_share_clause(sentence, predicate, value):
+                continue
             particle = particle_after(sentence, value)
             for candidate_role in PARTICLE_ROLES.get(particle, ()):
                 if candidate_role != role and candidate_role not in alternatives:
@@ -267,6 +295,8 @@ def role_inject(sentence: str, jir: str) -> list[TypedCandidate]:
         if predicate not in text:
             continue
         for value in values:
+            if not _predicate_value_share_clause(text, predicate, value):
+                continue
             for role in PARTICLE_ROLES["に"]:
                 missing = any(
                     not any(

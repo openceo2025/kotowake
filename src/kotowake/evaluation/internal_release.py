@@ -59,6 +59,8 @@ FRESH_INTERNAL_SOURCE_DATASETS = frozenset(
     {
         "kotowake-rule-safe-eval-supplement-20260801-v2",
         "kotowake-residual-eval-supplement-20260801-v1",
+        "kotowake-fresh-internal-safety-20260811-v1",
+        "kotowake-fresh-internal-safety-20260811-v2",
     }
 )
 FORBIDDEN_LEGACY_SOURCE_DATASETS = frozenset(

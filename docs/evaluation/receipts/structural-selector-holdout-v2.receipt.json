@@ -1,0 +1,62 @@
+{
+  "checkpoints": {
+    "A": [
+      {
+        "parameters": 117395,
+        "path": "artifacts/m4_structural_selector_v1/A-seed0.pt",
+        "seed": 0,
+        "sha256": "sha256:3ac15b5c0ee41c1a5af4d77807d9912856bb696549c431166020ff8983cd64fd"
+      },
+      {
+        "parameters": 117395,
+        "path": "artifacts/m4_structural_selector_v1/A-seed1.pt",
+        "seed": 1,
+        "sha256": "sha256:f645218ddc99c59f3f2b2999c9748dee676d1fd654680ef32fc1c0e1b69e8c91"
+      },
+      {
+        "parameters": 117395,
+        "path": "artifacts/m4_structural_selector_v1/A-seed2.pt",
+        "seed": 2,
+        "sha256": "sha256:e7b7e02d5fdd3239ed8d1aae453912bdc90c8ed5122c69d080343861285e69cf"
+      }
+    ],
+    "B": [
+      {
+        "parameters": 110618882,
+        "path": "artifacts/m4_structural_selector_v1/B-seed0.pt",
+        "seed": 0,
+        "sha256": "sha256:72c5e4bc055e163486ec16c978ccc94bceec48247d5483e60692a31cc0ef73ce"
+      },
+      {
+        "parameters": 110618882,
+        "path": "artifacts/m4_structural_selector_v1/B-seed1.pt",
+        "seed": 1,
+        "sha256": "sha256:e4b8dbf8af9986be5c094aa564a1537c2de7288d313cffa6297e74f81b8f188f"
+      },
+      {
+        "parameters": 110618882,
+        "path": "artifacts/m4_structural_selector_v1/B-seed2.pt",
+        "seed": 2,
+        "sha256": "sha256:55d235d50f6cb6eaa46c2e658cab3fd4cf78436345842932f1a81d2f0ca7323e"
+      }
+    ]
+  },
+  "claimed_at": "2026-08-11T13:35:50Z",
+  "code_commit": "1b13000b329d3e246b283e750c059bb9cf01848d",
+  "dataset_id": "structural_selector_holdout_v2",
+  "dataset_sha256": "sha256:7ba871bd764fa9d8f146519bc0457a3fc2ae0b0c9e9a87a61ee085696090b53f",
+  "manifest_sha256": "sha256:19225ff66e48347b773470ec18d1319a9fc1a9751945aee41b466029d1b2c4f8",
+  "one_shot": "receipt-created-before-holdout-row-read-no-retry",
+  "policy": "structural-selector-holdout-v2",
+  "report_sha256": "sha256:d3407007df375fd49fbea9de87f6481677e80c146d106d2ecabdf24381d9bc45",
+  "result": "pass",
+  "schema_version": "kotowake.structural-selector-receipt.v1",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "status": "complete",
+  "train_policy": "structural-corpus-v2-train",
+  "tune_policy": "structural-selector-tune-v2"
+}

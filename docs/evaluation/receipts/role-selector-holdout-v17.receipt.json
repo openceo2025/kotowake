@@ -1,0 +1,76 @@
+{
+  "checkpoints": {
+    "A": [
+      {
+        "parameters": 148349,
+        "path": "artifacts/m3_role_selector_v3/A-seed0.pt",
+        "seed": 0,
+        "sha256": "sha256:66770733a75bf21f84afb7f6d6f92efb588d9dc0c72f5ee80ded02c7c4a4eb39"
+      },
+      {
+        "parameters": 148349,
+        "path": "artifacts/m3_role_selector_v3/A-seed1.pt",
+        "seed": 1,
+        "sha256": "sha256:c970e01e1bd955a5efa80192ea8db09718a276921921f7abaa9eff10d5c5f0d8"
+      },
+      {
+        "parameters": 148349,
+        "path": "artifacts/m3_role_selector_v3/A-seed2.pt",
+        "seed": 2,
+        "sha256": "sha256:f5230bea9cd4816eee0935078b36d8058ec82f985e5e97daa213e691a6a96f1b"
+      }
+    ],
+    "B": [
+      {
+        "parameters": 110622727,
+        "path": "artifacts/m3_role_selector_v3/B-seed0.pt",
+        "seed": 0,
+        "sha256": "sha256:53ca13756bf2d055571fe4d7ff1f27ad2680aeab50dfe90283858179441ec408"
+      },
+      {
+        "parameters": 110622727,
+        "path": "artifacts/m3_role_selector_v3/B-seed1.pt",
+        "seed": 1,
+        "sha256": "sha256:e3a915a4115171e9fbb6d1dbee0e7b3b1666a4c0263318d9fab0c7fb7f48aee6"
+      },
+      {
+        "parameters": 110622727,
+        "path": "artifacts/m3_role_selector_v3/B-seed2.pt",
+        "seed": 2,
+        "sha256": "sha256:7dfff6f913120a3359915f9ad445b25336af92f6c346d77ed5a6c584fac6989c"
+      }
+    ]
+  },
+  "claimed_at": "2026-08-11T11:52:17Z",
+  "code_commit": "1b13000b329d3e246b283e750c059bb9cf01848d",
+  "dataset_id": "role_selector_holdout_v17",
+  "dataset_sha256": "sha256:53021cc0f8919dda5fd19614bcb6ee02a61a30881737ab7c85e31ab42ac47da4",
+  "error_type": "RuntimeError",
+  "manifest_sha256": "sha256:4e49a9c4431213f9df81848af9811d673f4b3189d7dc7864af027d9304338262",
+  "one_shot": "receipt-created-before-holdout-row-read-no-retry",
+  "policy": "role-selector-holdout-v17",
+  "schema_version": "kotowake.role-selector-receipt.v1",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "status": "failed",
+  "threshold_grid": [
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    0.95,
+    0.98,
+    0.99,
+    0.995,
+    0.999,
+    0.9999
+  ],
+  "train_policy": "role-corpus-v17-train",
+  "tune_policy": "role-selector-tune-v17"
+}

@@ -133,7 +133,7 @@ def generate_typed_candidates(
         sentence, rule_jir, max_candidates=max_candidates, depth=depth
     )
     selected = (gate or NiSelectionGate()).filter(
-        typed, rule_jir, max_candidates=max_candidates
+        typed, rule_jir, max_candidates=max_candidates, sentence=sentence
     )
     candidates = tuple(
         Candidate(

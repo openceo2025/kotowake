@@ -186,6 +186,16 @@ ROLE_CANDIDATE_DEV_V1 = DatasetPolicy(
     ),
 )
 
+ROLE_CANDIDATE_DEV_V2 = DatasetPolicy(
+    name="role-candidate-dev-v2",
+    dataset_path="examples/role_candidate_dev_v2.jsonl",
+    dataset_id="role-candidate-dev-v2",
+    role="candidate_dev",
+    record_count=72,
+    boundary_path="docs/evaluation/v2-boundaries/role-candidate-dev-v2.boundary.json",
+    boundary_commitment="sha256:cabc21705e4ddc2a15efc5e91e69f35c741cf9a3eda1f23a9ac72d42ec5125aa",
+)
+
 # P4-106 role-coverage package.  The three probe policies share the same
 # DatasetRole for fail-closed compatibility, but their paths, split contracts,
 # and boundary commitments are distinct and cannot be substituted.
@@ -229,6 +239,436 @@ ROLE_CORPUS_V2_SELECTOR_HOLDOUT = DatasetPolicy(
     boundary_commitment="sha256:2a3c0262bbe2afe82e61b599bd56acdccdc3bb4f39520f9d065a8a314a8b588b",
 )
 
+ROLE_CORPUS_V3_TRAIN = DatasetPolicy(
+    name="role-corpus-v3-train",
+    dataset_path="examples/role_corpus_v3_train.jsonl",
+    dataset_id="role_corpus_v3_train",
+    role="train",
+    record_count=280,
+    boundary_path="docs/evaluation/v2-boundaries/role_corpus_v3_train.boundary.json",
+    boundary_commitment="sha256:91b152a7a4b88a0544a5d5533b7b5323c070586118fe6d5f61856a5670301725",
+)
+
+ROLE_CORPUS_V3_CANDIDATE_DEV = DatasetPolicy(
+    name="role-corpus-v3-candidate-dev",
+    dataset_path="examples/role_corpus_v3_candidate_dev.jsonl",
+    dataset_id="role_corpus_v3_candidate_dev",
+    role="candidate_dev",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_corpus_v3_candidate_dev.boundary.json",
+    boundary_commitment="sha256:958af4f50015381bc149b3e650bae6dd238892e6297c18385fd6530944240fb9",
+)
+
+ROLE_CORPUS_V3_SELECTOR_TUNE = DatasetPolicy(
+    name="role-corpus-v3-selector-tune",
+    dataset_path="examples/role_corpus_v3_selector_tune.jsonl",
+    dataset_id="selector_tune_v2",
+    role="candidate_dev",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/selector_tune_v2.boundary.json",
+    boundary_commitment="sha256:ba858bec6901a14827ff45f073420a2edf62a792b8a9437d1d7eccd671475a37",
+)
+
+ROLE_CORPUS_V3_SELECTOR_HOLDOUT = DatasetPolicy(
+    name="role-corpus-v3-selector-holdout",
+    dataset_path="examples/role_corpus_v3_selector_holdout.jsonl",
+    dataset_id="selector_holdout_v2",
+    role="candidate_dev",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/selector_holdout_v2.boundary.json",
+    boundary_commitment="sha256:186ea2d5d45b81ee0aa92fbf6dcaa9e273b43e39f8eae518500cd5c65e565e92",
+)
+
+ROLE_SELECTOR_HOLDOUT_V3 = DatasetPolicy(
+    name="role-selector-holdout-v3",
+    dataset_path="examples/role_selector_holdout_v3.jsonl",
+    dataset_id="selector_holdout_v3",
+    role="frozen",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/selector_holdout_v3.boundary.json",
+    boundary_commitment="sha256:b6b2c0b64c0093ee7d3bf4990f4d30517984f0560bbf71ce09bb7eba0961256c",
+)
+
+ROLE_SELECTOR_HOLDOUT_V4 = DatasetPolicy(
+    name="role-selector-holdout-v4",
+    dataset_path="examples/role_selector_holdout_v4.jsonl",
+    dataset_id="selector_holdout_v4",
+    role="frozen",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/selector_holdout_v4.boundary.json",
+    boundary_commitment="sha256:bca20e8890300fed3549286ecf668fc239259ec4350e3c1c65a2735e348de4f0",
+)
+
+ROLE_CORPUS_V4_TRAIN = DatasetPolicy(
+    name="role-corpus-v4-train",
+    dataset_path="examples/role_corpus_v4_train.jsonl",
+    dataset_id="role_corpus_v4_train",
+    role="train",
+    record_count=210,
+    boundary_path="docs/evaluation/v2-boundaries/role_corpus_v4_train.boundary.json",
+    boundary_commitment="sha256:d705864f1cc7555fde73db11356dc803cfdb215185bf35f6f4c1ff0df496e889",
+)
+
+ROLE_CORPUS_V4_SELECTOR_TUNE = DatasetPolicy(
+    name="role-corpus-v4-selector-tune",
+    dataset_path="examples/role_corpus_v4_selector_tune.jsonl",
+    dataset_id="role_corpus_v4_selector_tune",
+    role="candidate_dev",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_corpus_v4_selector_tune.boundary.json",
+    boundary_commitment="sha256:6b744ddc874c4ae68807b8269547250c7dcad749b0aa99d06f732547887cbca9",
+)
+
+ROLE_SELECTOR_HOLDOUT_V5 = DatasetPolicy(
+    name="role-selector-holdout-v5",
+    dataset_path="examples/role_selector_holdout_v5.jsonl",
+    dataset_id="role_selector_holdout_v5",
+    role="frozen",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_selector_holdout_v5.boundary.json",
+    boundary_commitment="sha256:2f2d9dd048d0807f19541f8d52658b5a2e85b06caed8a5fb8ff51bac154ffb2f",
+)
+
+ROLE_CORPUS_V5_TRAIN = DatasetPolicy(
+    name="role-corpus-v5-train",
+    dataset_path="examples/role_corpus_v5_train.jsonl",
+    dataset_id="role_corpus_v5_train",
+    role="train",
+    record_count=210,
+    boundary_path="docs/evaluation/v2-boundaries/role_corpus_v5_train.boundary.json",
+    boundary_commitment="sha256:8791ad396eb33201f90cd058c2d18e731b259919c9dbabb4f252411cca408b95",
+)
+
+ROLE_CORPUS_V5_SELECTOR_TUNE = DatasetPolicy(
+    name="role-corpus-v5-selector-tune",
+    dataset_path="examples/role_corpus_v5_selector_tune.jsonl",
+    dataset_id="role_corpus_v5_selector_tune",
+    role="candidate_dev",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_corpus_v5_selector_tune.boundary.json",
+    boundary_commitment="sha256:fa29352166f90847e883ecf78b1564a8d7ea2b6d17875b4bcca65e6d50dd65e6",
+)
+
+ROLE_SELECTOR_HOLDOUT_V6 = DatasetPolicy(
+    name="role-selector-holdout-v6",
+    dataset_path="examples/role_selector_holdout_v6.jsonl",
+    dataset_id="role_selector_holdout_v6",
+    role="frozen",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_selector_holdout_v6.boundary.json",
+    boundary_commitment="sha256:398af4a13b9d099b1b4a941284295771448f1badab239d2ebfa56a03d32b6bf0",
+)
+
+ROLE_SELECTOR_HOLDOUT_V7 = DatasetPolicy(
+    name="role-selector-holdout-v7",
+    dataset_path="examples/role_selector_holdout_v7.jsonl",
+    dataset_id="role_selector_holdout_v7",
+    role="frozen",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_selector_holdout_v7.boundary.json",
+    boundary_commitment="sha256:08729925d821975cc82932c6ba4d696f6030a8a38251b954398d36a0d2f2f066",
+)
+
+ROLE_CORPUS_V6_TRAIN = DatasetPolicy(
+    name="role-corpus-v6-train",
+    dataset_path="examples/role_corpus_v6_train.jsonl",
+    dataset_id="role_corpus_v6_train",
+    role="train",
+    record_count=210,
+    boundary_path="docs/evaluation/v2-boundaries/role_corpus_v6_train.boundary.json",
+    boundary_commitment="sha256:007a80c2a91f6c080f19e9f6736bb4d22f5ca51c1a1094e9ad173d2758e17ed4",
+)
+
+ROLE_CORPUS_V6_SELECTOR_TUNE = DatasetPolicy(
+    name="role-corpus-v6-selector-tune",
+    dataset_path="examples/role_corpus_v6_selector_tune.jsonl",
+    dataset_id="role_corpus_v6_selector_tune",
+    role="candidate_dev",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_corpus_v6_selector_tune.boundary.json",
+    boundary_commitment="sha256:a0a962340fabb162de01715e68eddbd9bd42b2b7f0d6868c6b55759e7c4fc46f",
+)
+
+ROLE_SELECTOR_HOLDOUT_V8 = DatasetPolicy(
+    name="role-selector-holdout-v8",
+    dataset_path="examples/role_selector_holdout_v8.jsonl",
+    dataset_id="role_selector_holdout_v8",
+    role="frozen",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_selector_holdout_v8.boundary.json",
+    boundary_commitment="sha256:1996d59bee4f31994d0a827270783c5f9d6db7bacc5b931ef3430becaf16cfc7",
+)
+
+ROLE_SELECTOR_HOLDOUT_V9 = DatasetPolicy(
+    name="role-selector-holdout-v9",
+    dataset_path="examples/role_selector_holdout_v9.jsonl",
+    dataset_id="role_selector_holdout_v9",
+    role="frozen",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_selector_holdout_v9.boundary.json",
+    boundary_commitment="sha256:bb13ac340e4f845478b7648eccc10fec28f53bf67018698ab655780e51528fd1",
+)
+
+ROLE_SELECTOR_TUNE_V7 = DatasetPolicy(
+    name="role-selector-tune-v7",
+    dataset_path="examples/role_selector_tune_v7.jsonl",
+    dataset_id="role_selector_tune_v7",
+    role="candidate_dev",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_selector_tune_v7.boundary.json",
+    boundary_commitment="sha256:e4cd53232b918fedd1a0401e76d3595b30e7b6658d9ba1b82c03f28bccf3373a",
+)
+
+ROLE_SELECTOR_HOLDOUT_V10 = DatasetPolicy(
+    name="role-selector-holdout-v10",
+    dataset_path="examples/role_selector_holdout_v10.jsonl",
+    dataset_id="role_selector_holdout_v10",
+    role="frozen",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_selector_holdout_v10.boundary.json",
+    boundary_commitment="sha256:acb49984743260cbbfea902c83986ace24f59105909dbe5dafe4ad5dd3f4e429",
+)
+
+ROLE_CORPUS_V16_TRAIN = DatasetPolicy(
+    name="role-corpus-v16-train",
+    dataset_path="examples/role_corpus_v16_train.jsonl",
+    dataset_id="role_corpus_v16_train",
+    role="train",
+    record_count=280,
+    boundary_path="docs/evaluation/v2-boundaries/role_corpus_v16_train.boundary.json",
+    boundary_commitment="sha256:16e823f95f840630da6d1802ba7860d4ecc14225e1caf9975b4dc7c18c5fb6da",
+)
+
+ROLE_CANDIDATE_DEV_V16 = DatasetPolicy(
+    name="role-candidate-dev-v16",
+    dataset_path="examples/role_candidate_dev_v16.jsonl",
+    dataset_id="role_candidate_dev_v16",
+    role="candidate_dev",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_candidate_dev_v16.boundary.json",
+    boundary_commitment="sha256:1af71e11c3750b13ef3098381599026e3daca032dfdd0a52612c776d14ac7bad",
+)
+
+ROLE_SELECTOR_TUNE_V16 = DatasetPolicy(
+    name="role-selector-tune-v16",
+    dataset_path="examples/role_selector_tune_v16.jsonl",
+    dataset_id="role_selector_tune_v16",
+    role="candidate_dev",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_selector_tune_v16.boundary.json",
+    boundary_commitment="sha256:7b507575e6dec6c49235d82a5abeffbeff916290ba253ac644a580ab739f5f45",
+)
+
+ROLE_SELECTOR_HOLDOUT_V16 = DatasetPolicy(
+    name="role-selector-holdout-v16",
+    dataset_path="examples/role_selector_holdout_v16.jsonl",
+    dataset_id="role_selector_holdout_v16",
+    role="frozen",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_selector_holdout_v16.boundary.json",
+    boundary_commitment="sha256:d4f70930f767f342e39572236c21e794220fda731421823fca35b74a5c7d2cdc",
+)
+
+ROLE_CORPUS_V17_TRAIN = DatasetPolicy(
+    name="role-corpus-v17-train",
+    dataset_path="examples/role_corpus_v17_train.jsonl",
+    dataset_id="role_corpus_v17_train",
+    role="train",
+    record_count=280,
+    boundary_path="docs/evaluation/v2-boundaries/role_corpus_v17_train.boundary.json",
+    boundary_commitment="sha256:a970b1aa5b459024d9f1fa07719c25953e7a874b4dc5869cbe47be06b5b4ccea",
+)
+
+ROLE_CANDIDATE_DEV_V17 = DatasetPolicy(
+    name="role-candidate-dev-v17",
+    dataset_path="examples/role_candidate_dev_v17.jsonl",
+    dataset_id="role_candidate_dev_v17",
+    role="candidate_dev",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_candidate_dev_v17.boundary.json",
+    boundary_commitment="sha256:d207ed535fd6f50cb9299b59c8a70b8edecdac6ede4343c6ba7d2a9bd6de715d",
+)
+
+ROLE_SELECTOR_TUNE_V17 = DatasetPolicy(
+    name="role-selector-tune-v17",
+    dataset_path="examples/role_selector_tune_v17.jsonl",
+    dataset_id="role_selector_tune_v17",
+    role="candidate_dev",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_selector_tune_v17.boundary.json",
+    boundary_commitment="sha256:79f175939e05b62ef987dfe6eb53a63aa0df6b12b5654b0b6cf2d4006a5b2761",
+)
+
+ROLE_SELECTOR_HOLDOUT_V17 = DatasetPolicy(
+    name="role-selector-holdout-v17",
+    dataset_path="examples/role_selector_holdout_v17.jsonl",
+    dataset_id="role_selector_holdout_v17",
+    role="frozen",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_selector_holdout_v17.boundary.json",
+    boundary_commitment="sha256:4e49a9c4431213f9df81848af9811d673f4b3189d7dc7864af027d9304338262",
+)
+
+ROLE_CORPUS_V18_TRAIN = DatasetPolicy(
+    name="role-corpus-v18-train",
+    dataset_path="examples/role_corpus_v18_train.jsonl",
+    dataset_id="role_corpus_v18_train",
+    role="train",
+    record_count=280,
+    boundary_path="docs/evaluation/v2-boundaries/role_corpus_v18_train.boundary.json",
+    boundary_commitment="sha256:ce6e6929d9647149a91239d97adfdb604a88516ff4322e94f1e4490d2f9afb13",
+)
+
+ROLE_CANDIDATE_DEV_V18 = DatasetPolicy(
+    name="role-candidate-dev-v18",
+    dataset_path="examples/role_candidate_dev_v18.jsonl",
+    dataset_id="role_candidate_dev_v18",
+    role="candidate_dev",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_candidate_dev_v18.boundary.json",
+    boundary_commitment="sha256:012d468eae9690af18ffcf4ef2d29a4a80b7345cd733e798c112e8b076356d7c",
+)
+
+ROLE_SELECTOR_TUNE_V18 = DatasetPolicy(
+    name="role-selector-tune-v18",
+    dataset_path="examples/role_selector_tune_v18.jsonl",
+    dataset_id="role_selector_tune_v18",
+    role="candidate_dev",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_selector_tune_v18.boundary.json",
+    boundary_commitment="sha256:ce339bdb5dde797a73a6d85c8d6c779d99ce09d6a6dd67b7963250ee79bd2b11",
+)
+
+ROLE_SELECTOR_HOLDOUT_V18 = DatasetPolicy(
+    name="role-selector-holdout-v18",
+    dataset_path="examples/role_selector_holdout_v18.jsonl",
+    dataset_id="role_selector_holdout_v18",
+    role="frozen",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_selector_holdout_v18.boundary.json",
+    boundary_commitment="sha256:79d71fb2877d7290ac157780eb8196c5b219124e022f24a82992decae60a824e",
+)
+
+ROLE_CORPUS_V19_TRAIN = DatasetPolicy(
+    name="role-corpus-v19-train",
+    dataset_path="examples/role_corpus_v19_train.jsonl",
+    dataset_id="role_corpus_v19_train",
+    role="train",
+    record_count=280,
+    boundary_path="docs/evaluation/v2-boundaries/role_corpus_v19_train.boundary.json",
+    boundary_commitment="sha256:f0d9d602df3e8f4c4c51f6712ea227303d20b8a4121b7339db5d9a3dbecd2bb0",
+)
+
+ROLE_CANDIDATE_DEV_V19 = DatasetPolicy(
+    name="role-candidate-dev-v19",
+    dataset_path="examples/role_candidate_dev_v19.jsonl",
+    dataset_id="role_candidate_dev_v19",
+    role="candidate_dev",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_candidate_dev_v19.boundary.json",
+    boundary_commitment="sha256:8ce4263f575d978b86ad9896b8777c9a1f253587553ea78f85ca4d1a967945e9",
+)
+
+ROLE_SELECTOR_TUNE_V19 = DatasetPolicy(
+    name="role-selector-tune-v19",
+    dataset_path="examples/role_selector_tune_v19.jsonl",
+    dataset_id="role_selector_tune_v19",
+    role="candidate_dev",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_selector_tune_v19.boundary.json",
+    boundary_commitment="sha256:4588f3eff370815d2537de078283cce8eb0bdf0cd61d5b2c6b6ae8f2e5123fd3",
+)
+
+ROLE_SELECTOR_HOLDOUT_V19 = DatasetPolicy(
+    name="role-selector-holdout-v19",
+    dataset_path="examples/role_selector_holdout_v19.jsonl",
+    dataset_id="role_selector_holdout_v19",
+    role="frozen",
+    record_count=70,
+    boundary_path="docs/evaluation/v2-boundaries/role_selector_holdout_v19.boundary.json",
+    boundary_commitment="sha256:5c12b037f8d84b756eaaf69ca0cfcafe9304e3b944c9582a5145e31740113998",
+)
+
+STRUCTURAL_CORPUS_V1_TRAIN = DatasetPolicy(
+    name="structural-corpus-v1-train",
+    dataset_path="examples/structural_corpus_v1_train.jsonl",
+    dataset_id="structural_corpus_v1_train",
+    role="train",
+    record_count=60,
+    boundary_path="docs/evaluation/v2-boundaries/structural_corpus_v1_train.boundary.json",
+    boundary_commitment="sha256:2131b04a69508b50915bc6165bc4b77203886f69bd94a1f11e471ab6094ebeb7",
+)
+
+STRUCTURAL_CANDIDATE_DEV_V1 = DatasetPolicy(
+    name="structural-candidate-dev-v1",
+    dataset_path="examples/structural_candidate_dev_v1.jsonl",
+    dataset_id="structural_candidate_dev_v1",
+    role="candidate_dev",
+    record_count=14,
+    boundary_path="docs/evaluation/v2-boundaries/structural_candidate_dev_v1.boundary.json",
+    boundary_commitment="sha256:83be82d92783a10b88d35e21b6e5ae27b10e7031f99ad116957a65a360f66b71",
+)
+
+STRUCTURAL_SELECTOR_TUNE_V1 = DatasetPolicy(
+    name="structural-selector-tune-v1",
+    dataset_path="examples/structural_selector_tune_v1.jsonl",
+    dataset_id="structural_selector_tune_v1",
+    role="candidate_dev",
+    record_count=12,
+    boundary_path="docs/evaluation/v2-boundaries/structural_selector_tune_v1.boundary.json",
+    boundary_commitment="sha256:5a0afbb7fa121ffa7e9a27f58a7820638de05dd5ff8672232b233342b45366ea",
+)
+
+STRUCTURAL_SELECTOR_HOLDOUT_V1 = DatasetPolicy(
+    name="structural-selector-holdout-v1",
+    dataset_path="examples/structural_selector_holdout_v1.jsonl",
+    dataset_id="structural_selector_holdout_v1",
+    role="frozen",
+    record_count=34,
+    boundary_path="docs/evaluation/v2-boundaries/structural_selector_holdout_v1.boundary.json",
+    boundary_commitment="sha256:bf862981078c00cf86af063e0e4094a5a6eb551d2f7da1eb8d27ca8df7a21f98",
+)
+
+STRUCTURAL_CORPUS_V2_TRAIN = DatasetPolicy(
+    name="structural-corpus-v2-train",
+    dataset_path="examples/structural_corpus_v2_train.jsonl",
+    dataset_id="structural_corpus_v2_train",
+    role="train",
+    record_count=60,
+    boundary_path="docs/evaluation/v2-boundaries/structural_corpus_v2_train.boundary.json",
+    boundary_commitment="sha256:6e1485a89243fc821c02d118c77b0576ad6e7069d5c4cceb2b25147ba3a700c9",
+)
+
+STRUCTURAL_CANDIDATE_DEV_V2 = DatasetPolicy(
+    name="structural-candidate-dev-v2",
+    dataset_path="examples/structural_candidate_dev_v2.jsonl",
+    dataset_id="structural_candidate_dev_v2",
+    role="candidate_dev",
+    record_count=14,
+    boundary_path="docs/evaluation/v2-boundaries/structural_candidate_dev_v2.boundary.json",
+    boundary_commitment="sha256:f0d268f48567fa9f2ece488c576001f9a7ab87757d1d35c2acea1cf7c67cc11a",
+)
+
+STRUCTURAL_SELECTOR_TUNE_V2 = DatasetPolicy(
+    name="structural-selector-tune-v2",
+    dataset_path="examples/structural_selector_tune_v2.jsonl",
+    dataset_id="structural_selector_tune_v2",
+    role="candidate_dev",
+    record_count=12,
+    boundary_path="docs/evaluation/v2-boundaries/structural_selector_tune_v2.boundary.json",
+    boundary_commitment="sha256:5e2efa6459bc66b13d93b5cdebd7c83894e97195982b4462137cbde6dfd4fb5a",
+)
+
+STRUCTURAL_SELECTOR_HOLDOUT_V2 = DatasetPolicy(
+    name="structural-selector-holdout-v2",
+    dataset_path="examples/structural_selector_holdout_v2.jsonl",
+    dataset_id="structural_selector_holdout_v2",
+    role="frozen",
+    record_count=34,
+    boundary_path="docs/evaluation/v2-boundaries/structural_selector_holdout_v2.boundary.json",
+    boundary_commitment="sha256:19225ff66e48347b773470ec18d1319a9fc1a9751945aee41b466029d1b2c4f8",
+)
+
 EVALUATION_POLICIES: dict[str, DatasetPolicy] = {
     policy.name: policy
     for policy in (
@@ -240,10 +680,54 @@ EVALUATION_POLICIES: dict[str, DatasetPolicy] = {
         CALIBRATION_20260806_V4,
         TRAIN_ACTIVE_V7_ROLECOV,
         ROLE_CANDIDATE_DEV_V1,
+        ROLE_CANDIDATE_DEV_V2,
         ROLE_CORPUS_V2_TRAIN,
         ROLE_CORPUS_V2_CANDIDATE_DEV,
         ROLE_CORPUS_V2_SELECTOR_TUNE,
         ROLE_CORPUS_V2_SELECTOR_HOLDOUT,
+        ROLE_CORPUS_V3_TRAIN,
+        ROLE_CORPUS_V3_CANDIDATE_DEV,
+        ROLE_CORPUS_V3_SELECTOR_TUNE,
+        ROLE_CORPUS_V3_SELECTOR_HOLDOUT,
+        ROLE_SELECTOR_HOLDOUT_V3,
+        ROLE_SELECTOR_HOLDOUT_V4,
+        ROLE_CORPUS_V4_TRAIN,
+        ROLE_CORPUS_V4_SELECTOR_TUNE,
+        ROLE_SELECTOR_HOLDOUT_V5,
+        ROLE_CORPUS_V5_TRAIN,
+        ROLE_CORPUS_V5_SELECTOR_TUNE,
+        ROLE_SELECTOR_HOLDOUT_V6,
+        ROLE_SELECTOR_HOLDOUT_V7,
+        ROLE_CORPUS_V6_TRAIN,
+        ROLE_CORPUS_V6_SELECTOR_TUNE,
+        ROLE_SELECTOR_HOLDOUT_V8,
+        ROLE_SELECTOR_HOLDOUT_V9,
+        ROLE_SELECTOR_TUNE_V7,
+        ROLE_SELECTOR_HOLDOUT_V10,
+        ROLE_CORPUS_V16_TRAIN,
+        ROLE_CANDIDATE_DEV_V16,
+        ROLE_SELECTOR_TUNE_V16,
+        ROLE_SELECTOR_HOLDOUT_V16,
+        ROLE_CORPUS_V17_TRAIN,
+        ROLE_CANDIDATE_DEV_V17,
+        ROLE_SELECTOR_TUNE_V17,
+        ROLE_SELECTOR_HOLDOUT_V17,
+        ROLE_CORPUS_V18_TRAIN,
+        ROLE_CANDIDATE_DEV_V18,
+        ROLE_SELECTOR_TUNE_V18,
+        ROLE_SELECTOR_HOLDOUT_V18,
+        ROLE_CORPUS_V19_TRAIN,
+        ROLE_CANDIDATE_DEV_V19,
+        ROLE_SELECTOR_TUNE_V19,
+        ROLE_SELECTOR_HOLDOUT_V19,
+        STRUCTURAL_CORPUS_V1_TRAIN,
+        STRUCTURAL_CANDIDATE_DEV_V1,
+        STRUCTURAL_SELECTOR_TUNE_V1,
+        STRUCTURAL_SELECTOR_HOLDOUT_V1,
+        STRUCTURAL_CORPUS_V2_TRAIN,
+        STRUCTURAL_CANDIDATE_DEV_V2,
+        STRUCTURAL_SELECTOR_TUNE_V2,
+        STRUCTURAL_SELECTOR_HOLDOUT_V2,
     )
 }
 
@@ -258,10 +742,54 @@ ANNOTATION_CONTRACT: dict[str, str] = {
     CALIBRATION_20260806_V4.name: "jir-annotation-contract.v1+R6",
     TRAIN_ACTIVE_V7_ROLECOV.name: "jir-annotation-contract.v1+R6",
     ROLE_CANDIDATE_DEV_V1.name: "jir-annotation-contract.v1+R6",
+    ROLE_CANDIDATE_DEV_V2.name: "jir-annotation-contract.v1+R6",
     ROLE_CORPUS_V2_TRAIN.name: "jir-annotation-contract.v1+R6",
     ROLE_CORPUS_V2_CANDIDATE_DEV.name: "jir-annotation-contract.v1+R6",
     ROLE_CORPUS_V2_SELECTOR_TUNE.name: "jir-annotation-contract.v1+R6",
     ROLE_CORPUS_V2_SELECTOR_HOLDOUT.name: "jir-annotation-contract.v1+R6",
+    ROLE_CORPUS_V3_TRAIN.name: "jir-annotation-contract.v1+R6",
+    ROLE_CORPUS_V3_CANDIDATE_DEV.name: "jir-annotation-contract.v1+R6",
+    ROLE_CORPUS_V3_SELECTOR_TUNE.name: "jir-annotation-contract.v1+R6",
+    ROLE_CORPUS_V3_SELECTOR_HOLDOUT.name: "jir-annotation-contract.v1+R6",
+    ROLE_SELECTOR_HOLDOUT_V3.name: "jir-annotation-contract.v1+R6",
+    ROLE_SELECTOR_HOLDOUT_V4.name: "jir-annotation-contract.v1+R6",
+    ROLE_CORPUS_V4_TRAIN.name: "jir-annotation-contract.v1+R6",
+    ROLE_CORPUS_V4_SELECTOR_TUNE.name: "jir-annotation-contract.v1+R6",
+    ROLE_SELECTOR_HOLDOUT_V5.name: "jir-annotation-contract.v1+R6",
+    ROLE_CORPUS_V5_TRAIN.name: "jir-annotation-contract.v1+R6",
+    ROLE_CORPUS_V5_SELECTOR_TUNE.name: "jir-annotation-contract.v1+R6",
+    ROLE_SELECTOR_HOLDOUT_V6.name: "jir-annotation-contract.v1+R6",
+    ROLE_SELECTOR_HOLDOUT_V7.name: "jir-annotation-contract.v1+R6",
+    ROLE_CORPUS_V6_TRAIN.name: "jir-annotation-contract.v1+R6",
+    ROLE_CORPUS_V6_SELECTOR_TUNE.name: "jir-annotation-contract.v1+R6",
+    ROLE_SELECTOR_HOLDOUT_V8.name: "jir-annotation-contract.v1+R6",
+    ROLE_SELECTOR_HOLDOUT_V9.name: "jir-annotation-contract.v1+R6",
+    ROLE_SELECTOR_TUNE_V7.name: "jir-annotation-contract.v1+R6",
+    ROLE_SELECTOR_HOLDOUT_V10.name: "jir-annotation-contract.v1+R6",
+    ROLE_CORPUS_V16_TRAIN.name: "jir-annotation-contract.v1+R6",
+    ROLE_CANDIDATE_DEV_V16.name: "jir-annotation-contract.v1+R6",
+    ROLE_SELECTOR_TUNE_V16.name: "jir-annotation-contract.v1+R6",
+    ROLE_SELECTOR_HOLDOUT_V16.name: "jir-annotation-contract.v1+R6",
+    ROLE_CORPUS_V17_TRAIN.name: "jir-annotation-contract.v1+R6",
+    ROLE_CANDIDATE_DEV_V17.name: "jir-annotation-contract.v1+R6",
+    ROLE_SELECTOR_TUNE_V17.name: "jir-annotation-contract.v1+R6",
+    ROLE_SELECTOR_HOLDOUT_V17.name: "jir-annotation-contract.v1+R6",
+    ROLE_CORPUS_V18_TRAIN.name: "jir-annotation-contract.v1+R6",
+    ROLE_CANDIDATE_DEV_V18.name: "jir-annotation-contract.v1+R6",
+    ROLE_SELECTOR_TUNE_V18.name: "jir-annotation-contract.v1+R6",
+    ROLE_SELECTOR_HOLDOUT_V18.name: "jir-annotation-contract.v1+R6",
+    ROLE_CORPUS_V19_TRAIN.name: "jir-annotation-contract.v1+R6",
+    ROLE_CANDIDATE_DEV_V19.name: "jir-annotation-contract.v1+R6",
+    ROLE_SELECTOR_TUNE_V19.name: "jir-annotation-contract.v1+R6",
+    ROLE_SELECTOR_HOLDOUT_V19.name: "jir-annotation-contract.v1+R6",
+    STRUCTURAL_CORPUS_V1_TRAIN.name: "jir-annotation-contract.v1+R6",
+    STRUCTURAL_CANDIDATE_DEV_V1.name: "jir-annotation-contract.v1+R6",
+    STRUCTURAL_SELECTOR_TUNE_V1.name: "jir-annotation-contract.v1+R6",
+    STRUCTURAL_SELECTOR_HOLDOUT_V1.name: "jir-annotation-contract.v1+R6",
+    STRUCTURAL_CORPUS_V2_TRAIN.name: "jir-annotation-contract.v1+R6",
+    STRUCTURAL_CANDIDATE_DEV_V2.name: "jir-annotation-contract.v1+R6",
+    STRUCTURAL_SELECTOR_TUNE_V2.name: "jir-annotation-contract.v1+R6",
+    STRUCTURAL_SELECTOR_HOLDOUT_V2.name: "jir-annotation-contract.v1+R6",
 }
 
 

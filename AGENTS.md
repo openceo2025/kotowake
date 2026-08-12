@@ -1470,3 +1470,195 @@ cues and a stricter held-out contract.  Only if that tranche preserves
 `break=0` and positive gain should a real pretrained encoder comparison be
 considered.  Do not use this synthetic M3 result to authorize frozen or
 production measurement.
+
+### 19.10 Historical Handoff (2026-08-11, superseded)
+
+Sections 19.8 and 19.9 describe superseded probes and must be read as
+historical records.  The v10 statement below was also withdrawn after
+independent re-audit; it is retained only to explain the historical claim.
+
+```text
+M1 structural candidate gate                 PASS
+M2 clean-room role candidate reachability   PASS (72/72 oracle)
+M3 real A/B selector safety                 WITHDRAWN (v10 claim)
+shipping configuration                        rule_only
+```
+
+The v10 artifacts are:
+
+```text
+examples/role_corpus_v6_train.jsonl
+examples/role_selector_tune_v7.jsonl
+examples/role_selector_holdout_v10.jsonl
+docs/reports/v2-p4-107-role-selector-v10.md
+docs/reports/v2-p4-107-role-selector-v10.json
+docs/evaluation/receipts/role-selector-holdout-v10.receipt.json
+```
+
+The run used the real `MorphologyEncoder` arm and a locally cached Japanese
+BERT arm, identical candidate sets, budgets, and seed set (0/1/2), with
+typed candidates generated from the input-side rule output rather than gold
+labels.  The boundary manifest and receipt were authenticated before
+holdout rows were read.  Every arm and seed had a positive gated gain,
+zero gated break, non-zero gate-open count, and parse/validate/grounding
+success.  The report records per-seed content, logic, role-F1, gate reasons,
+and checkpoint hashes.
+
+This is a bounded synthetic role-safety result, not a general Japanese
+accuracy result.  It does not authorize model shipping, frozen evaluation,
+consumed internal reuse, or blind-v3 access.  The next task is P4-108: create
+a fresh, independently reviewed internal evaluation with a new dataset hash.
+Keep `rule_only` until that evaluation and a subsequent selector measurement
+pass the same fail-closed gates.
+
+### 19.11 Historical correction before approved v19 (2026-08-11)
+
+The M3 v10 pass claim in 19.10 is withdrawn.  The underlying v10 corpus had
+210 train rows and violated the template-frequency contract.  The subsequent
+v16, v17, and v18 probes were separately sealed; each selector attempt failed
+its safety gate and has a failed one-shot receipt.  None is an accepted M3
+result, and none may be reopened or retried.
+
+At that point M1 and M2 remained accepted and M3 was **unmet**.  A future redesign
+requires explicit independent review before creating another holdout.  Until
+then, `rule_only` remains the only shipping configuration, and no frozen,
+internal, or blind artifact may be used to tune the selector.
+
+The post-v18 train/tune-only diagnostic found no safe B threshold in any seed:
+the best tune content was 92.86% with four breaks in seeds 0/1 and 91.43% with
+four breaks in seed 2 (minimum breaks 4/3/3).  A had break-free thresholds but
+only the unchanged 28.57% baseline.  This run did not open a holdout.  Treat
+these numbers as redesign evidence, not as an M3 measurement; an ambiguity or
+margin gate and candidate-reachability proof are required before a new
+one-shot holdout is even considered.
+
+A train/tune-only margin sweep (thresholds 0.30–0.9999, margins 0.00–0.30)
+did not change B's minimum break counts.  It remains diagnostic evidence only;
+do not wire the margin scorer into shipping or claim M3 from it.
+
+The next candidate-generation correction is input-clause locality: a
+normalized predicate and its proposed value must be visible in the same input
+clause before a role relabel/injection candidate is emitted.  This prevents a
+subject from an earlier clause being reused for a later conclusion.  After the
+correction, the v18 train/tune-only diagnostic is break-free for all six
+arm/seed runs (A: 100/100/97.14%; B: 100/100/98.57%).  An in-memory audit of
+the v19 generator found 490/490 typed-candidate reachability, 70 rows per
+role, 280/70/70/70 splits, maximum template count 9, zero root/AST/predicate
+overlap, and zero protected-artifact reads.  These facts do not authorize a
+new holdout; independent review and explicit approval remain required.
+
+The v19 generator defaults to a no-write dry-run and refuses materialization
+unless both `--materialize` and `--approve-new-holdout` are supplied.  The
+approved v19 result and current M1/M2/M3 status are recorded in §19.12.
+
+### 19.12 Current handoff after approved v19 M3 (2026-08-11)
+
+The user explicitly approved creation of the v19 holdout and one measurement.
+The authenticated one-shot run is complete and passed:
+
+```text
+v19                         490 rows (280 train / 70 candidate-dev / 70 tune / 70 holdout)
+rule-only holdout           20/70 = 28.6%
+A seeds 0/1/2               70/70, 69/70, 70/70; fix 50/49/50; break 0
+B seeds 0/1/2               70/70 each; fix 50 each; break 0
+parse/validate/grounding    100% for every gated arm/seed
+receipt/report              complete / pass
+```
+
+M1, M2, and M3 are accepted for this bounded role-candidate safety slice.
+This is not a general Japanese accuracy claim and does not authorize replacing
+`rule_only`, opening frozen/internal/blind data, or reusing consumed holdouts.
+Any production selector decision requires a separate approval and the same
+three-seed zero-break gate on a semantically diverse held-out set.
+
+### 19.13 Current handoff after M4 structural candidate closeout (2026-08-11)
+
+P4-109 / M4 is complete for the bounded structural-candidate track. The
+versioned v2 artifacts are authenticated:
+
+```text
+train 60 / candidate-dev 14 / tune 12 / sealed holdout 34
+operations: exception_priority, quantification
+candidate reachability: 86/86
+split overlap: root 0, AST family 0, predicate 0
+rule-only holdout: content 15/34, logic 22/34
+A seeds 0/1/2: content 29/34, fix 14, break 0 (all)
+B seeds 0/1/2: content 29/34, fix 14, break 0 (all)
+parse/validate/grounding: 100% on every gated arm/seed
+receipt/report: complete / pass
+```
+
+The authoritative artifacts are
+`docs/reports/v2-p4-109-structural-selector-v2.json` and
+`docs/evaluation/receipts/structural-selector-holdout-v2.receipt.json`.
+The v1 corpus remains a failed preflight artifact and must not be promoted.
+The role-authentication table now recognizes the v2 train split name
+`structural_v2_corpus_v1_train`; this is a compatibility mapping for the
+already sealed artifact, not permission to rewrite its metadata.
+
+M4 is bounded evidence that two explicit structural operations can be proposed
+and selected safely. It does not establish general Japanese accuracy and does
+not authorize replacing `rule_only`, opening frozen/internal/blind data, or
+retrying the holdout. Next work is a fresh, semantically diverse candidate
+slice with the same independent review, input-grounding audit, one-shot
+receipt, and three-seed zero-break gate.
+
+### 19.14 Current handoff after M5 fresh internal safety (2026-08-11)
+
+P4-108 / M5 passed exactly once on the new, versioned internal package:
+
+```text
+dataset                       fresh-internal-safety-20260811-v2
+rows                          320
+rule-correct                  300
+conservative overrides        20
+fixes                         20
+breaks                         0
+net gain                      +20
+zero-break upper bound        0.9936% (< 1%)
+four-axis boundary overlap    0 on train / existing-dev / frozen
+receipt                       claimed before scoring; consumed, no retry
+report                        aggregate-only, release decision approved
+```
+
+Authoritative artifacts:
+`examples/evaluation_v2/fresh-internal-v2/internal_test.manifest.json`,
+`examples/evaluation_v2/fresh-internal-v2/materialization-audit.json`,
+`docs/evaluation/internal-test-v3/receipts/`, and
+`docs/reports/v2-fresh-internal-v2-release.json`.
+
+The earlier `fresh-internal-v1` draft failed alternative-row coverage during
+preflight and is quarantined; it must not be measured. The historical 496-row
+internal set remains consumed. M5 does not authorize production override,
+blind-v3 access, or blind-v4 measurement; shipping remains `rule_only`.
+
+### 19.15 Current handoff after M6 blind-v4 measurement (2026-08-11)
+
+P4-110 / M6 has completed its single blind-v4 measurement. The package is a
+new controlled-domain slice, not a reopening of blind-v3 or any consumed set:
+
+```text
+dataset                       kotowake-blind-v4-limited-domain-20260811-v1
+rows                          350 (L0-L6: 50 each; L0 14.3%)
+template maximum              5/350 = 1.43%
+fixed configuration           rule_only
+parse / valid                 345/350 / 345/350
+exact content                 40/350 = 11.4%
+receipt                       complete, one-shot, no retry
+pilot / release               not approved
+```
+
+The public sidecar exposes only IDs, capability labels, and template counts.
+Gold is sealed; the plaintext source and key were outside the repository during
+sealing. The source was independently mechanically reviewed in a separate
+session; this is not equivalent to broad human annotation. The result is
+therefore evidence that the current `rule_only` release candidate is not ready
+for general or pilot release, despite the custody contract passing. Keep
+shipping as `rule_only` and do not mine this blind package's failures into
+training or retry the receipt.
+
+Authoritative artifacts:
+`docs/reports/v2-p4-110-blind-v4.json`,
+`examples/blind_v4/kotowake-blind-v4-20260811-v1.manifest.json`,
+`examples/blind_v4/blind-v4.public.metadata.json`, and
+`docs/evaluation/blind-v4/receipts/`.

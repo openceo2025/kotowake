@@ -119,7 +119,10 @@ def infer_role(path: Path) -> RoleEvidence:
     if len(splits) == 1 and len(tiers) == 1:
         split = next(iter(splits))
         tier = next(iter(tiers))
-        if tier == "train" and split in ("", "role_corpus_v2_train"):
+        if tier == "train" and split in (
+            "", "role_corpus_v2_train", "role_corpus_v3_train", "role_corpus_v4_train",
+            "role_corpus_v5_train", "role_corpus_v6_train", "role_corpus_v16_train", "role_corpus_v17_train", "role_corpus_v18_train", "role_corpus_v19_train", "structural_corpus_v1_train", "structural_corpus_v2_train", "structural_v2_corpus_v1_train"
+        ):
             role, basis = DatasetRole.TRAIN, f"corpus_tier=train,eval_split={split or '<empty>'}"
         elif tier == "evaluation_only" and split == "calibration":
             role, basis = DatasetRole.CALIBRATION, "eval_split=calibration"
@@ -127,9 +130,13 @@ def infer_role(path: Path) -> RoleEvidence:
             role, basis = DatasetRole.INTERNAL_TEST, "eval_split=internal_test"
         elif split in ("blind", "blind_frozen_v2"):
             role, basis = DatasetRole.BLIND, f"eval_split={split}"
-        elif split == "frozen":
-            role, basis = DatasetRole.FROZEN, "eval_split=frozen"
-        elif tier == "probe" and split in ("candidate_dev", "candidate_dev_v2", "selector_tune_v1", "selector_holdout_v1"):
+        elif (tier == "frozen_eval" and split in ("selector_holdout_v3", "selector_holdout_v4", "selector_holdout_v5", "selector_holdout_v6", "selector_holdout_v7", "selector_holdout_v8", "selector_holdout_v9", "selector_holdout_v10", "role_selector_holdout_v16", "role_selector_holdout_v17", "role_selector_holdout_v18", "role_selector_holdout_v19", "structural_selector_holdout_v1", "structural_v2_selector_holdout_v1")) or split == "frozen":
+            role, basis = DatasetRole.FROZEN, f"eval_split={split}"
+        elif tier == "probe" and split in (
+            "candidate_dev", "candidate_dev_v2", "selector_tune_v1",
+            "selector_holdout_v1", "role_corpus_v3_candidate_dev", "selector_tune_v2",
+            "selector_tune_v4", "selector_tune_v5", "selector_tune_v6", "selector_tune_v7", "role_candidate_dev_v16", "role_selector_tune_v16", "role_candidate_dev_v17", "role_selector_tune_v17", "role_candidate_dev_v18", "role_selector_tune_v18", "role_candidate_dev_v19", "role_selector_tune_v19", "structural_candidate_dev_v1", "structural_selector_tune_v1", "structural_v2_candidate_dev_v1", "structural_v2_selector_tune_v1"
+        ):
             role, basis = DatasetRole.CANDIDATE_DEV, f"corpus_tier=probe,eval_split={split}"
     else:
         basis = (

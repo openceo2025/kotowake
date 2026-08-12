@@ -1,0 +1,23 @@
+{
+  "aggregate_report": {
+    "content_match": 40,
+    "package_id": "blindv2-f8dee36b12c3ea89",
+    "parse_ok": 345,
+    "predicate_accuracy": 0.3559523809523813,
+    "report_policy": "aggregate_only_no_example_failures",
+    "role_f1": 0.4323826966684121,
+    "schema_version": "kotowake.blind-v2-predictions.v1",
+    "total": 350,
+    "truth_value_accuracy": 0.5916666666666678,
+    "valid_ok": 345
+  },
+  "aggregate_report_sha256": "sha256:0fcead87e2a3d30f5220b884ff83399a26911fe019a3c875b821d3dd821ee9db",
+  "completed_at": "2026-08-11T14:23:13.235713+00:00",
+  "manifest_sha256": "sha256:faebfb51b269edb38ffab313449ae275fa84e244a6ee30e49b023fa9218d2fde",
+  "package_id": "blindv2-f8dee36b12c3ea89",
+  "prediction_sha256": "9055fa299d8423ddf1e2127f62bca2f13aff2e371dd8fd75a1f45fd8d48630a9",
+  "run_nonce": "5f18ee2a74f4b9ae580d8ddfa505f277",
+  "schema_version": "kotowake.blind-v2-receipt.v1",
+  "started_at": "2026-08-11T14:23:13.108042+00:00",
+  "status": "complete"
+}

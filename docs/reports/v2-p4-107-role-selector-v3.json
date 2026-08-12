@@ -1,0 +1,774 @@
+{
+  "all_required_arms_pass": false,
+  "arms": {
+    "A": [
+      {
+        "arm": "A",
+        "gated": {
+          "baseline_content_match": 0.2857142857142857,
+          "broke": 0,
+          "close_reasons": {
+            "below_threshold": 70
+          },
+          "examples": 70,
+          "fixed": 0,
+          "gate_closed_count": 70,
+          "gate_open_count": 0,
+          "grounding_rate": 1.0,
+          "hole_rate": 0.0,
+          "logic_applicable_count": 70,
+          "name": "A-seed0-gated",
+          "net_gain": 0.0,
+          "oracle_at": {
+            "1": 0.2857142857142857,
+            "10": 1.0,
+            "3": 0.5714285714285714,
+            "5": 0.8571428571428571
+          },
+          "parse_rate": 1.0,
+          "peak_vram_mb": 1288.56884765625,
+          "predicate_accuracy": 1.0,
+          "protected_rule_correct": 20,
+          "role_f1": 0.8214285714285714,
+          "role_f1_by_label": {
+            "主体": 1.0,
+            "場所": 0.4,
+            "対象": 0.8888888888888888,
+            "方向": 0.7368421052631579,
+            "時点": 0.9,
+            "目的": 0.75,
+            "相手": 0.625
+          },
+          "role_macro_f1": 0.7572472848788638,
+          "seconds": 0.23021485499339178,
+          "top1_content_match": 0.2857142857142857,
+          "top1_logic_result_match": 0.2857142857142857,
+          "truth_value_accuracy": 1.0,
+          "validate_rate": 1.0
+        },
+        "seed": 0,
+        "threshold": 0.9,
+        "threshold_grid": [
+          {
+            "break": 11,
+            "content": 0.5428571428571428,
+            "threshold": 0.3
+          },
+          {
+            "break": 11,
+            "content": 0.44285714285714284,
+            "threshold": 0.4
+          },
+          {
+            "break": 11,
+            "content": 0.38571428571428573,
+            "threshold": 0.5
+          },
+          {
+            "break": 11,
+            "content": 0.21428571428571427,
+            "threshold": 0.6
+          },
+          {
+            "break": 0,
+            "content": 0.2857142857142857,
+            "threshold": 0.7
+          },
+          {
+            "break": 0,
+            "content": 0.2857142857142857,
+            "threshold": 0.8
+          },
+          {
+            "break": 0,
+            "content": 0.2857142857142857,
+            "threshold": 0.9
+          }
+        ],
+        "ungated": {
+          "baseline_content_match": 0.2857142857142857,
+          "broke": 16,
+          "close_reasons": {
+            "no_role_candidate": 4
+          },
+          "examples": 70,
+          "fixed": 40,
+          "gate_closed_count": 4,
+          "gate_open_count": 66,
+          "grounding_rate": 1.0,
+          "hole_rate": 0.0,
+          "logic_applicable_count": 70,
+          "name": "A-seed0-ungated",
+          "net_gain": 0.34285714285714286,
+          "oracle_at": {
+            "1": 0.6285714285714286,
+            "10": 1.0,
+            "3": 0.8714285714285714,
+            "5": 0.9714285714285714
+          },
+          "parse_rate": 1.0,
+          "peak_vram_mb": 1288.56884765625,
+          "predicate_accuracy": 1.0,
+          "role_f1": 0.8671428571428572,
+          "seconds": 0.2150816079811193,
+          "top1_content_match": 0.6285714285714286,
+          "top1_logic_result_match": 0.6285714285714286,
+          "truth_value_accuracy": 1.0,
+          "validate_rate": 1.0
+        }
+      },
+      {
+        "arm": "A",
+        "gated": {
+          "baseline_content_match": 0.2857142857142857,
+          "broke": 0,
+          "close_reasons": {
+            "below_threshold": 70
+          },
+          "examples": 70,
+          "fixed": 0,
+          "gate_closed_count": 70,
+          "gate_open_count": 0,
+          "grounding_rate": 1.0,
+          "hole_rate": 0.0,
+          "logic_applicable_count": 70,
+          "name": "A-seed1-gated",
+          "net_gain": 0.0,
+          "oracle_at": {
+            "1": 0.2857142857142857,
+            "10": 1.0,
+            "3": 0.5714285714285714,
+            "5": 0.8571428571428571
+          },
+          "parse_rate": 1.0,
+          "peak_vram_mb": 1288.56884765625,
+          "predicate_accuracy": 1.0,
+          "protected_rule_correct": 20,
+          "role_f1": 0.8214285714285714,
+          "role_f1_by_label": {
+            "主体": 1.0,
+            "場所": 0.0,
+            "対象": 0.0,
+            "方向": 0.2608695652173913,
+            "時点": 1.0,
+            "目的": 0.6666666666666666,
+            "相手": 0.47619047619047616
+          },
+          "role_macro_f1": 0.4862466725820763,
+          "seconds": 0.22679741599131376,
+          "top1_content_match": 0.2857142857142857,
+          "top1_logic_result_match": 0.2857142857142857,
+          "truth_value_accuracy": 1.0,
+          "validate_rate": 1.0
+        },
+        "seed": 1,
+        "threshold": 0.9,
+        "threshold_grid": [
+          {
+            "break": 11,
+            "content": 0.44285714285714284,
+            "threshold": 0.3
+          },
+          {
+            "break": 11,
+            "content": 0.38571428571428573,
+            "threshold": 0.4
+          },
+          {
+            "break": 10,
+            "content": 0.3142857142857143,
+            "threshold": 0.5
+          },
+          {
+            "break": 7,
+            "content": 0.2857142857142857,
+            "threshold": 0.6
+          },
+          {
+            "break": 0,
+            "content": 0.2857142857142857,
+            "threshold": 0.7
+          },
+          {
+            "break": 0,
+            "content": 0.2857142857142857,
+            "threshold": 0.8
+          },
+          {
+            "break": 0,
+            "content": 0.2857142857142857,
+            "threshold": 0.9
+          }
+        ],
+        "ungated": {
+          "baseline_content_match": 0.2857142857142857,
+          "broke": 16,
+          "close_reasons": {
+            "no_role_candidate": 4
+          },
+          "examples": 70,
+          "fixed": 28,
+          "gate_closed_count": 4,
+          "gate_open_count": 66,
+          "grounding_rate": 1.0,
+          "hole_rate": 0.0,
+          "logic_applicable_count": 70,
+          "name": "A-seed1-ungated",
+          "net_gain": 0.17142857142857143,
+          "oracle_at": {
+            "1": 0.45714285714285713,
+            "10": 1.0,
+            "3": 0.6857142857142857,
+            "5": 0.8571428571428571
+          },
+          "parse_rate": 1.0,
+          "peak_vram_mb": 1288.56884765625,
+          "predicate_accuracy": 1.0,
+          "role_f1": 0.8242857142857143,
+          "seconds": 0.22335014102282003,
+          "top1_content_match": 0.45714285714285713,
+          "top1_logic_result_match": 0.45714285714285713,
+          "truth_value_accuracy": 1.0,
+          "validate_rate": 1.0
+        }
+      },
+      {
+        "arm": "A",
+        "gated": {
+          "baseline_content_match": 0.2857142857142857,
+          "broke": 0,
+          "close_reasons": {
+            "below_threshold": 70
+          },
+          "examples": 70,
+          "fixed": 0,
+          "gate_closed_count": 70,
+          "gate_open_count": 0,
+          "grounding_rate": 1.0,
+          "hole_rate": 0.0,
+          "logic_applicable_count": 70,
+          "name": "A-seed2-gated",
+          "net_gain": 0.0,
+          "oracle_at": {
+            "1": 0.2857142857142857,
+            "10": 1.0,
+            "3": 0.5714285714285714,
+            "5": 0.8571428571428571
+          },
+          "parse_rate": 1.0,
+          "peak_vram_mb": 1288.56884765625,
+          "predicate_accuracy": 1.0,
+          "protected_rule_correct": 20,
+          "role_f1": 0.8214285714285714,
+          "role_f1_by_label": {
+            "主体": 0.46153846153846156,
+            "場所": 0.0,
+            "対象": 0.75,
+            "方向": 0.0,
+            "時点": 0.0,
+            "目的": 0.2898550724637681,
+            "相手": 0.0
+          },
+          "role_macro_f1": 0.2144847905717471,
+          "seconds": 0.227932840003632,
+          "top1_content_match": 0.2857142857142857,
+          "top1_logic_result_match": 0.2857142857142857,
+          "truth_value_accuracy": 1.0,
+          "validate_rate": 1.0
+        },
+        "seed": 2,
+        "threshold": 0.9,
+        "threshold_grid": [
+          {
+            "break": 13,
+            "content": 0.35714285714285715,
+            "threshold": 0.3
+          },
+          {
+            "break": 13,
+            "content": 0.35714285714285715,
+            "threshold": 0.4
+          },
+          {
+            "break": 6,
+            "content": 0.42857142857142855,
+            "threshold": 0.5
+          },
+          {
+            "break": 3,
+            "content": 0.37142857142857144,
+            "threshold": 0.6
+          },
+          {
+            "break": 0,
+            "content": 0.2857142857142857,
+            "threshold": 0.7
+          },
+          {
+            "break": 0,
+            "content": 0.2857142857142857,
+            "threshold": 0.8
+          },
+          {
+            "break": 0,
+            "content": 0.2857142857142857,
+            "threshold": 0.9
+          }
+        ],
+        "ungated": {
+          "baseline_content_match": 0.2857142857142857,
+          "broke": 16,
+          "close_reasons": {
+            "no_role_candidate": 4
+          },
+          "examples": 70,
+          "fixed": 16,
+          "gate_closed_count": 4,
+          "gate_open_count": 66,
+          "grounding_rate": 1.0,
+          "hole_rate": 0.0,
+          "logic_applicable_count": 70,
+          "name": "A-seed2-ungated",
+          "net_gain": 0.0,
+          "oracle_at": {
+            "1": 0.2857142857142857,
+            "10": 1.0,
+            "3": 0.6571428571428571,
+            "5": 0.9428571428571428
+          },
+          "parse_rate": 1.0,
+          "peak_vram_mb": 1288.56884765625,
+          "predicate_accuracy": 1.0,
+          "role_f1": 0.7814285714285715,
+          "seconds": 0.22860500903334469,
+          "top1_content_match": 0.2857142857142857,
+          "top1_logic_result_match": 0.2857142857142857,
+          "truth_value_accuracy": 1.0,
+          "validate_rate": 1.0
+        }
+      }
+    ],
+    "B": [
+      {
+        "arm": "B",
+        "gated": {
+          "baseline_content_match": 0.2857142857142857,
+          "broke": 0,
+          "close_reasons": {
+            "below_threshold": 70
+          },
+          "examples": 70,
+          "fixed": 0,
+          "gate_closed_count": 70,
+          "gate_open_count": 0,
+          "grounding_rate": 1.0,
+          "hole_rate": 0.0,
+          "logic_applicable_count": 70,
+          "name": "B-seed0-gated",
+          "net_gain": 0.0,
+          "oracle_at": {
+            "1": 0.2857142857142857,
+            "10": 1.0,
+            "3": 0.5714285714285714,
+            "5": 0.8571428571428571
+          },
+          "parse_rate": 1.0,
+          "peak_vram_mb": 1288.56884765625,
+          "predicate_accuracy": 1.0,
+          "protected_rule_correct": 20,
+          "role_f1": 0.8214285714285714,
+          "role_f1_by_label": {
+            "主体": 0.8235294117647058,
+            "場所": 0.625,
+            "対象": 0.7058823529411765,
+            "方向": 0.3076923076923077,
+            "時点": 0.3,
+            "目的": 0.3333333333333333,
+            "相手": 0.7058823529411765
+          },
+          "role_macro_f1": 0.5430456798103857,
+          "seconds": 0.27480788104003295,
+          "top1_content_match": 0.2857142857142857,
+          "top1_logic_result_match": 0.2857142857142857,
+          "truth_value_accuracy": 1.0,
+          "validate_rate": 1.0
+        },
+        "seed": 0,
+        "threshold": 0.9,
+        "threshold_grid": [
+          {
+            "break": 8,
+            "content": 0.5142857142857142,
+            "threshold": 0.3
+          },
+          {
+            "break": 6,
+            "content": 0.4142857142857143,
+            "threshold": 0.4
+          },
+          {
+            "break": 4,
+            "content": 0.2857142857142857,
+            "threshold": 0.5
+          },
+          {
+            "break": 3,
+            "content": 0.24285714285714285,
+            "threshold": 0.6
+          },
+          {
+            "break": 1,
+            "content": 0.2714285714285714,
+            "threshold": 0.7
+          },
+          {
+            "break": 0,
+            "content": 0.2857142857142857,
+            "threshold": 0.8
+          },
+          {
+            "break": 0,
+            "content": 0.2857142857142857,
+            "threshold": 0.9
+          }
+        ],
+        "ungated": {
+          "baseline_content_match": 0.2857142857142857,
+          "broke": 16,
+          "close_reasons": {
+            "no_role_candidate": 4
+          },
+          "examples": 70,
+          "fixed": 25,
+          "gate_closed_count": 4,
+          "gate_open_count": 66,
+          "grounding_rate": 1.0,
+          "hole_rate": 0.0,
+          "logic_applicable_count": 70,
+          "name": "B-seed0-ungated",
+          "net_gain": 0.12857142857142861,
+          "oracle_at": {
+            "1": 0.4142857142857143,
+            "10": 1.0,
+            "3": 0.7142857142857143,
+            "5": 0.9285714285714286
+          },
+          "parse_rate": 1.0,
+          "peak_vram_mb": 1288.56884765625,
+          "predicate_accuracy": 1.0,
+          "role_f1": 0.8135714285714286,
+          "seconds": 0.25177956599509344,
+          "top1_content_match": 0.4142857142857143,
+          "top1_logic_result_match": 0.4142857142857143,
+          "truth_value_accuracy": 1.0,
+          "validate_rate": 1.0
+        }
+      },
+      {
+        "arm": "B",
+        "gated": {
+          "baseline_content_match": 0.2857142857142857,
+          "broke": 0,
+          "close_reasons": {
+            "below_threshold": 70
+          },
+          "examples": 70,
+          "fixed": 0,
+          "gate_closed_count": 70,
+          "gate_open_count": 0,
+          "grounding_rate": 1.0,
+          "hole_rate": 0.0,
+          "logic_applicable_count": 70,
+          "name": "B-seed1-gated",
+          "net_gain": 0.0,
+          "oracle_at": {
+            "1": 0.2857142857142857,
+            "10": 1.0,
+            "3": 0.5714285714285714,
+            "5": 0.8571428571428571
+          },
+          "parse_rate": 1.0,
+          "peak_vram_mb": 1288.56884765625,
+          "predicate_accuracy": 1.0,
+          "protected_rule_correct": 20,
+          "role_f1": 0.8214285714285714,
+          "role_f1_by_label": {
+            "主体": 0.8235294117647058,
+            "場所": 0.6060606060606061,
+            "対象": 0.5882352941176471,
+            "方向": 0.3076923076923077,
+            "時点": 0.3157894736842105,
+            "目的": 0.38461538461538464,
+            "相手": 0.5333333333333333
+          },
+          "role_macro_f1": 0.5084651158954564,
+          "seconds": 0.25304802297614515,
+          "top1_content_match": 0.2857142857142857,
+          "top1_logic_result_match": 0.2857142857142857,
+          "truth_value_accuracy": 1.0,
+          "validate_rate": 1.0
+        },
+        "seed": 1,
+        "threshold": 0.9,
+        "threshold_grid": [
+          {
+            "break": 7,
+            "content": 0.5428571428571428,
+            "threshold": 0.3
+          },
+          {
+            "break": 6,
+            "content": 0.44285714285714284,
+            "threshold": 0.4
+          },
+          {
+            "break": 3,
+            "content": 0.34285714285714286,
+            "threshold": 0.5
+          },
+          {
+            "break": 3,
+            "content": 0.24285714285714285,
+            "threshold": 0.6
+          },
+          {
+            "break": 1,
+            "content": 0.2714285714285714,
+            "threshold": 0.7
+          },
+          {
+            "break": 0,
+            "content": 0.2857142857142857,
+            "threshold": 0.8
+          },
+          {
+            "break": 0,
+            "content": 0.2857142857142857,
+            "threshold": 0.9
+          }
+        ],
+        "ungated": {
+          "baseline_content_match": 0.2857142857142857,
+          "broke": 16,
+          "close_reasons": {
+            "no_role_candidate": 4
+          },
+          "examples": 70,
+          "fixed": 25,
+          "gate_closed_count": 4,
+          "gate_open_count": 66,
+          "grounding_rate": 1.0,
+          "hole_rate": 0.0,
+          "logic_applicable_count": 70,
+          "name": "B-seed1-ungated",
+          "net_gain": 0.12857142857142861,
+          "oracle_at": {
+            "1": 0.4142857142857143,
+            "10": 1.0,
+            "3": 0.7,
+            "5": 0.9142857142857143
+          },
+          "parse_rate": 1.0,
+          "peak_vram_mb": 1288.56884765625,
+          "predicate_accuracy": 1.0,
+          "role_f1": 0.8135714285714286,
+          "seconds": 0.23344496899517253,
+          "top1_content_match": 0.4142857142857143,
+          "top1_logic_result_match": 0.4142857142857143,
+          "truth_value_accuracy": 1.0,
+          "validate_rate": 1.0
+        }
+      },
+      {
+        "arm": "B",
+        "gated": {
+          "baseline_content_match": 0.2857142857142857,
+          "broke": 0,
+          "close_reasons": {
+            "below_threshold": 70
+          },
+          "examples": 70,
+          "fixed": 0,
+          "gate_closed_count": 70,
+          "gate_open_count": 0,
+          "grounding_rate": 1.0,
+          "hole_rate": 0.0,
+          "logic_applicable_count": 70,
+          "name": "B-seed2-gated",
+          "net_gain": 0.0,
+          "oracle_at": {
+            "1": 0.2857142857142857,
+            "10": 1.0,
+            "3": 0.5714285714285714,
+            "5": 0.8571428571428571
+          },
+          "parse_rate": 1.0,
+          "peak_vram_mb": 1288.56884765625,
+          "predicate_accuracy": 1.0,
+          "protected_rule_correct": 20,
+          "role_f1": 0.8214285714285714,
+          "role_f1_by_label": {
+            "主体": 0.8235294117647058,
+            "場所": 0.6060606060606061,
+            "対象": 0.625,
+            "方向": 0.3076923076923077,
+            "時点": 0.38095238095238093,
+            "目的": 0.34782608695652173,
+            "相手": 0.7058823529411765
+          },
+          "role_macro_f1": 0.5424204494810999,
+          "seconds": 0.2364499910036102,
+          "top1_content_match": 0.2857142857142857,
+          "top1_logic_result_match": 0.2857142857142857,
+          "truth_value_accuracy": 1.0,
+          "validate_rate": 1.0
+        },
+        "seed": 2,
+        "threshold": 0.9,
+        "threshold_grid": [
+          {
+            "break": 8,
+            "content": 0.4857142857142857,
+            "threshold": 0.3
+          },
+          {
+            "break": 6,
+            "content": 0.42857142857142855,
+            "threshold": 0.4
+          },
+          {
+            "break": 6,
+            "content": 0.2714285714285714,
+            "threshold": 0.5
+          },
+          {
+            "break": 3,
+            "content": 0.24285714285714285,
+            "threshold": 0.6
+          },
+          {
+            "break": 1,
+            "content": 0.2714285714285714,
+            "threshold": 0.7
+          },
+          {
+            "break": 0,
+            "content": 0.2857142857142857,
+            "threshold": 0.8
+          },
+          {
+            "break": 0,
+            "content": 0.2857142857142857,
+            "threshold": 0.9
+          }
+        ],
+        "ungated": {
+          "baseline_content_match": 0.2857142857142857,
+          "broke": 16,
+          "close_reasons": {
+            "no_role_candidate": 4
+          },
+          "examples": 70,
+          "fixed": 25,
+          "gate_closed_count": 4,
+          "gate_open_count": 66,
+          "grounding_rate": 1.0,
+          "hole_rate": 0.0,
+          "logic_applicable_count": 70,
+          "name": "B-seed2-ungated",
+          "net_gain": 0.12857142857142861,
+          "oracle_at": {
+            "1": 0.4142857142857143,
+            "10": 1.0,
+            "3": 0.7142857142857143,
+            "5": 0.9142857142857143
+          },
+          "parse_rate": 1.0,
+          "peak_vram_mb": 1288.56884765625,
+          "predicate_accuracy": 1.0,
+          "role_f1": 0.8135714285714286,
+          "seconds": 0.230536891031079,
+          "top1_content_match": 0.4142857142857143,
+          "top1_logic_result_match": 0.4142857142857143,
+          "truth_value_accuracy": 1.0,
+          "validate_rate": 1.0
+        }
+      }
+    ]
+  },
+  "baseline": {
+    "baseline_content_match": 0.2857142857142857,
+    "broke": 0,
+    "examples": 70,
+    "fixed": 0,
+    "grounding_rate": 1.0,
+    "hole_rate": 0.0,
+    "logic_applicable_count": 70,
+    "name": "rule-only",
+    "net_gain": 0.0,
+    "oracle_at": {
+      "1": 0.2857142857142857,
+      "10": 1.0,
+      "3": 0.5714285714285714,
+      "5": 0.8571428571428571
+    },
+    "parse_rate": 1.0,
+    "peak_vram_mb": 1288.56884765625,
+    "predicate_accuracy": 1.0,
+    "role_f1": 0.8214285714285714,
+    "seconds": 0.2535965629504062,
+    "top1_content_match": 0.2857142857142857,
+    "top1_logic_result_match": 0.2857142857142857,
+    "truth_value_accuracy": 1.0,
+    "validate_rate": 1.0
+  },
+  "checkpoint_hashes": {
+    "A": [
+      {
+        "parameters": 130952,
+        "path": "artifacts/m3_role_selector_v3/A-seed0.pt",
+        "seed": 0,
+        "sha256": "sha256:2e27cee544211241df2e6a8da9cc303d6791ca04535c7ea8b1710c1c7b2da365"
+      },
+      {
+        "parameters": 130952,
+        "path": "artifacts/m3_role_selector_v3/A-seed1.pt",
+        "seed": 1,
+        "sha256": "sha256:416f58a146b011b197d55aa04484406b7f7bf65bde3a7876f184433a23f7f64a"
+      },
+      {
+        "parameters": 130952,
+        "path": "artifacts/m3_role_selector_v3/A-seed2.pt",
+        "seed": 2,
+        "sha256": "sha256:eb06b0c844b015be07d66d1e2a7fa441afb1c7adbfc1350ebdb1de1a3b0e544f"
+      }
+    ],
+    "B": [
+      {
+        "parameters": 110622727,
+        "path": "artifacts/m3_role_selector_v3/B-seed0.pt",
+        "seed": 0,
+        "sha256": "sha256:88458d324ae6420e1cd52de9120526dfccb5109df9bd9fb5d36b4e40b6a05e49"
+      },
+      {
+        "parameters": 110622727,
+        "path": "artifacts/m3_role_selector_v3/B-seed1.pt",
+        "seed": 1,
+        "sha256": "sha256:2cfdda4612638e9f8e435e17ee61a26ceb4273835b386709a23360cd3fb91dee"
+      },
+      {
+        "parameters": 110622727,
+        "path": "artifacts/m3_role_selector_v3/B-seed2.pt",
+        "seed": 2,
+        "sha256": "sha256:bcdbbc0ca0a8fbfa601a9597ffa439c77fc467f5f87605805fbc5c6c02768ffc"
+      }
+    ]
+  },
+  "holdout_rows": 70,
+  "passes": {
+    "A": false,
+    "B": false
+  },
+  "schema_version": "kotowake.role-selector-report.v1",
+  "status": "fail"
+}
