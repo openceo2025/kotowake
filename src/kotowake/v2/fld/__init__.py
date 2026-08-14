@@ -20,6 +20,7 @@ from .controlled import (
     ControlledCorpusSpec,
     generate_controlled_examples,
 )
+from .controlled_review import SurfaceReviewPolicy, review_controlled_surface
 from .formula import (
     FormulaParseError,
     canonical_formula,
@@ -79,6 +80,7 @@ __all__ = [
     "CONTROLLED_LABELS",
     "CONTROLLED_REVISION",
     "ControlledCorpusSpec",
+    "SurfaceReviewPolicy",
     "FLD_CORPUS_REVISION",
     "FJLDItemScore",
     "FJLDPrediction",
@@ -115,6 +117,7 @@ __all__ = [
     "parse_formula",
     "proof_tree_family_id",
     "render_manifest_audit",
+    "review_controlled_surface",
     "score_common",
     "score_prediction",
     "select_materializable_files",

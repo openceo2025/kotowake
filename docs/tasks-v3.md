@@ -756,3 +756,23 @@ JFLDの構造的制約を回避するため、JFLDとは別の
 製品性能を示さない。独立レビューと、表層型を増やした次版の確認が終わるまで、
 モデル比較・出荷構成変更・JFLD公開testの取得には進まない。生成物は`data/`以下の
 ローカルartifactで、履歴 corpusを上書きしない。
+
+#### P4-111F — surface variant独立レビュー（DONE / mechanical reviewのみ）
+
+表層variantを4種へ拡張した960行版を生成し、`controlled_review.py` と
+`review_controlled_surface.py` で独立機械レビューを行った。レビュアは生成器を
+呼ばず、入力表層から設備名・config・variantを抽出して検査する。
+
+```text
+train=672 / dev_tune=144 / dev_eval=144
+variant counts: 0/1/2/3 各240
+missing variant       0
+duplicate surface     0
+entity binding error  0
+forbidden marker      0
+overlap/balance       pass
+```
+
+これは表層構造と機械的な対応関係のレビューであり、意味保存を人間が確認した結果
+ではない。自然日本語の汎化性能を主張せず、次に追加表層型の意味レビューと
+`rule_only` baseline測定を別工程として行う。

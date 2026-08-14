@@ -65,12 +65,20 @@ def _proof_skeleton(branch_width: int, *, unknown: bool) -> str:
 def _surface_text(family: int, config: str, variant: int, *, hypothesis: bool) -> str:
     entity = f"設備{family:02d}-{config}-{variant}"
     if hypothesis:
-        if variant % 2 == 0:
+        if variant % 4 == 0:
             return f"{entity}の最終状態を判定する。"
-        return f"最終状態が正常かどうかを{entity}について判定する。"
-    if variant % 2 == 0:
+        if variant % 4 == 1:
+            return f"最終状態が正常かどうかを{entity}について判定する。"
+        if variant % 4 == 2:
+            return f"{entity}について、最終状態を確認できるか判定する。"
+        return f"判定対象を{entity}とし、最終状態を確認する。"
+    if variant % 4 == 0:
         return f"{entity}について点検記録を確認した。"
-    return f"点検記録を確認した対象は{entity}である。"
+    if variant % 4 == 1:
+        return f"点検記録を確認した対象は{entity}である。"
+    if variant % 4 == 2:
+        return f"{entity}の点検結果を確認済みとして記録した。"
+    return f"確認対象として記録した設備は{entity}である。"
 
 
 def _row_formulas(

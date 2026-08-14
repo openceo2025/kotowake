@@ -269,3 +269,12 @@ overlap=0、balance=pass
 これはテンプレート生成の開発用候補であり、自然日本語の汎化性能を測るものではない。
 独立レビューと追加表層variantの確認後にのみ、限定的なbaseline測定へ進む。生成物は
 `data/benchmarks/controlled/`に置き、既存のJFLD・blind・internal artifactは変更しない。
+
+## P4-111F: surface variant独立レビュー
+
+表層variantを4種へ拡張した960行版を、生成器を呼ばない機械レビュアで検査した。
+設備名・config・variantの対応、variantの欠落・重複、禁止語、空文を確認し、すべて
+問題なしだった。overlap=0、balance=passである。
+
+このレビューは表層構造の機械検査であり、意味保存を人間が確認したものではない。
+従って、自然日本語性能の主張やNN評価にはまだ使わず、次に意味レビューを行う。
