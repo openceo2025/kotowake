@@ -433,6 +433,19 @@ pilot の判定軸:
 - 未知・棄権を正しく返す率
 - 文型・述語を変えた held-out での安全性
 
+#### P4-111A — benchmark infrastructure (DONE)
+
+JFLDのmanifest固定、JIR/AST/Trace変換、semantic-family-held-out分割、共通scorerを
+実装済み。これはpilotの評価配管完了を示すもので、JFLD公開testの学習・調整利用や
+`rule_only`からの出荷構成変更を許可しない。
+
+- manifest: `data/benchmarks/jfld/manifest.json`
+- adapter: `src/kotowake/v2/fld/adapter.py`
+- split: `src/kotowake/v2/fld/split.py`
+- scorer: `src/kotowake/v2/fld/scorer.py`
+- offline CLI: `scripts/jfld_manifest.py`, `scripts/adapt_jfld_jsonl.py`,
+  `scripts/split_jfld.py`, `scripts/score_jfld.py`
+
 ---
 
 ## 6. マイルストーン
@@ -669,3 +682,40 @@ by root example, canonical AST family, proof-tree family, predicate signature,
 and template family; vocabulary-only replacement is not sufficient to prevent
 memorization.  The first implementation must produce a manifest, JIR/AST/Trace
 adapter, shortcut audit, and a shared scorer before any model comparison.
+
+#### P4-111B — manifest準拠materialization（DONE / bounded）
+
+`src/kotowake/v2/fld/materialize.py` と `scripts/materialize_jfld.py`、
+`scripts/export_jfld_parquet.py` を追加した。既定はD3 validationで、manifestのサイズ・
+SHA-256を検証してから取得・JSONL化する。external-onlyの`test`はコードで拒否する。
+形式式として読めない行は推測せずquarantineへ隔離する。D3 validationの実測は
+4,980 adapted / 20 quarantinedだが、意味族分割後のdev_evalは5件なので、モデル比較へ
+は進まない。詳細は[`v2-p4-111b-materialization.md`](reports/v2-p4-111b-materialization.md)。
+
+次は4深さのvalidationを統合した開発スライスの分布・分割可能性を監査する。
+
+探索用に各深さ1,000行を統合したところ、`dev_eval=45`、意味族重複0だったが、
+内訳は `D8=42, D3=3, D1=0, D1_minus=0` と偏った。よってこれはモデル比較へ使わず、
+次はgroup isolationを保った深さ・ラベル・proof tree均衡のスライス設計を行う。
+
+#### P4-111C — 均衡監査ゲート（DONE / balanced slice は未成立）
+
+`src/kotowake/v2/fld/balance.py` と `scripts/audit_jfld_balance.py` を追加した。
+これは行を移動するallocatorではなく、意味族隔離後の各splitについて、深さ（config）、
+判定ラベル、証明木familyの分布を監査するfail-closedなゲートである。要求した層が
+不足しても、漏洩を起こす再配置は行わない。
+
+4深さ各1,000行の適応済み3,835行へ次の契約を適用した。
+
+```text
+dev_tune / dev_eval 必須深さ: D1_minus, D1, D3, D8（各1件以上）
+必須ラベル: PROVED, DISPROVED, UNKNOWN（各1件以上）
+証明木family: 2種類以上、最大family占有率 80%以下
+```
+
+結果は `dev_tune=45`、`dev_eval=45` の両方で `D3` と `D8` しかなく、
+`D1` と `D1_minus` が両方とも0件だった。ラベルは3種類、証明木family数は
+`dev_tune=36`、`dev_eval=40` で条件を満たした。したがって深さ層の不足により
+ゲートは不合格であり、モデル比較へは進まない。次は意味族隔離を保ったまま、
+不足する深さ・ラベル・証明木を含む新しい開発スライスを作るか、JFLDを評価集合に
+せず設備点検用controlled corpusへ切り替える判断を行う。

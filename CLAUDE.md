@@ -314,10 +314,20 @@ M0-M1 を飛ばして LLM 訓練から始めることを禁止する（AGENTS.md
 
 ### 3.6 開発コマンド
 
+KOTOWAKEの `.venv` はWSL2/Linux用であり、Windows用Python環境ではない。
+Windows側で `python -m pytest` を実行してはならない。`torch` や `fugashi` が見つからない場合は、依存関係をWindowsへ追加せず、実行先をWSL2へ戻す。
+
+PowerShell / Codexからの全体テスト:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\test-all-wsl.ps1
+```
+
+WSL2ターミナルからの全体テスト:
+
 ```bash
 cd /mnt/c/dev/kotowake
-pip install -e ".[dev]"   # 初回のみ
-python3 -m pytest         # 全テスト
+bash ./scripts/test-all-wsl.sh
 ```
 
 ---

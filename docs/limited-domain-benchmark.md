@@ -163,3 +163,82 @@ P4-111ではモデルの大型化、JFLDテストの学習利用、一般日本�
 - 生成・翻訳・判定を同じモデル・同じセッションで完結させない。
 - 新しい候補は一行一候補、完全なprovenance、独立レビューを要求する。
 - 「公開テストで高得点」は、限定領域で安全に自動確定できることを意味しない。
+
+## P4-111A 実装済みの評価配管
+
+2026-08-12時点で、pilotの数値を作るための最小配管を実装した。
+
+- `data/benchmarks/jfld/manifest.json` はJFLDのrevision、FLD-corpusのrevision、
+  CC-BY-4.0、4設定×3 splitのParquet LFS SHA-256とサイズを固定する。
+  `test` は `external_only_splits` として記録し、開発データへ戻さない。
+- `src/kotowake/v2/fld/formula.py` がJFLDの形式式を解析し、
+  `adapter.py` が式ノードを真偽命題と定義規則へ下げて、既存のJIR→AST→論理エンジン→Traceへ接続する。
+  JFLDの `world_assump_label` はgoldとして保持し、変換後エンジンとの不一致は
+  `conversion_issues` に残す。
+- `split.py` は root、正規AST、証明木、テンプレート、述語シグネチャ、正規化入力を
+  Union-Findで束ね、source `test` を含む連結成分全体を `frozen_eval` に固定する。
+  分割不能なほど大きな意味族ができた場合も、漏洩を許さず監査結果として残す。
+- `scorer.py` はラベル、意味比較したlogic result、JIR parse/validate/content、
+  Trace fidelity、Trace-grounding、unsafe false-positive rateを同じ契約で集計する。
+
+ローカルにParquetを置かず配管だけを監査するには次を使う。
+
+```text
+python scripts/jfld_manifest.py --allow-missing --format json
+```
+
+JSONLへ変換した後の再現手順は次の通り。
+
+```text
+python scripts/adapt_jfld_jsonl.py --input rows.jsonl --output adapted.jsonl --config D3 --split validation
+python scripts/split_jfld.py --input adapted.jsonl --output-dir split --report split-audit.json
+python scripts/score_jfld.py --gold adapted.jsonl --predictions predictions.jsonl --format json
+```
+
+Parquetの取得・変換自体はoptional dependencyを新たに必須化しない。取得元と
+sha256はmanifestで固定し、Parquetから取り出したJSONLをアダプタへ渡す境界で
+materialization監査を行う。
+
+## P4-111B: manifest準拠のmaterialize入口
+
+P4-111Aの次の単位として、`src/kotowake/v2/fld/materialize.py` と
+`scripts/materialize_jfld.py` を追加した。既定では `D3/validation` だけを対象にし、
+次の境界をコードで固定する。
+
+- manifestにない設定・splitは拒否する。
+- `external_only_splits`（現在は `test`）の取得を拒否する。
+- URLはmanifestの値だけを使い、任意URLを受け付けない。
+- 一時ファイルへ保存し、サイズとSHA-256の両方を検証してから原子移動する。
+- 既存ファイルが正しければ再利用し、改竄・不一致ファイルは上書きしない。
+
+PowerShell / Codexからの実行例:
+
+```powershell
+wsl.exe -d Ubuntu-22.04 --cd /mnt/c/dev/kotowake -- .venv/bin/python scripts/materialize_jfld.py --config D3 --split validation
+```
+
+公開 `test` は引き続き外部比較用であり、開発用JSONL・辞書・学習・調整へ戻さない。
+次の作業は、取得した `D3/validation` をアダプタへ渡し、変換問題と意味族分割を監査する
+ことである。Parquet本体はリポジトリへコミットしない。
+
+Parquet読込はコアの必須依存にせず、必要なときだけ次の任意依存を使う。
+
+```bash
+.venv/bin/python -m pip install -e ".[benchmark]"
+```
+
+変換CLIの `--limit` は探索用サンプルを作るためだけに使う。正式な評価集合では
+入力行を省略せず、quarantine件数と全件ハッシュを記録する。
+
+## P4-111C: 意味族分割後の均衡監査
+
+意味族を同じsplitへ置く安全境界と、深さ・ラベル・証明木を均衡させることは別の
+条件である。`src/kotowake/v2/fld/balance.py` と
+`scripts/audit_jfld_balance.py` は、分割結果を変更せずにこの分布を監査する。
+不足層がある場合は終了コード2で止まり、評価集合に合わせた再配置はしない。
+
+4深さを各1,000行ずつ探索的に統合した3,835 adapted rowsでは、意味族重複は0件だが、
+`dev_tune=45` と `dev_eval=45` はともに `D3` / `D8` のみで、`D1` / `D1_minus` が
+0件だった。ラベル3種と証明木family数（36 / 40）は条件を満たしている。従ってこの
+スライスはモデル比較へ使わず、不足深さを含む新しい意味族を追加するか、独立した
+controlled corpusへ切り替える。

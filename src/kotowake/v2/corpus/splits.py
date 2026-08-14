@@ -35,7 +35,15 @@ FROZEN_EVAL = "frozen_eval"
 DEFAULT_RATIOS: dict[str, float] = {TRAIN: 0.7, DEV_TUNE: 0.15, DEV_EVAL: 0.15}
 
 # 重なりを検査する対象。train と dev_eval / frozen_eval の間はゼロでなければならない。
-OVERLAP_KEYS = ("candidate_id", "normalized_input", "root_example_id", "ast_family_id")
+OVERLAP_KEYS = (
+    "candidate_id",
+    "normalized_input",
+    "root_example_id",
+    "ast_family_id",
+    "proof_tree_family_id",
+    "template_family_id",
+    "predicate_signature",
+)
 
 
 @dataclass(frozen=True)
@@ -48,6 +56,12 @@ class GroupItem:
     input_text: str = ""
     capability: str = ""
     predicates: tuple[str, ...] = ()  # この例が使う述語語彙
+    # P4-111 adds these independent family boundaries.  They are optional so
+    # existing v2 corpora retain their old call sites and serialized shape.
+    normalized_input: str = ""
+    proof_tree_family_id: str = ""
+    template_family_id: str = ""
+    predicate_signature: str = ""
 
     @property
     def root(self) -> str:
@@ -104,6 +118,14 @@ def build_groups(
         uf.union(node, f"root:{item.root}")
         if item.ast_family_id:
             uf.union(node, f"fam:{item.ast_family_id}")
+        if item.normalized_input:
+            uf.union(node, f"input:{normalize_text(item.normalized_input)}")
+        if item.proof_tree_family_id:
+            uf.union(node, f"proof:{item.proof_tree_family_id}")
+        if item.template_family_id:
+            uf.union(node, f"template:{item.template_family_id}")
+        if item.predicate_signature:
+            uf.union(node, f"signature:{item.predicate_signature}")
         if by_vocabulary:
             for predicate in item.predicates:
                 uf.union(node, f"pred:{predicate}")

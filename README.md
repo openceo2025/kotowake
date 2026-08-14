@@ -51,9 +51,18 @@ Trace verbalizer baseline、自然入力 E2E CLI、QA-to-Trace 実例まで整�
 
 ## 使い方
 
+テストはWSL2側のLinux用仮想環境で実行する。Windows側の `python` や `pip` からは実行しない。
+
+PowerShell / Codexから:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\test-all-wsl.ps1
+```
+
+WSL2ターミナルから:
+
 ```bash
-pip install -e ".[dev]"
-python3 -m pytest
+bash ./scripts/test-all-wsl.sh
 ```
 
 ```python
