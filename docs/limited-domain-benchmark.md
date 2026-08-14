@@ -242,3 +242,14 @@ Parquet読込はコアの必須依存にせず、必要なときだけ次の任�
 0件だった。ラベル3種と証明木family数（36 / 40）は条件を満たしている。従ってこの
 スライスはモデル比較へ使わず、不足深さを含む新しい意味族を追加するか、独立した
 controlled corpusへ切り替える。
+
+## P4-111D: JFLD validation全件での実現可能性監査
+
+D1（4,960 adapted / 40 quarantined）とD1_minus（4,199 adapted / 801 quarantined）の
+validation全件を、同じ意味族隔離契約で再分割した。9,159件が1つの連結グループに
+なり、`train=9,159`、`dev_tune=0`、`dev_eval=0` となった。従って、D1/D1_minusを
+含む開発評価集合はJFLD validationから安全には作れない。
+
+分割契約を緩めて数値を作ることはしない。JFLDは公開外部アンカーに留め、次は
+設備点検・保全向けの独立controlled corpusを、4深さ・3ラベル・複数proof tree・
+複数表層型の設計から作る。新しいcorpusも生成後に同じoverlap/balanceゲートを通す。

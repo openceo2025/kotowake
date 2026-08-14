@@ -66,6 +66,8 @@ def test_balance_audit_reports_capabilities_labels_and_proof_shapes():
         "UNKNOWN": 1,
     }
     assert report["splits"]["dev_eval"]["proof_tree_family_count"] == 2
+    assert report["group_summary"]["group_count"] == 4
+    assert report["group_summary"]["largest_group_size"] == 1
 
 
 def test_balance_audit_fails_closed_for_missing_capability():

@@ -719,3 +719,23 @@ dev_tune / dev_eval 必須深さ: D1_minus, D1, D3, D8（各1件以上）
 ゲートは不合格であり、モデル比較へは進まない。次は意味族隔離を保ったまま、
 不足する深さ・ラベル・証明木を含む新しい開発スライスを作るか、JFLDを評価集合に
 せず設備点検用controlled corpusへ切り替える判断を行う。
+
+#### P4-111D — 全validationでの実現可能性監査（DONE / JFLD dev sliceは成立せず）
+
+D1とD1_minusについて、validation全件をquarantine付きで適応した。
+
+```text
+D1        4,960 adapted / 40 quarantined
+D1_minus  4,199 adapted / 801 quarantined
+```
+
+この2深さを結合して意味族分割すると、9,159件が1つの連結グループになり、
+`train=9,159`、`dev_tune=0`、`dev_eval=0` となった。D1は1グループ4,960件、
+D1_minusは1グループ4,199件である。したがって、D1/D1_minusを含むdev_evalを
+作れない原因はサンプル数ではなく、証明木・テンプレート・述語シグネチャを
+split間で共有させない意味族契約そのものである。
+
+分割器を緩めてD1/D1_minusをdevへ移すことは、評価の独立性を壊すため行わない。
+P4-111のJFLD開発sliceはここで不成立と判定し、次はJFLDを公開外部アンカーに
+留めたまま、設備点検用の独立controlled corpusを設計する。公開`test`、既存blind、
+既存internalは開かない。

@@ -103,6 +103,25 @@ def audit_split_balance(
         if split in rows_by_split:
             rows_by_split[split].append(example)
 
+    group_sizes = {
+        group_id: len(member_ids)
+        for group_id, member_ids in assignment.groups.items()
+    }
+    largest_group_size = max(group_sizes.values(), default=0)
+    groups_by_split = _counts(
+        assignment.by_group.get(group_id, "") for group_id in assignment.groups
+    )
+    group_capability_summary: dict[str, dict[str, int]] = {}
+    for group_id, member_ids in assignment.groups.items():
+        counts = Counter(by_id[member_id].config for member_id in member_ids)
+        for capability, count in counts.items():
+            summary = group_capability_summary.setdefault(
+                capability,
+                {"group_count": 0, "largest_group_size": 0},
+            )
+            summary["group_count"] += 1
+            summary["largest_group_size"] = max(summary["largest_group_size"], count)
+
     split_reports: dict[str, dict[str, Any]] = {}
     violations: list[dict[str, Any]] = []
     for split in requested_splits:
@@ -156,6 +175,16 @@ def audit_split_balance(
         }
 
     return {
+        "group_summary": {
+            "group_count": len(group_sizes),
+            "largest_group_size": largest_group_size,
+            "largest_group_fraction": largest_group_size / len(examples) if examples else 0.0,
+            "groups_by_split": groups_by_split,
+            "by_capability": {
+                key: group_capability_summary[key]
+                for key in sorted(group_capability_summary)
+            },
+        },
         "policy": {
             "required_capabilities": list(sorted(set(policy.required_capabilities))),
             "required_labels": list(sorted(set(policy.required_labels))),
