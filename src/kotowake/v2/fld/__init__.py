@@ -71,6 +71,15 @@ from .scorer import (
     score_common,
     score_prediction,
 )
+from .surface_probe import (
+    SURFACE_PROBE_VERSION,
+    SurfaceProbeCase,
+    SurfaceProbeContractError,
+    SurfaceProbeRun,
+    audit_surface_probe,
+    load_surface_probe,
+    run_surface_probe,
+)
 from .split import (
     assert_semantic_split_isolated,
     assign_jfld_splits,
@@ -138,6 +147,13 @@ __all__ = [
     "score_common",
     "score_rule_only",
     "score_prediction",
+    "SURFACE_PROBE_VERSION",
+    "SurfaceProbeCase",
+    "SurfaceProbeContractError",
+    "SurfaceProbeRun",
+    "audit_surface_probe",
+    "load_surface_probe",
+    "run_surface_probe",
     "select_materializable_files",
     "semantic_split_overlap",
     "split_formula_facts",

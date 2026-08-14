@@ -32,6 +32,11 @@ def render_query_result(result: QueryResult) -> str:
         else:
             lines.append("")
             lines.append(f"  {result.atom} の真偽は不明である。")
+        if result.trace:
+            lines.append("")
+            lines.append("根拠:")
+            for i, step in enumerate(result.trace, start=1):
+                lines.append(f"  {i}. {step.describe()}")
         return "\n".join(lines)
 
     lines.append("結論:")

@@ -804,3 +804,28 @@ converterとの意味的互換性やgold意味の回収可能性は保証しな�
 P4-111Hとして、`dev_eval`を変更せず、`dev_tune`または別probeでconverter互換性を
 独立に確認する。互換性が成立しない場合はcontrolled corpusをJIR/logic adapterの
 構造テストへ戻し、自然文baselineの根拠にはしない。
+
+#### P4-111H — natural-surface compatibility probe（DONE / mechanical-only）
+
+`dev_eval`を変更せず、自然文と期待JIRを別々に明示した9件のprobeを追加した。
+4つの事実・質問表層variant、2つの条件規則variant、真・偽・不明の小さな組を含む。
+期待JIRのparse/validate、gold引数の表層traceability、発話行為、variant内semantic key
+を独立機械検査し、converterには自然文だけを渡した。
+
+```text
+content match        9/9 = 100.0%
+logic result match   9/9 = 100.0% (applicable 9)
+parse / valid        9/9 / 9/9
+questions generated  9/9
+Trace grounded       9/9
+conversion errors    0
+```
+
+不明結果のrendererがTraceを回答へ含めていなかった既存バグもこのprobeで検出し、
+最小修正と回帰テストを追加した。probe自体は`mechanical_contract_only`であり、意味の
+人間承認や一般日本語性能の証拠ではない。詳細は
+[`v2-p4-111h-surface-probe.md`](reports/v2-p4-111h-surface-probe.md)。
+
+次はP4-111Iとして、このprobeの意味を別レビューで承認し、同じ契約を設備点検向けの
+新しい小規模`tune/probe`へ広げる。P4-111Gのcontrolled `dev_eval`は変更せず、NN比較・
+学習・出荷構成変更には進まない。

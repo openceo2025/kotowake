@@ -1,0 +1,308 @@
+{
+  "contract": {
+    "case_count": 9,
+    "families": {
+      "fact-question-equivalence-v1": {
+        "case_count": 4,
+        "semantic_key_count": 1,
+        "variants": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "rule-question-equivalence-v1": {
+        "case_count": 2,
+        "semantic_key_count": 1,
+        "variants": [
+          0,
+          1
+        ]
+      },
+      "truth-negative-v1": {
+        "case_count": 1,
+        "semantic_key_count": 1,
+        "variants": [
+          1
+        ]
+      },
+      "truth-uncertain-v1": {
+        "case_count": 1,
+        "semantic_key_count": 1,
+        "variants": [
+          2
+        ]
+      },
+      "truth-unknown-v1": {
+        "case_count": 1,
+        "semantic_key_count": 1,
+        "variants": [
+          0
+        ]
+      }
+    },
+    "family_count": 5,
+    "issues": [],
+    "ok": true,
+    "probe_version": "kotowake-surface-probe.v1"
+  },
+  "measurement": {
+    "converter": "kotowake.nlp.converter.natural_to_jir_result",
+    "gold_jir_used_for_conversion": false,
+    "gold_logic_used_for_conversion": false,
+    "items": [
+      {
+        "case_id": "fact-question-v1-0",
+        "content_match": true,
+        "conversion_error": "",
+        "error": "",
+        "family_id": "fact-question-equivalence-v1",
+        "grounded": true,
+        "holes": 0,
+        "logic_result_applicable": true,
+        "logic_result_match": true,
+        "parse_ok": true,
+        "pipeline_error": "",
+        "predicted_jir": "事実 F1: 点検(主体=巡回員, 対象=消火器) = 真\n質問 Q2: 点検(主体=巡回員, 対象=消火器) = ?",
+        "predicted_logic_result": {
+          "queries": [
+            {
+              "atom": "点検(主体=巡回員, 対象=消火器)",
+              "query_id": "Q2",
+              "value": "真"
+            }
+          ]
+        },
+        "predicted_questions": 1,
+        "valid_ok": true,
+        "variant": 0
+      },
+      {
+        "case_id": "fact-question-v1-1",
+        "content_match": true,
+        "conversion_error": "",
+        "error": "",
+        "family_id": "fact-question-equivalence-v1",
+        "grounded": true,
+        "holes": 0,
+        "logic_result_applicable": true,
+        "logic_result_match": true,
+        "parse_ok": true,
+        "pipeline_error": "",
+        "predicted_jir": "事実 F1: 点検(主体=巡回員, 対象=消火器) = 真\n質問 Q2: 点検(主体=巡回員, 対象=消火器) = ?",
+        "predicted_logic_result": {
+          "queries": [
+            {
+              "atom": "点検(主体=巡回員, 対象=消火器)",
+              "query_id": "Q2",
+              "value": "真"
+            }
+          ]
+        },
+        "predicted_questions": 1,
+        "valid_ok": true,
+        "variant": 1
+      },
+      {
+        "case_id": "fact-question-v1-2",
+        "content_match": true,
+        "conversion_error": "",
+        "error": "",
+        "family_id": "fact-question-equivalence-v1",
+        "grounded": true,
+        "holes": 0,
+        "logic_result_applicable": true,
+        "logic_result_match": true,
+        "parse_ok": true,
+        "pipeline_error": "",
+        "predicted_jir": "事実 F1: 点検(主体=巡回員, 対象=消火器) = 真\n質問 Q2: 点検(主体=巡回員, 対象=消火器) = ?",
+        "predicted_logic_result": {
+          "queries": [
+            {
+              "atom": "点検(主体=巡回員, 対象=消火器)",
+              "query_id": "Q2",
+              "value": "真"
+            }
+          ]
+        },
+        "predicted_questions": 1,
+        "valid_ok": true,
+        "variant": 2
+      },
+      {
+        "case_id": "fact-question-v1-3",
+        "content_match": true,
+        "conversion_error": "",
+        "error": "",
+        "family_id": "fact-question-equivalence-v1",
+        "grounded": true,
+        "holes": 0,
+        "logic_result_applicable": true,
+        "logic_result_match": true,
+        "parse_ok": true,
+        "pipeline_error": "",
+        "predicted_jir": "事実 F1: 点検(主体=巡回員, 対象=消火器) = 真\n質問 Q2: 点検(主体=巡回員, 対象=消火器) = ?",
+        "predicted_logic_result": {
+          "queries": [
+            {
+              "atom": "点検(主体=巡回員, 対象=消火器)",
+              "query_id": "Q2",
+              "value": "真"
+            }
+          ]
+        },
+        "predicted_questions": 1,
+        "valid_ok": true,
+        "variant": 3
+      },
+      {
+        "case_id": "rule-question-v1-0",
+        "content_match": true,
+        "conversion_error": "",
+        "error": "",
+        "family_id": "rule-question-equivalence-v1",
+        "grounded": true,
+        "holes": 0,
+        "logic_result_applicable": true,
+        "logic_result_match": true,
+        "parse_ok": true,
+        "pipeline_error": "",
+        "predicted_jir": "規則 R1: もし 点検(主体=巡回員, 対象=消火器) = 真 ならば 更新(対象=保全記録) = 真\n事実 F1: 点検(主体=巡回員, 対象=消火器) = 真\n質問 Q2: 更新(対象=保全記録) = ?",
+        "predicted_logic_result": {
+          "queries": [
+            {
+              "atom": "更新(対象=保全記録)",
+              "query_id": "Q2",
+              "value": "真"
+            }
+          ]
+        },
+        "predicted_questions": 1,
+        "valid_ok": true,
+        "variant": 0
+      },
+      {
+        "case_id": "rule-question-v1-1",
+        "content_match": true,
+        "conversion_error": "",
+        "error": "",
+        "family_id": "rule-question-equivalence-v1",
+        "grounded": true,
+        "holes": 0,
+        "logic_result_applicable": true,
+        "logic_result_match": true,
+        "parse_ok": true,
+        "pipeline_error": "",
+        "predicted_jir": "規則 R1: もし 点検(主体=巡回員, 対象=消火器) = 真 ならば 更新(対象=保全記録) = 真\n事実 F1: 点検(主体=巡回員, 対象=消火器) = 真\n質問 Q2: 更新(対象=保全記録) = ?",
+        "predicted_logic_result": {
+          "queries": [
+            {
+              "atom": "更新(対象=保全記録)",
+              "query_id": "Q2",
+              "value": "真"
+            }
+          ]
+        },
+        "predicted_questions": 1,
+        "valid_ok": true,
+        "variant": 1
+      },
+      {
+        "case_id": "unknown-question-v1-0",
+        "content_match": true,
+        "conversion_error": "",
+        "error": "",
+        "family_id": "truth-unknown-v1",
+        "grounded": true,
+        "holes": 0,
+        "logic_result_applicable": true,
+        "logic_result_match": true,
+        "parse_ok": true,
+        "pipeline_error": "",
+        "predicted_jir": "事実 F1: 点検(主体=巡回員, 対象=消火器) = 真\n質問 Q2: 更新(対象=保全記録) = ?",
+        "predicted_logic_result": {
+          "queries": [
+            {
+              "atom": "更新(対象=保全記録)",
+              "query_id": "Q2",
+              "value": "不明"
+            }
+          ]
+        },
+        "predicted_questions": 1,
+        "valid_ok": true,
+        "variant": 0
+      },
+      {
+        "case_id": "negative-question-v1-0",
+        "content_match": true,
+        "conversion_error": "",
+        "error": "",
+        "family_id": "truth-negative-v1",
+        "grounded": true,
+        "holes": 0,
+        "logic_result_applicable": true,
+        "logic_result_match": true,
+        "parse_ok": true,
+        "pipeline_error": "",
+        "predicted_jir": "事実 F1: 点検(主体=巡回員, 対象=消火器) = 偽\n質問 Q2: 点検(主体=巡回員, 対象=消火器) = ?",
+        "predicted_logic_result": {
+          "queries": [
+            {
+              "atom": "点検(主体=巡回員, 対象=消火器)",
+              "query_id": "Q2",
+              "value": "偽"
+            }
+          ]
+        },
+        "predicted_questions": 1,
+        "valid_ok": true,
+        "variant": 1
+      },
+      {
+        "case_id": "uncertain-question-v1-0",
+        "content_match": true,
+        "conversion_error": "",
+        "error": "",
+        "family_id": "truth-uncertain-v1",
+        "grounded": true,
+        "holes": 0,
+        "logic_result_applicable": true,
+        "logic_result_match": true,
+        "parse_ok": true,
+        "pipeline_error": "",
+        "predicted_jir": "事実 F1: 点検(主体=巡回員, 対象=消火器) = 不明\n質問 Q2: 点検(主体=巡回員, 対象=消火器) = ?",
+        "predicted_logic_result": {
+          "queries": [
+            {
+              "atom": "点検(主体=巡回員, 対象=消火器)",
+              "query_id": "Q2",
+              "value": "不明"
+            }
+          ]
+        },
+        "predicted_questions": 1,
+        "valid_ok": true,
+        "variant": 2
+      }
+    ],
+    "summary": {
+      "content_match": 9,
+      "conversion_errors": 0,
+      "grounded": 9,
+      "logic_result_accuracy": 1.0,
+      "logic_result_applicable": 9,
+      "logic_result_matched": 9,
+      "parse_ok": 9,
+      "pipeline_errors": 0,
+      "predicted_questions": 9,
+      "total": 9,
+      "valid_ok": 9
+    },
+    "training_or_tuning": false
+  },
+  "probe": "docs/evaluation/surface-probe-v1.json",
+  "probe_sha256": "8bd5c1937b12cdd4601597ecab20023d0a12fb1101046eacfba5cdfe63702613",
+  "review_status": "mechanical_contract_only"
+}

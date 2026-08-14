@@ -302,3 +302,20 @@ trace grounded          0/144
 詳細は[`v2-p4-111g-rule-only-baseline.md`](reports/v2-p4-111g-rule-only-baseline.md)。
 この集合を使ったNN比較・学習・出荷構成変更は不承認とし、次は`dev_eval`を変更せず
 converter互換性を`dev_tune`または別probeで確認する。
+
+## P4-111H: natural-surface compatibility probe
+
+`dev_eval`を変更せず、自然文と期待JIRを明示的に対にした9件の独立probeを作った。
+converterへ渡したのは自然文だけで、期待JIR・logic resultは採点時だけ参照した。
+
+```text
+content match        9/9
+logic result match   9/9 (applicable 9)
+parse / valid        9/9 / 9/9
+questions / grounded 9/9 / 9/9
+```
+
+このprobeで不明結果のTrace-grounding欠落も検出・修正した。ただしレビュー状態は
+`mechanical_contract_only`で、9件の成功は狭い文型の互換性を示すだけである。意味の
+独立承認後に新しい設備点検probeへ広げるまで、controlled `dev_eval`の自然文評価や
+NN比較には使わない。詳細は[`v2-p4-111h-surface-probe.md`](reports/v2-p4-111h-surface-probe.md)。
