@@ -776,3 +776,31 @@ overlap/balance       pass
 これは表層構造と機械的な対応関係のレビューであり、意味保存を人間が確認した結果
 ではない。自然日本語の汎化性能を主張せず、次に追加表層型の意味レビューと
 `rule_only` baseline測定を別工程として行う。
+
+#### P4-111G — controlled `rule_only` baseline（DONE / input compatibility failure）
+
+P4-111Fの4variant・960行版について、現行の自然文→JIR規則層だけを、再計算した
+`dev_eval` 144件へ適用し、基準値として記録した。gold JIR・formula・label・traceは変換器へ渡さず、
+生成report / surface-review report / adapted JSONLをSHA-256で封印してから測定した。
+
+```text
+label accuracy       0/144 = 0.0%
+content match        0/144 = 0.0%
+logic result match   0/144 = 0.0% (applicable 144)
+parse / valid        144/144
+trace grounded       0/144
+predicted questions  0/144
+predicted labels     MISSING 144/144
+```
+
+これは論理コアの破損や一般日本語性能の測定ではない。現行converterがcontrolledの
+「事実文\n仮説: 質問文」表層を質問として解釈できず、質問を一件も生成しなかったためで
+ある。加えて、生成器の自然文とgold形式式は別経路で作られており、自然文からgoldの
+述語・深さ・ラベルを一意に拘束する表層契約もまだない。機械的surface reviewは通っても、
+converterとの意味的互換性やgold意味の回収可能性は保証しないことが露出した。詳細は
+[`v2-p4-111g-rule-only-baseline.md`](reports/v2-p4-111g-rule-only-baseline.md)。
+
+したがって、この`dev_eval`を使ったNN比較・学習・出荷構成変更は不承認とする。次は
+P4-111Hとして、`dev_eval`を変更せず、`dev_tune`または別probeでconverter互換性を
+独立に確認する。互換性が成立しない場合はcontrolled corpusをJIR/logic adapterの
+構造テストへ戻し、自然文baselineの根拠にはしない。

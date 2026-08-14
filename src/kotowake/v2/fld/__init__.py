@@ -12,6 +12,16 @@ from .adapter import (
     stable_row_id,
 )
 from .balance import BalancePolicy, audit_split_balance
+from .baseline import (
+    BASELINE_VERSION,
+    BaselineContractError,
+    BaselineRun,
+    VerifiedControlledEval,
+    build_rule_only_predictions,
+    grouped_summary,
+    load_verified_controlled_eval,
+    score_rule_only,
+)
 from .controlled import (
     CONTROLLED_CONFIG_DEPTHS,
     CONTROLLED_DATASET,
@@ -73,7 +83,10 @@ from .split import (
 
 __all__ = [
     "ArtifactCheck",
+    "BASELINE_VERSION",
     "BalancePolicy",
+    "BaselineContractError",
+    "BaselineRun",
     "CommonScorer",
     "CONTROLLED_CONFIG_DEPTHS",
     "CONTROLLED_DATASET",
@@ -81,6 +94,7 @@ __all__ = [
     "CONTROLLED_REVISION",
     "ControlledCorpusSpec",
     "SurfaceReviewPolicy",
+    "VerifiedControlledEval",
     "FLD_CORPUS_REVISION",
     "FJLDItemScore",
     "FJLDPrediction",
@@ -102,6 +116,7 @@ __all__ = [
     "MaterializationResult",
     "adapt_jfld_row",
     "audit_split_balance",
+    "build_rule_only_predictions",
     "assert_semantic_split_isolated",
     "assign_jfld_splits",
     "canonical_formula",
@@ -109,7 +124,9 @@ __all__ = [
     "formula_id",
     "formulas_to_jir",
     "generate_controlled_examples",
+    "grouped_summary",
     "load_adapted_jsonl",
+    "load_verified_controlled_eval",
     "load_manifest",
     "manifest_digest",
     "normalize_jfld_label",
@@ -119,6 +136,7 @@ __all__ = [
     "render_manifest_audit",
     "review_controlled_surface",
     "score_common",
+    "score_rule_only",
     "score_prediction",
     "select_materializable_files",
     "semantic_split_overlap",

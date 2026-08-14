@@ -278,3 +278,27 @@ overlap=0、balance=pass
 
 このレビューは表層構造の機械検査であり、意味保存を人間が確認したものではない。
 従って、自然日本語性能の主張やNN評価にはまだ使わず、次に意味レビューを行う。
+
+## P4-111G: controlled `rule_only` baseline
+
+4variant・960行版の再計算済み`dev_eval` 144件へ、現行の自然文→JIR規則層だけを
+適用して基準値を記録した。入力だけを変換器へ渡し、gold JIR・label・traceは変換時に参照して
+いない。入力3つのartifactはSHA-256で封印し、train / dev_tune / 公開JFLD test /
+既存frozen・internal・blindは測定していない。
+
+```text
+label/content/logic     0/144
+parse / valid            144/144
+predicted questions     0/144
+predicted labels        MISSING 144/144
+trace grounded          0/144
+```
+
+現行converterが「事実文\n仮説: 質問文」のcontrolled表層を質問として解釈できず、
+自然文の意味性能を測れる入力になっていなかった。さらに自然文の表層とgold形式式は
+別経路で生成され、自然文からgoldの述語・深さ・ラベルを一意に回収する契約もない。
+これは論理コアの性能ではなく、P4-111Fの機械的表層レビューと自然文→JIR意味契約の
+間にある未検査の境界である。
+詳細は[`v2-p4-111g-rule-only-baseline.md`](reports/v2-p4-111g-rule-only-baseline.md)。
+この集合を使ったNN比較・学習・出荷構成変更は不承認とし、次は`dev_eval`を変更せず
+converter互換性を`dev_tune`または別probeで確認する。
