@@ -253,3 +253,19 @@ validation全件を、同じ意味族隔離契約で再分割した。9,159件�
 分割契約を緩めて数値を作ることはしない。JFLDは公開外部アンカーに留め、次は
 設備点検・保全向けの独立controlled corpusを、4深さ・3ラベル・複数proof tree・
 複数表層型の設計から作る。新しいcorpusも生成後に同じoverlap/balanceゲートを通す。
+
+## P4-111E: controlled maintenance corpus
+
+JFLDとは別に、`kotowake-controlled/maintenance-v1` の決定的生成器を追加した。
+4深さ（D1_minus/D1/D3/D8）、3ラベル、20 proof families、2表層variantから480行を
+作り、既存のJIR/AST/logic/Trace adapterを通してから意味族分割した。
+
+```text
+train=336 / dev_tune=72 / dev_eval=72
+各dev split: 各深さ18、各ラベル24、proof family 6
+overlap=0、balance=pass
+```
+
+これはテンプレート生成の開発用候補であり、自然日本語の汎化性能を測るものではない。
+独立レビューと追加表層variantの確認後にのみ、限定的なbaseline測定へ進む。生成物は
+`data/benchmarks/controlled/`に置き、既存のJFLD・blind・internal artifactは変更しない。

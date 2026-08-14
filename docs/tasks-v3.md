@@ -739,3 +739,20 @@ split間で共有させない意味族契約そのものである。
 P4-111のJFLD開発sliceはここで不成立と判定し、次はJFLDを公開外部アンカーに
 留めたまま、設備点検用の独立controlled corpusを設計する。公開`test`、既存blind、
 既存internalは開かない。
+
+#### P4-111E — controlled maintenance corpus（DONE / corpus gateのみ）
+
+JFLDの構造的制約を回避するため、JFLDとは別の
+`kotowake-controlled/maintenance-v1` 生成器を追加した。
+`src/kotowake/v2/fld/controlled.py` は、4深さ、3ラベル、20 proof families、
+2表層variantを決定的に生成し、各行を既存のJIR/AST/logic/Trace adapterへ通す。
+変換後の論理ラベル不一致は例外にして、黙って採用しない。
+
+実測は480行で、`train=336`、`dev_tune=72`、`dev_eval=72`。両開発splitは
+各深さ18件、各ラベル24件、proof family 6種類で、最大proof family占有率は
+22.2%。overlapは0件で、balance/overlap gateはpassした。
+
+これはテンプレートから機械生成した**開発用候補**であり、自然日本語の汎化性能や
+製品性能を示さない。独立レビューと、表層型を増やした次版の確認が終わるまで、
+モデル比較・出荷構成変更・JFLD公開testの取得には進まない。生成物は`data/`以下の
+ローカルartifactで、履歴 corpusを上書きしない。

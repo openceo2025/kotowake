@@ -12,6 +12,14 @@ from .adapter import (
     stable_row_id,
 )
 from .balance import BalancePolicy, audit_split_balance
+from .controlled import (
+    CONTROLLED_CONFIG_DEPTHS,
+    CONTROLLED_DATASET,
+    CONTROLLED_LABELS,
+    CONTROLLED_REVISION,
+    ControlledCorpusSpec,
+    generate_controlled_examples,
+)
 from .formula import (
     FormulaParseError,
     canonical_formula,
@@ -66,6 +74,11 @@ __all__ = [
     "ArtifactCheck",
     "BalancePolicy",
     "CommonScorer",
+    "CONTROLLED_CONFIG_DEPTHS",
+    "CONTROLLED_DATASET",
+    "CONTROLLED_LABELS",
+    "CONTROLLED_REVISION",
+    "ControlledCorpusSpec",
     "FLD_CORPUS_REVISION",
     "FJLDItemScore",
     "FJLDPrediction",
@@ -93,6 +106,7 @@ __all__ = [
     "dump_adapted_jsonl",
     "formula_id",
     "formulas_to_jir",
+    "generate_controlled_examples",
     "load_adapted_jsonl",
     "load_manifest",
     "manifest_digest",
