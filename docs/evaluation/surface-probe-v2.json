@@ -1,0 +1,393 @@
+{
+  "schema_version": "kotowake-surface-probe.v1",
+  "review_status": "mechanical_contract_only",
+  "review_method": "explicit_expected_jir_plus_independent_mechanical_checks",
+  "purpose": "Versioned equipment-maintenance natural-surface compatibility probe; diagnostic only.",
+  "source_contract": "p4-111j-new-vocabulary-v1",
+  "cases": [
+    {
+      "case_id": "inspection-v2-0",
+      "family_id": "inspection-equivalence-v2",
+      "variant": 0,
+      "input": "巡回員が非常灯を点検した。巡回員は非常灯を点検したか？",
+      "expected_jir": "事実 F1: 点検(主体=巡回員, 対象=非常灯) = 真\n質問 Q1: 点検(主体=巡回員, 対象=非常灯) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "点検(主体=巡回員, 対象=非常灯)",
+            "value": "真"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "inspection-v2-1",
+      "family_id": "inspection-equivalence-v2",
+      "variant": 1,
+      "input": "非常灯を巡回員が点検した。巡回員は非常灯を点検したか？",
+      "expected_jir": "事実 F1: 点検(主体=巡回員, 対象=非常灯) = 真\n質問 Q1: 点検(主体=巡回員, 対象=非常灯) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "点検(主体=巡回員, 対象=非常灯)",
+            "value": "真"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "inspection-v2-2",
+      "family_id": "inspection-equivalence-v2",
+      "variant": 2,
+      "input": "非常灯を点検したのは巡回員である。巡回員は非常灯を点検したか？",
+      "expected_jir": "事実 F1: 点検(主体=巡回員, 対象=非常灯) = 真\n質問 Q1: 点検(主体=巡回員, 対象=非常灯) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "点検(主体=巡回員, 対象=非常灯)",
+            "value": "真"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "inspection-v2-3",
+      "family_id": "inspection-equivalence-v2",
+      "variant": 3,
+      "input": "非常灯については巡回員が点検した。巡回員は非常灯を点検したか？",
+      "expected_jir": "事実 F1: 点検(主体=巡回員, 対象=非常灯) = 真\n質問 Q1: 点検(主体=巡回員, 対象=非常灯) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "点検(主体=巡回員, 対象=非常灯)",
+            "value": "真"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "replacement-v2-0",
+      "family_id": "replacement-equivalence-v2",
+      "variant": 0,
+      "input": "保全員が排気扇を交換した。保全員は排気扇を交換したか？",
+      "expected_jir": "事実 F1: 交換(主体=保全員, 対象=排気扇) = 真\n質問 Q1: 交換(主体=保全員, 対象=排気扇) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "交換(主体=保全員, 対象=排気扇)",
+            "value": "真"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "replacement-v2-1",
+      "family_id": "replacement-equivalence-v2",
+      "variant": 1,
+      "input": "排気扇を保全員が交換した。保全員は排気扇を交換したか？",
+      "expected_jir": "事実 F1: 交換(主体=保全員, 対象=排気扇) = 真\n質問 Q1: 交換(主体=保全員, 対象=排気扇) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "交換(主体=保全員, 対象=排気扇)",
+            "value": "真"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "replacement-v2-2",
+      "family_id": "replacement-equivalence-v2",
+      "variant": 2,
+      "input": "排気扇を交換したのは保全員である。保全員は排気扇を交換したか？",
+      "expected_jir": "事実 F1: 交換(主体=保全員, 対象=排気扇) = 真\n質問 Q1: 交換(主体=保全員, 対象=排気扇) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "交換(主体=保全員, 対象=排気扇)",
+            "value": "真"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "replacement-v2-3",
+      "family_id": "replacement-equivalence-v2",
+      "variant": 3,
+      "input": "排気扇については保全員が交換した。保全員は排気扇を交換したか？",
+      "expected_jir": "事実 F1: 交換(主体=保全員, 対象=排気扇) = 真\n質問 Q1: 交換(主体=保全員, 対象=排気扇) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "交換(主体=保全員, 対象=排気扇)",
+            "value": "真"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "fixation-v2-0",
+      "family_id": "fixation-equivalence-v2",
+      "variant": 0,
+      "input": "技術員が配電盤を固定した。技術員は配電盤を固定したか？",
+      "expected_jir": "事実 F1: 固定(主体=技術員, 対象=配電盤) = 真\n質問 Q1: 固定(主体=技術員, 対象=配電盤) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "固定(主体=技術員, 対象=配電盤)",
+            "value": "真"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "fixation-v2-1",
+      "family_id": "fixation-equivalence-v2",
+      "variant": 1,
+      "input": "配電盤を技術員が固定した。技術員は配電盤を固定したか？",
+      "expected_jir": "事実 F1: 固定(主体=技術員, 対象=配電盤) = 真\n質問 Q1: 固定(主体=技術員, 対象=配電盤) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "固定(主体=技術員, 対象=配電盤)",
+            "value": "真"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "fixation-v2-2",
+      "family_id": "fixation-equivalence-v2",
+      "variant": 2,
+      "input": "配電盤を固定したのは技術員である。技術員は配電盤を固定したか？",
+      "expected_jir": "事実 F1: 固定(主体=技術員, 対象=配電盤) = 真\n質問 Q1: 固定(主体=技術員, 対象=配電盤) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "固定(主体=技術員, 対象=配電盤)",
+            "value": "真"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "fixation-v2-3",
+      "family_id": "fixation-equivalence-v2",
+      "variant": 3,
+      "input": "配電盤については技術員が固定した。技術員は配電盤を固定したか？",
+      "expected_jir": "事実 F1: 固定(主体=技術員, 対象=配電盤) = 真\n質問 Q1: 固定(主体=技術員, 対象=配電盤) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "固定(主体=技術員, 対象=配電盤)",
+            "value": "真"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "calibration-rule-v2-0",
+      "family_id": "calibration-rule-v2",
+      "variant": 0,
+      "input": "校正員が流量計を校正した場合、点検記録を更新する。校正員が流量計を校正した。点検記録を更新するか？",
+      "expected_jir": "規則 R1: もし 校正(主体=校正員, 対象=流量計) = 真 ならば 更新(対象=点検記録) = 真\n事実 F1: 校正(主体=校正員, 対象=流量計) = 真\n質問 Q1: 更新(対象=点検記録) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "更新(対象=点検記録)",
+            "value": "真"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "calibration-rule-v2-1",
+      "family_id": "calibration-rule-v2",
+      "variant": 1,
+      "input": "流量計を校正員が校正した場合、点検記録を更新する。流量計を校正員が校正した。点検記録を更新するか？",
+      "expected_jir": "規則 R1: もし 校正(主体=校正員, 対象=流量計) = 真 ならば 更新(対象=点検記録) = 真\n事実 F1: 校正(主体=校正員, 対象=流量計) = 真\n質問 Q1: 更新(対象=点検記録) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "更新(対象=点検記録)",
+            "value": "真"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "control-rule-v2-0",
+      "family_id": "control-rule-v2",
+      "variant": 0,
+      "input": "保全員が制御盤を確認した場合、運転記録を保存する。保全員が制御盤を確認した。運転記録を保存するか？",
+      "expected_jir": "規則 R1: もし 確認(主体=保全員, 対象=制御盤) = 真 ならば 保存(対象=運転記録) = 真\n事実 F1: 確認(主体=保全員, 対象=制御盤) = 真\n質問 Q1: 保存(対象=運転記録) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "保存(対象=運転記録)",
+            "value": "真"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "control-rule-v2-1",
+      "family_id": "control-rule-v2",
+      "variant": 1,
+      "input": "制御盤を保全員が確認した場合、運転記録を保存する。制御盤を保全員が確認した。運転記録を保存するか？",
+      "expected_jir": "規則 R1: もし 確認(主体=保全員, 対象=制御盤) = 真 ならば 保存(対象=運転記録) = 真\n事実 F1: 確認(主体=保全員, 対象=制御盤) = 真\n質問 Q1: 保存(対象=運転記録) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "保存(対象=運転記録)",
+            "value": "真"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "negative-v2-0",
+      "family_id": "negative-v2",
+      "variant": 0,
+      "input": "警備員が防火戸を閉鎖しなかった。警備員は防火戸を閉鎖したか？",
+      "expected_jir": "事実 F1: 閉鎖(主体=警備員, 対象=防火戸) = 偽\n質問 Q1: 閉鎖(主体=警備員, 対象=防火戸) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "閉鎖(主体=警備員, 対象=防火戸)",
+            "value": "偽"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "negative-v2-1",
+      "family_id": "negative-v2",
+      "variant": 1,
+      "input": "防火戸を警備員が閉鎖しなかった。警備員は防火戸を閉鎖したか？",
+      "expected_jir": "事実 F1: 閉鎖(主体=警備員, 対象=防火戸) = 偽\n質問 Q1: 閉鎖(主体=警備員, 対象=防火戸) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "閉鎖(主体=警備員, 対象=防火戸)",
+            "value": "偽"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "replacement-negative-v2-0",
+      "family_id": "replacement-negative-v2",
+      "variant": 0,
+      "input": "担当者が漏電遮断器を交換しなかった。担当者は漏電遮断器を交換したか？",
+      "expected_jir": "事実 F1: 交換(主体=担当者, 対象=漏電遮断器) = 偽\n質問 Q1: 交換(主体=担当者, 対象=漏電遮断器) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "交換(主体=担当者, 対象=漏電遮断器)",
+            "value": "偽"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "replacement-negative-v2-1",
+      "family_id": "replacement-negative-v2",
+      "variant": 1,
+      "input": "漏電遮断器を担当者が交換しなかった。担当者は漏電遮断器を交換したか？",
+      "expected_jir": "事実 F1: 交換(主体=担当者, 対象=漏電遮断器) = 偽\n質問 Q1: 交換(主体=担当者, 対象=漏電遮断器) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "交換(主体=担当者, 対象=漏電遮断器)",
+            "value": "偽"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "uncertain-v2-0",
+      "family_id": "uncertain-v2",
+      "variant": 0,
+      "input": "作業員が換気扇を清掃したとは限らない。作業員は換気扇を清掃したか？",
+      "expected_jir": "事実 F1: 清掃(主体=作業員, 対象=換気扇) = 不明\n質問 Q1: 清掃(主体=作業員, 対象=換気扇) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "清掃(主体=作業員, 対象=換気扇)",
+            "value": "不明"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "uncertain-v2-1",
+      "family_id": "uncertain-v2",
+      "variant": 1,
+      "input": "換気扇を作業員が清掃したとは限らない。作業員は換気扇を清掃したか？",
+      "expected_jir": "事実 F1: 清掃(主体=作業員, 対象=換気扇) = 不明\n質問 Q1: 清掃(主体=作業員, 対象=換気扇) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "清掃(主体=作業員, 対象=換気扇)",
+            "value": "不明"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "valve-uncertain-v2-0",
+      "family_id": "valve-uncertain-v2",
+      "variant": 0,
+      "input": "巡回員が排水弁を開放したとは限らない。巡回員は排水弁を開放したか？",
+      "expected_jir": "事実 F1: 開放(主体=巡回員, 対象=排水弁) = 不明\n質問 Q1: 開放(主体=巡回員, 対象=排水弁) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "開放(主体=巡回員, 対象=排水弁)",
+            "value": "不明"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "valve-uncertain-v2-1",
+      "family_id": "valve-uncertain-v2",
+      "variant": 1,
+      "input": "排水弁を巡回員が開放したとは限らない。巡回員は排水弁を開放したか？",
+      "expected_jir": "事実 F1: 開放(主体=巡回員, 対象=排水弁) = 不明\n質問 Q1: 開放(主体=巡回員, 対象=排水弁) = ?",
+      "expected_logic_result": {
+        "queries": [
+          {
+            "query_id": "Q1",
+            "atom": "開放(主体=巡回員, 対象=排水弁)",
+            "value": "不明"
+          }
+        ]
+      }
+    }
+  ]
+}

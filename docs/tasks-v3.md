@@ -829,3 +829,31 @@ conversion errors    0
 次はP4-111Iとして、このprobeの意味を別レビューで承認し、同じ契約を設備点検向けの
 新しい小規模`tune/probe`へ広げる。P4-111Gのcontrolled `dev_eval`は変更せず、NN比較・
 学習・出荷構成変更には進まない。
+
+#### P4-111I — probeの独立意味レビュー（DONE / 2026-08-14）
+
+P4-111Hの9件を、期待JIRを派生処理へ渡さない独立表層認識器で再構成した。
+4つの事実表層変種、規則、偽、不明を含む9/9が一致し、エラー0件だった。
+詳細は[`v2-p4-111i-independent-review.md`](reports/v2-p4-111i-independent-review.md)。
+
+#### P4-111J — 設備点検自然文probe v2（DONE / 診断用）
+
+P4-111Hと重ならない設備語彙で24件のprobeを新規作成した。肯定事実、規則、否定、
+不明を含み、train/dev_eval/frozen/internal/blindへは昇格していない。独立レビューは
+24/24、エラー0件だった。詳細は[`v2-p4-111j-surface-probe.md`](reports/v2-p4-111j-surface-probe.md)。
+
+#### P4-111K — rule-only baseline（DONE / probe限定）
+
+probe v2へ自然文だけを渡して測定した。content、logic、parse、valid、質問生成、
+Trace groundingはすべて24/24だった。これは限定文型の互換性確認であり、一般精度ではない。
+
+#### P4-112/P4-113 — 残差・typed oracle監査（DONE / selector未認可）
+
+24件の残差は全件`none`だった。typed candidateの候補数は平均25.2、最大64、oracleは
+24/24でrule-onlyと同率だった。oracleがrule-onlyを上回らないため、3-seed selector訓練・
+A/B採用・出荷構成変更は自動ゲートで開始しない。詳細は
+[`v2-p4-112-113-surface-audit.md`](reports/v2-p4-112-113-surface-audit.md)。
+
+この自動経路で確認できたのは、限定された設備点検文型の入力契約である。次に必要なのは、
+同じ契約を保ったまま文型・語彙を増やした独立probeであり、probeの100%を製品精度へ
+読み替えない。元のP4-111G `dev_eval`、frozen、internal、blindは引き続き変更・開封しない。

@@ -1,0 +1,832 @@
+{
+  "baseline": {
+    "content_match": 24,
+    "conversion_errors": 0,
+    "grounded": 24,
+    "logic_result_accuracy": 1.0,
+    "logic_result_applicable": 24,
+    "logic_result_matched": 24,
+    "parse_ok": 24,
+    "pipeline_errors": 0,
+    "predicted_questions": 24,
+    "total": 24,
+    "valid_ok": 24
+  },
+  "items": [
+    {
+      "case_id": "inspection-v2-0",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "inspection-equivalence-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "事実 F1: 点検(主体=巡回員, 対象=非常灯) = 真\n質問 Q2: 点検(主体=巡回員, 対象=非常灯) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "点検(主体=巡回員, 対象=非常灯)",
+            "query_id": "Q2",
+            "value": "真"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 0
+    },
+    {
+      "case_id": "inspection-v2-1",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "inspection-equivalence-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "事実 F1: 点検(主体=巡回員, 対象=非常灯) = 真\n質問 Q2: 点検(主体=巡回員, 対象=非常灯) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "点検(主体=巡回員, 対象=非常灯)",
+            "query_id": "Q2",
+            "value": "真"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 1
+    },
+    {
+      "case_id": "inspection-v2-2",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "inspection-equivalence-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "事実 F1: 点検(主体=巡回員, 対象=非常灯) = 真\n質問 Q2: 点検(主体=巡回員, 対象=非常灯) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "点検(主体=巡回員, 対象=非常灯)",
+            "query_id": "Q2",
+            "value": "真"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 2
+    },
+    {
+      "case_id": "inspection-v2-3",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "inspection-equivalence-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "事実 F1: 点検(主体=巡回員, 対象=非常灯) = 真\n質問 Q2: 点検(主体=巡回員, 対象=非常灯) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "点検(主体=巡回員, 対象=非常灯)",
+            "query_id": "Q2",
+            "value": "真"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 3
+    },
+    {
+      "case_id": "replacement-v2-0",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "replacement-equivalence-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "事実 F1: 交換(主体=保全員, 対象=排気扇) = 真\n質問 Q2: 交換(主体=保全員, 対象=排気扇) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "交換(主体=保全員, 対象=排気扇)",
+            "query_id": "Q2",
+            "value": "真"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 0
+    },
+    {
+      "case_id": "replacement-v2-1",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "replacement-equivalence-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "事実 F1: 交換(主体=保全員, 対象=排気扇) = 真\n質問 Q2: 交換(主体=保全員, 対象=排気扇) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "交換(主体=保全員, 対象=排気扇)",
+            "query_id": "Q2",
+            "value": "真"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 1
+    },
+    {
+      "case_id": "replacement-v2-2",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "replacement-equivalence-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "事実 F1: 交換(主体=保全員, 対象=排気扇) = 真\n質問 Q2: 交換(主体=保全員, 対象=排気扇) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "交換(主体=保全員, 対象=排気扇)",
+            "query_id": "Q2",
+            "value": "真"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 2
+    },
+    {
+      "case_id": "replacement-v2-3",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "replacement-equivalence-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "事実 F1: 交換(主体=保全員, 対象=排気扇) = 真\n質問 Q2: 交換(主体=保全員, 対象=排気扇) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "交換(主体=保全員, 対象=排気扇)",
+            "query_id": "Q2",
+            "value": "真"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 3
+    },
+    {
+      "case_id": "fixation-v2-0",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "fixation-equivalence-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "事実 F1: 固定(主体=技術員, 対象=配電盤) = 真\n質問 Q2: 固定(主体=技術員, 対象=配電盤) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "固定(主体=技術員, 対象=配電盤)",
+            "query_id": "Q2",
+            "value": "真"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 0
+    },
+    {
+      "case_id": "fixation-v2-1",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "fixation-equivalence-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "事実 F1: 固定(主体=技術員, 対象=配電盤) = 真\n質問 Q2: 固定(主体=技術員, 対象=配電盤) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "固定(主体=技術員, 対象=配電盤)",
+            "query_id": "Q2",
+            "value": "真"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 1
+    },
+    {
+      "case_id": "fixation-v2-2",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "fixation-equivalence-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "事実 F1: 固定(主体=技術員, 対象=配電盤) = 真\n質問 Q2: 固定(主体=技術員, 対象=配電盤) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "固定(主体=技術員, 対象=配電盤)",
+            "query_id": "Q2",
+            "value": "真"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 2
+    },
+    {
+      "case_id": "fixation-v2-3",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "fixation-equivalence-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "事実 F1: 固定(主体=技術員, 対象=配電盤) = 真\n質問 Q2: 固定(主体=技術員, 対象=配電盤) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "固定(主体=技術員, 対象=配電盤)",
+            "query_id": "Q2",
+            "value": "真"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 3
+    },
+    {
+      "case_id": "calibration-rule-v2-0",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "calibration-rule-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "規則 R1: もし 校正(主体=校正員, 対象=流量計) = 真 ならば 更新(対象=点検記録) = 真\n事実 F1: 校正(主体=校正員, 対象=流量計) = 真\n質問 Q2: 更新(対象=点検記録) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "更新(対象=点検記録)",
+            "query_id": "Q2",
+            "value": "真"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 0
+    },
+    {
+      "case_id": "calibration-rule-v2-1",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "calibration-rule-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "規則 R1: もし 校正(主体=校正員, 対象=流量計) = 真 ならば 更新(対象=点検記録) = 真\n事実 F1: 校正(主体=校正員, 対象=流量計) = 真\n質問 Q2: 更新(対象=点検記録) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "更新(対象=点検記録)",
+            "query_id": "Q2",
+            "value": "真"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 1
+    },
+    {
+      "case_id": "control-rule-v2-0",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "control-rule-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "規則 R1: もし 確認(主体=保全員, 対象=制御盤) = 真 ならば 保存(対象=運転記録) = 真\n事実 F1: 確認(主体=保全員, 対象=制御盤) = 真\n質問 Q2: 保存(対象=運転記録) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "保存(対象=運転記録)",
+            "query_id": "Q2",
+            "value": "真"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 0
+    },
+    {
+      "case_id": "control-rule-v2-1",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "control-rule-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "規則 R1: もし 確認(主体=保全員, 対象=制御盤) = 真 ならば 保存(対象=運転記録) = 真\n事実 F1: 確認(主体=保全員, 対象=制御盤) = 真\n質問 Q2: 保存(対象=運転記録) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "保存(対象=運転記録)",
+            "query_id": "Q2",
+            "value": "真"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 1
+    },
+    {
+      "case_id": "negative-v2-0",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "negative-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "事実 F1: 閉鎖(主体=警備員, 対象=防火戸) = 偽\n質問 Q2: 閉鎖(主体=警備員, 対象=防火戸) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "閉鎖(主体=警備員, 対象=防火戸)",
+            "query_id": "Q2",
+            "value": "偽"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 0
+    },
+    {
+      "case_id": "negative-v2-1",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "negative-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "事実 F1: 閉鎖(主体=警備員, 対象=防火戸) = 偽\n質問 Q2: 閉鎖(主体=警備員, 対象=防火戸) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "閉鎖(主体=警備員, 対象=防火戸)",
+            "query_id": "Q2",
+            "value": "偽"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 1
+    },
+    {
+      "case_id": "replacement-negative-v2-0",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "replacement-negative-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "事実 F1: 交換(主体=担当者, 対象=漏電遮断器) = 偽\n質問 Q2: 交換(主体=担当者, 対象=漏電遮断器) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "交換(主体=担当者, 対象=漏電遮断器)",
+            "query_id": "Q2",
+            "value": "偽"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 0
+    },
+    {
+      "case_id": "replacement-negative-v2-1",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "replacement-negative-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "事実 F1: 交換(主体=担当者, 対象=漏電遮断器) = 偽\n質問 Q2: 交換(主体=担当者, 対象=漏電遮断器) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "交換(主体=担当者, 対象=漏電遮断器)",
+            "query_id": "Q2",
+            "value": "偽"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 1
+    },
+    {
+      "case_id": "uncertain-v2-0",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "uncertain-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "事実 F1: 清掃(主体=作業員, 対象=換気扇) = 不明\n質問 Q2: 清掃(主体=作業員, 対象=換気扇) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "清掃(主体=作業員, 対象=換気扇)",
+            "query_id": "Q2",
+            "value": "不明"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 0
+    },
+    {
+      "case_id": "uncertain-v2-1",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "uncertain-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "事実 F1: 清掃(主体=作業員, 対象=換気扇) = 不明\n質問 Q2: 清掃(主体=作業員, 対象=換気扇) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "清掃(主体=作業員, 対象=換気扇)",
+            "query_id": "Q2",
+            "value": "不明"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 1
+    },
+    {
+      "case_id": "valve-uncertain-v2-0",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "valve-uncertain-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "事実 F1: 開放(主体=巡回員, 対象=排水弁) = 不明\n質問 Q2: 開放(主体=巡回員, 対象=排水弁) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "開放(主体=巡回員, 対象=排水弁)",
+            "query_id": "Q2",
+            "value": "不明"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 0
+    },
+    {
+      "case_id": "valve-uncertain-v2-1",
+      "content_match": true,
+      "conversion_error": "",
+      "error": "",
+      "family_id": "valve-uncertain-v2",
+      "grounded": true,
+      "holes": 0,
+      "logic_result_applicable": true,
+      "logic_result_match": true,
+      "parse_ok": true,
+      "pipeline_error": "",
+      "predicted_jir": "事実 F1: 開放(主体=巡回員, 対象=排水弁) = 不明\n質問 Q2: 開放(主体=巡回員, 対象=排水弁) = ?",
+      "predicted_logic_result": {
+        "queries": [
+          {
+            "atom": "開放(主体=巡回員, 対象=排水弁)",
+            "query_id": "Q2",
+            "value": "不明"
+          }
+        ]
+      },
+      "predicted_questions": 1,
+      "valid_ok": true,
+      "variant": 1
+    }
+  ],
+  "oracle_items": [
+    {
+      "candidate_count": 15,
+      "case_id": "inspection-v2-0",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 15,
+      "case_id": "inspection-v2-1",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 33,
+      "case_id": "inspection-v2-2",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 64,
+      "case_id": "inspection-v2-3",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 15,
+      "case_id": "replacement-v2-0",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 15,
+      "case_id": "replacement-v2-1",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 33,
+      "case_id": "replacement-v2-2",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 64,
+      "case_id": "replacement-v2-3",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 15,
+      "case_id": "fixation-v2-0",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 15,
+      "case_id": "fixation-v2-1",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 33,
+      "case_id": "fixation-v2-2",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 64,
+      "case_id": "fixation-v2-3",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 26,
+      "case_id": "calibration-rule-v2-0",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 26,
+      "case_id": "calibration-rule-v2-1",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 26,
+      "case_id": "control-rule-v2-0",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 26,
+      "case_id": "control-rule-v2-1",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 15,
+      "case_id": "negative-v2-0",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 15,
+      "case_id": "negative-v2-1",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 15,
+      "case_id": "replacement-negative-v2-0",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 15,
+      "case_id": "replacement-negative-v2-1",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 15,
+      "case_id": "uncertain-v2-0",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 15,
+      "case_id": "uncertain-v2-1",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 15,
+      "case_id": "valve-uncertain-v2-0",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    },
+    {
+      "candidate_count": 15,
+      "case_id": "valve-uncertain-v2-1",
+      "oracle_match": true,
+      "reached_by": "rule",
+      "rule_match": true
+    }
+  ],
+  "probe": "docs/evaluation/surface-probe-v2.json",
+  "probe_sha256": "88f827c1f83878ac082f48b4cd2bb3103a32c0c5918c9471d64d503523619b54",
+  "residual_primary": {
+    "none": 24
+  },
+  "review_report": "docs/reports/v2-p4-111j-independent-review.json",
+  "review_report_sha256": "3112cf939995473ac239abc03d0784253245151f5bf5d470aeca409490adca5a",
+  "review_status": "independently_reviewed",
+  "schema_version": "kotowake-surface-audit.v1",
+  "typed_oracle": {
+    "candidate_limit": 64,
+    "candidate_max": 64,
+    "candidate_mean": 25.208333333333332,
+    "oracle_hits": 24,
+    "oracle_rate": 1.0,
+    "reached_by": {},
+    "rule_hits": 24,
+    "rule_rate": 1.0,
+    "selector_authorized": false,
+    "total": 24
+  }
+}

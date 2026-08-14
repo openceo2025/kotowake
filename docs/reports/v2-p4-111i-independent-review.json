@@ -1,0 +1,81 @@
+{
+  "expected_jir_used_for_derivation": false,
+  "gold_used_for_derivation": false,
+  "probe": "docs/evaluation/surface-probe-v1.json",
+  "probe_sha256": "8bd5c1937b12cdd4601597ecab20023d0a12fb1101046eacfba5cdfe63702613",
+  "review": {
+    "errors": 0,
+    "items": [
+      {
+        "case_id": "fact-question-v1-0",
+        "derived_jir": "事実 F1: 点検(主体=巡回員, 対象=消火器) = 真\n質問 Q1: 点検(主体=巡回員, 対象=消火器) = ?",
+        "error": "",
+        "family_id": "fact-question-equivalence-v1",
+        "semantic_match": true
+      },
+      {
+        "case_id": "fact-question-v1-1",
+        "derived_jir": "事実 F1: 点検(主体=巡回員, 対象=消火器) = 真\n質問 Q1: 点検(主体=巡回員, 対象=消火器) = ?",
+        "error": "",
+        "family_id": "fact-question-equivalence-v1",
+        "semantic_match": true
+      },
+      {
+        "case_id": "fact-question-v1-2",
+        "derived_jir": "事実 F1: 点検(主体=巡回員, 対象=消火器) = 真\n質問 Q1: 点検(主体=巡回員, 対象=消火器) = ?",
+        "error": "",
+        "family_id": "fact-question-equivalence-v1",
+        "semantic_match": true
+      },
+      {
+        "case_id": "fact-question-v1-3",
+        "derived_jir": "事実 F1: 点検(主体=巡回員, 対象=消火器) = 真\n質問 Q1: 点検(主体=巡回員, 対象=消火器) = ?",
+        "error": "",
+        "family_id": "fact-question-equivalence-v1",
+        "semantic_match": true
+      },
+      {
+        "case_id": "rule-question-v1-0",
+        "derived_jir": "規則 R1: もし 点検(主体=巡回員, 対象=消火器) = 真 ならば 更新(対象=保全記録) = 真\n事実 F1: 点検(主体=巡回員, 対象=消火器) = 真\n質問 Q1: 更新(対象=保全記録) = ?",
+        "error": "",
+        "family_id": "rule-question-equivalence-v1",
+        "semantic_match": true
+      },
+      {
+        "case_id": "rule-question-v1-1",
+        "derived_jir": "規則 R1: もし 点検(主体=巡回員, 対象=消火器) = 真 ならば 更新(対象=保全記録) = 真\n事実 F1: 点検(主体=巡回員, 対象=消火器) = 真\n質問 Q1: 更新(対象=保全記録) = ?",
+        "error": "",
+        "family_id": "rule-question-equivalence-v1",
+        "semantic_match": true
+      },
+      {
+        "case_id": "unknown-question-v1-0",
+        "derived_jir": "事実 F1: 点検(主体=巡回員, 対象=消火器) = 真\n質問 Q1: 更新(対象=保全記録) = ?",
+        "error": "",
+        "family_id": "truth-unknown-v1",
+        "semantic_match": true
+      },
+      {
+        "case_id": "negative-question-v1-0",
+        "derived_jir": "事実 F1: 点検(主体=巡回員, 対象=消火器) = 偽\n質問 Q1: 点検(主体=巡回員, 対象=消火器) = ?",
+        "error": "",
+        "family_id": "truth-negative-v1",
+        "semantic_match": true
+      },
+      {
+        "case_id": "uncertain-question-v1-0",
+        "derived_jir": "事実 F1: 点検(主体=巡回員, 対象=消火器) = 不明\n質問 Q1: 点検(主体=巡回員, 対象=消火器) = ?",
+        "error": "",
+        "family_id": "truth-uncertain-v1",
+        "semantic_match": true
+      }
+    ],
+    "matched": 9,
+    "ok": true,
+    "review_method": "independent_surface_parser_v1",
+    "review_status": "independently_reviewed",
+    "reviewer": "kotowake-independent-surface-review.v1",
+    "total": 9
+  },
+  "schema_version": "kotowake-surface-probe-independent-review.v1"
+}

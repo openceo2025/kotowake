@@ -319,3 +319,22 @@ questions / grounded 9/9 / 9/9
 `mechanical_contract_only`で、9件の成功は狭い文型の互換性を示すだけである。意味の
 独立承認後に新しい設備点検probeへ広げるまで、controlled `dev_eval`の自然文評価や
 NN比較には使わない。詳細は[`v2-p4-111h-surface-probe.md`](reports/v2-p4-111h-surface-probe.md)。
+
+## P4-111I〜P4-113: 自動進行ルートの結果
+
+P4-111Hの9件は、期待JIRを派生処理へ渡さない独立表層認識器で再レビューし、9/9一致、
+エラー0件となった。さらに新しい設備語彙で24件のprobe v2を作成し、独立レビューを
+24/24で通過させた。
+
+probe v2のrule-only測定は次のとおりである。
+
+```text
+content / logic       24/24 / 24/24
+parse / valid          24/24 / 24/24
+questions / grounded  24/24 / 24/24
+conversion / pipeline  0 / 0
+```
+
+残差監査では24件すべてが`none`だった。typed candidate oracleも24/24でrule-onlyと
+同率だったため、selector訓練やNN出荷採用へは進んでいない。これは限定された自然文
+契約の確認であり、一般日本語精度・製品精度・frozen/internal/blindの結果ではない。

@@ -1,0 +1,186 @@
+{
+  "expected_jir_used_for_derivation": false,
+  "gold_used_for_derivation": false,
+  "probe": "docs/evaluation/surface-probe-v2.json",
+  "probe_sha256": "88f827c1f83878ac082f48b4cd2bb3103a32c0c5918c9471d64d503523619b54",
+  "review": {
+    "errors": 0,
+    "items": [
+      {
+        "case_id": "inspection-v2-0",
+        "derived_jir": "事実 F1: 点検(主体=巡回員, 対象=非常灯) = 真\n質問 Q1: 点検(主体=巡回員, 対象=非常灯) = ?",
+        "error": "",
+        "family_id": "inspection-equivalence-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "inspection-v2-1",
+        "derived_jir": "事実 F1: 点検(主体=巡回員, 対象=非常灯) = 真\n質問 Q1: 点検(主体=巡回員, 対象=非常灯) = ?",
+        "error": "",
+        "family_id": "inspection-equivalence-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "inspection-v2-2",
+        "derived_jir": "事実 F1: 点検(主体=巡回員, 対象=非常灯) = 真\n質問 Q1: 点検(主体=巡回員, 対象=非常灯) = ?",
+        "error": "",
+        "family_id": "inspection-equivalence-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "inspection-v2-3",
+        "derived_jir": "事実 F1: 点検(主体=巡回員, 対象=非常灯) = 真\n質問 Q1: 点検(主体=巡回員, 対象=非常灯) = ?",
+        "error": "",
+        "family_id": "inspection-equivalence-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "replacement-v2-0",
+        "derived_jir": "事実 F1: 交換(主体=保全員, 対象=排気扇) = 真\n質問 Q1: 交換(主体=保全員, 対象=排気扇) = ?",
+        "error": "",
+        "family_id": "replacement-equivalence-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "replacement-v2-1",
+        "derived_jir": "事実 F1: 交換(主体=保全員, 対象=排気扇) = 真\n質問 Q1: 交換(主体=保全員, 対象=排気扇) = ?",
+        "error": "",
+        "family_id": "replacement-equivalence-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "replacement-v2-2",
+        "derived_jir": "事実 F1: 交換(主体=保全員, 対象=排気扇) = 真\n質問 Q1: 交換(主体=保全員, 対象=排気扇) = ?",
+        "error": "",
+        "family_id": "replacement-equivalence-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "replacement-v2-3",
+        "derived_jir": "事実 F1: 交換(主体=保全員, 対象=排気扇) = 真\n質問 Q1: 交換(主体=保全員, 対象=排気扇) = ?",
+        "error": "",
+        "family_id": "replacement-equivalence-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "fixation-v2-0",
+        "derived_jir": "事実 F1: 固定(主体=技術員, 対象=配電盤) = 真\n質問 Q1: 固定(主体=技術員, 対象=配電盤) = ?",
+        "error": "",
+        "family_id": "fixation-equivalence-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "fixation-v2-1",
+        "derived_jir": "事実 F1: 固定(主体=技術員, 対象=配電盤) = 真\n質問 Q1: 固定(主体=技術員, 対象=配電盤) = ?",
+        "error": "",
+        "family_id": "fixation-equivalence-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "fixation-v2-2",
+        "derived_jir": "事実 F1: 固定(主体=技術員, 対象=配電盤) = 真\n質問 Q1: 固定(主体=技術員, 対象=配電盤) = ?",
+        "error": "",
+        "family_id": "fixation-equivalence-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "fixation-v2-3",
+        "derived_jir": "事実 F1: 固定(主体=技術員, 対象=配電盤) = 真\n質問 Q1: 固定(主体=技術員, 対象=配電盤) = ?",
+        "error": "",
+        "family_id": "fixation-equivalence-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "calibration-rule-v2-0",
+        "derived_jir": "規則 R1: もし 校正(主体=校正員, 対象=流量計) = 真 ならば 更新(対象=点検記録) = 真\n事実 F1: 校正(主体=校正員, 対象=流量計) = 真\n質問 Q1: 更新(対象=点検記録) = ?",
+        "error": "",
+        "family_id": "calibration-rule-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "calibration-rule-v2-1",
+        "derived_jir": "規則 R1: もし 校正(主体=校正員, 対象=流量計) = 真 ならば 更新(対象=点検記録) = 真\n事実 F1: 校正(主体=校正員, 対象=流量計) = 真\n質問 Q1: 更新(対象=点検記録) = ?",
+        "error": "",
+        "family_id": "calibration-rule-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "control-rule-v2-0",
+        "derived_jir": "規則 R1: もし 確認(主体=保全員, 対象=制御盤) = 真 ならば 保存(対象=運転記録) = 真\n事実 F1: 確認(主体=保全員, 対象=制御盤) = 真\n質問 Q1: 保存(対象=運転記録) = ?",
+        "error": "",
+        "family_id": "control-rule-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "control-rule-v2-1",
+        "derived_jir": "規則 R1: もし 確認(主体=保全員, 対象=制御盤) = 真 ならば 保存(対象=運転記録) = 真\n事実 F1: 確認(主体=保全員, 対象=制御盤) = 真\n質問 Q1: 保存(対象=運転記録) = ?",
+        "error": "",
+        "family_id": "control-rule-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "negative-v2-0",
+        "derived_jir": "事実 F1: 閉鎖(主体=警備員, 対象=防火戸) = 偽\n質問 Q1: 閉鎖(主体=警備員, 対象=防火戸) = ?",
+        "error": "",
+        "family_id": "negative-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "negative-v2-1",
+        "derived_jir": "事実 F1: 閉鎖(主体=警備員, 対象=防火戸) = 偽\n質問 Q1: 閉鎖(主体=警備員, 対象=防火戸) = ?",
+        "error": "",
+        "family_id": "negative-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "replacement-negative-v2-0",
+        "derived_jir": "事実 F1: 交換(主体=担当者, 対象=漏電遮断器) = 偽\n質問 Q1: 交換(主体=担当者, 対象=漏電遮断器) = ?",
+        "error": "",
+        "family_id": "replacement-negative-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "replacement-negative-v2-1",
+        "derived_jir": "事実 F1: 交換(主体=担当者, 対象=漏電遮断器) = 偽\n質問 Q1: 交換(主体=担当者, 対象=漏電遮断器) = ?",
+        "error": "",
+        "family_id": "replacement-negative-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "uncertain-v2-0",
+        "derived_jir": "事実 F1: 清掃(主体=作業員, 対象=換気扇) = 不明\n質問 Q1: 清掃(主体=作業員, 対象=換気扇) = ?",
+        "error": "",
+        "family_id": "uncertain-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "uncertain-v2-1",
+        "derived_jir": "事実 F1: 清掃(主体=作業員, 対象=換気扇) = 不明\n質問 Q1: 清掃(主体=作業員, 対象=換気扇) = ?",
+        "error": "",
+        "family_id": "uncertain-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "valve-uncertain-v2-0",
+        "derived_jir": "事実 F1: 開放(主体=巡回員, 対象=排水弁) = 不明\n質問 Q1: 開放(主体=巡回員, 対象=排水弁) = ?",
+        "error": "",
+        "family_id": "valve-uncertain-v2",
+        "semantic_match": true
+      },
+      {
+        "case_id": "valve-uncertain-v2-1",
+        "derived_jir": "事実 F1: 開放(主体=巡回員, 対象=排水弁) = 不明\n質問 Q1: 開放(主体=巡回員, 対象=排水弁) = ?",
+        "error": "",
+        "family_id": "valve-uncertain-v2",
+        "semantic_match": true
+      }
+    ],
+    "matched": 24,
+    "ok": true,
+    "review_method": "independent_surface_parser_v1",
+    "review_status": "independently_reviewed",
+    "reviewer": "kotowake-independent-surface-review.v1",
+    "total": 24
+  },
+  "schema_version": "kotowake-surface-probe-independent-review.v1"
+}
