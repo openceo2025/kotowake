@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#08111f">
+    <title>KOTOWAKE — 日本語論理アシスタント</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="KOTOWAKEの説明">
+        <div class="brand-lockup">
+          <div class="brand-mark" aria-hidden="true">分</div>
+          <div>
+            <p class="eyebrow">JAPANESE LOGIC IR</p>
+            <h1>KOTOWAKE</h1>
+          </div>
+        </div>
+        <p class="sidebar-copy">日本語を命題に分け、根拠をたどって答える論理アシスタント。</p>
+
+        <button class="new-chat-button" id="new-chat" type="button">
+          <span aria-hidden="true">＋</span>
+          新しい対話
+        </button>
+
+        <section class="example-section" aria-labelledby="example-title">
+          <div class="section-label" id="example-title">試してみる</div>
+          <button class="example-button" data-prompt="巡回員が消火器を点検した。巡回員は消火器を点検したか？">
+            <span class="example-icon">✓</span>
+            <span><strong>事実を確認</strong><small>点検記録について尋ねる</small></span>
+          </button>
+          <button class="example-button" data-prompt="監視員が報告書を提出した場合、記録を更新する。監視員が報告書を提出した。記録を更新するか？">
+            <span class="example-icon">→</span>
+            <span><strong>規則を適用</strong><small>条件と結論をたどる</small></span>
+          </button>
+          <button class="example-button" data-prompt="納期短縮は可能か？">
+            <span class="example-icon">?</span>
+            <span><strong>不明を確認</strong><small>不足前提を見つける</small></span>
+          </button>
+        </section>
+
+        <div class="sidebar-footer">
+          <div class="guardrail-card">
+            <span class="status-dot" aria-hidden="true"></span>
+            <div>
+              <strong>ローカル推論</strong>
+              <small>回答はJIR・Traceに接地</small>
+            </div>
+          </div>
+          <p class="prototype-note">プロトタイプ版 · データはこのブラウザの対話中だけ保持されます。</p>
+        </div>
+      </aside>
+
+      <main class="chat-workspace">
+        <header class="chat-header">
+          <div class="assistant-heading">
+            <div class="assistant-avatar" aria-hidden="true">K</div>
+            <div>
+              <h2>論理アシスタント</h2>
+              <p><span class="online-dot" aria-hidden="true"></span> 推論エンジン稼働中 · rule-only</p>
+            </div>
+          </div>
+          <div class="header-actions">
+            <span class="pipeline-pill"><span>JIR</span><i>→</i><span>推論</span><i>→</i><span>Trace</span></span>
+            <button class="icon-button" id="clear-chat" type="button" aria-label="対話を消去" title="対話を消去">↺</button>
+          </div>
+        </header>
+
+        <section class="messages" id="messages" aria-live="polite" aria-label="対話履歴">
+          <div class="welcome-block" id="welcome-block">
+            <div class="welcome-icon" aria-hidden="true">分</div>
+            <p class="welcome-kicker">ことばを分けて、根拠を示します。</p>
+            <h3>何を確かめますか？</h3>
+            <p class="welcome-copy">事実や規則を日本語で書いてください。答えが出ないときは、必要な前提を明示します。</p>
+          </div>
+        </section>
+
+        <section class="inspector" id="inspector" hidden aria-label="推論の詳細">
+          <div class="inspector-header">
+            <div>
+              <span class="section-label">推論の詳細</span>
+              <span class="grounding-status" id="grounding-status">—</span>
+            </div>
+            <button class="inspector-toggle" id="inspector-toggle" type="button" aria-expanded="true">閉じる</button>
+          </div>
+          <div class="inspector-body" id="inspector-body">
+            <div class="detail-column">
+              <div class="detail-label">JIR候補</div>
+              <pre id="jir-output">—</pre>
+            </div>
+            <div class="detail-column">
+              <div class="detail-label">Trace（根拠）</div>
+              <ol class="trace-list" id="trace-output"><li>—</li></ol>
+            </div>
+          </div>
+        </section>
+
+        <div class="composer-wrap">
+          <form class="composer" id="composer">
+            <label class="sr-only" for="message-input">問いかけ</label>
+            <textarea id="message-input" rows="1" maxlength="2000" placeholder="問いかけを入力… 例：巡回員は消火器を点検したか？" autocomplete="off"></textarea>
+            <div class="composer-tools">
+              <span class="composer-hint"><kbd>Enter</kbd> で送信 · <kbd>Shift</kbd> + <kbd>Enter</kbd> で改行</span>
+              <button class="send-button" id="send-button" type="submit" aria-label="送信">
+                <span>送信</span><span class="send-arrow" aria-hidden="true">↑</span>
+              </button>
+            </div>
+          </form>
+          <p class="composer-disclaimer">KOTOWAKEは不明を推測で埋めません。重要な判断は元の規則とTraceを確認してください。</p>
+        </div>
+      </main>
+    </div>
+    <script src="/app.js" defer></script>
+  </body>
+</html>

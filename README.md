@@ -90,3 +90,26 @@ Q1 への回答:
   4. 例外 R2 発火: 遅延(対象=部品納入) = 真 により 納期短縮(可能) = 偽
   5. 衝突解決: 納期短縮(可能) について R2 が R1 に優先（例外規則の優先） → 偽
 ```
+
+## ローカルチャットUI（製品試作）
+
+自然文を入力して、KOTOWAKEの回答・JIR候補・Traceをブラウザで確認できます。
+外部APIは使わず、推論は既存の`Conversation`→JIR→論理エンジン→Trace経路だけを
+通ります。データはメモリ上のローカルセッションにのみ保持されます。
+
+PowerShellからWSL2の正式環境で起動します。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\run-chat.ps1
+```
+
+ブラウザで <http://127.0.0.1:8765/> を開いてください。終了はサーバーの端末で
+`Ctrl+C`です。ポートを変える場合は次のようにします。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\run-chat.ps1 -Port 8770
+```
+
+この画面は入力境界を確認するためのローカル製品試作です。一般日本語の精度や
+本番公開を意味せず、回答が`不明`になった場合は推測で補完していません。重要な
+判断では、画面の「JIR候補」と「Trace（根拠）」を確認してください。
