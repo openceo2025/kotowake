@@ -23,8 +23,8 @@ accuracy and not production authorization.
 
 | Milestone | Purpose | Status | Default implementer |
 |---|---|---|---|
-| V3-M0 | typed meaning objects and four-state belief | **OPEN** | Terra/medium or Sol/medium |
-| V3-M1 | finite-domain exact factor solver | queued | Terra/high or Sol/medium |
+| V3-M0 | typed meaning objects and four-state belief | **ACCEPTED** | Terra/medium or Sol/medium |
+| V3-M1 | finite-domain exact factor solver | ready to plan | Terra/high or Sol/medium |
 | V3-M2 | role-binding representation comparison | queued | Terra/high |
 | V3-M3 | Japanese to N-best typed meaning graphs | queued | Terra/high |
 | V3-M4 | dialogue state, reference, and clarification policy | queued | Terra/high |

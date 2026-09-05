@@ -57,14 +57,16 @@ For V3 work, use this order of precedence:
 If two documents disagree, stop. Do not choose the interpretation that makes a
 test pass. Record the conflict and return it for a Sol/high contract decision.
 
-## 3. Current single task
+## 3. Current status
 
-The only implementation task currently open is
-[V3-M0](tasks/V3-M0.md): typed semantic objects and four-state evidence.
+[V3-M0](tasks/V3-M0.md), typed semantic objects and four-state evidence, is
+accepted after independent review. Its measured result is
+[V3-M0-result.md](tasks/V3-M0-result.md).
 
-M0 deliberately excludes Japanese parsing, vector learning, dialogue UI,
-approximate inference, and model training. Its purpose is to make semantic
-category errors impossible before more machinery is added.
+V3-M1 is ready to plan, but no implementation task is open yet. The future M1
+card must define the finite-domain solver without expanding V3 into Japanese
+parsing, vector learning, dialogue UI, approximate inference, or model
+training.
 
 ## 4. Non-negotiable boundaries
 

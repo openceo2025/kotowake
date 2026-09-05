@@ -4,8 +4,8 @@
 > by [docs/v3/README.md](docs/v3/README.md) and §20 of this file. Existing v2
 > source, evaluations, and §0-19 remain the protected comparison baseline.
 > Do not continue the historical `docs/roadmap-v3.md` as though it were the new
-> V3 architecture. The only open implementation task is
-> [V3-M0](docs/v3/tasks/V3-M0.md).
+> V3 architecture. V3-M0 is accepted; V3-M1 is ready to plan but must not be
+> implemented until its own task card is committed.
 
 ## Project Name
 
@@ -1733,17 +1733,14 @@ is a representable evidence state and must not trigger logical explosion.
 
 ### 20.4 Current task and write boundary
 
-Only `V3-M0` is OPEN. Its complete contract and allowlist are in
-`docs/v3/tasks/V3-M0.md`. In summary, M0 adds standard-library-only immutable
-types, canonical role bindings, same-sort equality, four evidence states,
-`Belief4`, and factor provenance metadata.
+`V3-M0` is accepted. Its result is recorded in
+`docs/v3/tasks/V3-M0-result.md`: standard-library-only immutable types,
+canonical role bindings, same-sort equality, four evidence states, `Belief4`,
+and factor provenance metadata are now present under `src/kotowake/v3/`.
 
-M0 MUST NOT edit v2 source, parse Japanese, implement vector learning or a
-solver, access evaluation data, add dependencies, or modify the chat UI. Its
-implementer reports `READY_FOR_REVIEW`; a separate reviewer accepts it.
-
-Do not begin M1 until M0 is independently accepted and an M1 task card is
-committed.
+`V3-M1` is **ready to plan**, not open. Do not implement it until its separate
+task card is committed. It must retain M0's no-v2-edit, no-protected-data, and
+Trace-first boundaries.
 
 ### 20.5 Model and effort routing
 
