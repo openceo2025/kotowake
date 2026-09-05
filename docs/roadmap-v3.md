@@ -1,5 +1,11 @@
 # KOTOWAKE v3 Roadmap — 論理対話システムへの段階的ゴール設定
 
+> **Status (2026-09-05): historical v2-improvement roadmap.** This file records
+> the path that produced the existing rule/VSA experiments. Its old `v3` name
+> does not define the active V3 mathematical core. The current entry point is
+> [v3/README.md](v3/README.md); conflicting implementation instructions here
+> must not be followed for new V3 code.
+
 本書は、KOTOWAKE を「全ターン自然言語の論理対話システム」へ到達させるための
 段階的ゴール設定と、各ゴールの開発環境割り当てを定める。
 

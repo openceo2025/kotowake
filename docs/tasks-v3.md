@@ -1,5 +1,10 @@
 # KOTOWAKE 今後の開発方針と実行タスク v3
 
+> **Status (2026-09-05): historical v2-improvement task board.** The `v3` in
+> this filename predates the new mathematical-core architecture. Do not resume
+> these P4 tasks as current V3 work. Start at [v3/README.md](v3/README.md) and
+> use [v3/tasks.md](v3/tasks.md).
+
 作成日: 2026-08-11
 
 基準コミット: `f350e4c`（M1完了時点）

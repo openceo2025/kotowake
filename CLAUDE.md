@@ -1,5 +1,11 @@
 # CLAUDE.md — KOTOWAKE 設計思想と実装方針
 
+> **V3 active note (2026-09-05):** `src/kotowake/v3/` の新規開発では、
+> [docs/v3/README.md](docs/v3/README.md) と
+> [docs/v3/mathematical-core.md](docs/v3/mathematical-core.md) を優先する。
+> 本書の既存本文は v2 の設計思想・比較基準として保持し、V3 の数理契約を
+> 実装中に再解釈してはならない。
+
 このファイルは KOTOWAKE の開発における**設計判断の根拠**と**実装の規約**を定める。
 プロジェクトの目的・要求仕様は [AGENTS.md](AGENTS.md) が正である。本書は AGENTS.md を
 繰り返さず、「なぜそう作るか」「具体的にどう作るか」を定義する。両者が矛盾した場合は

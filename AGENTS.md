@@ -1,5 +1,12 @@
 # AGENTS.md
 
+> **Active V3 directive (2026-09-05):** New mathematical-core work is governed
+> by [docs/v3/README.md](docs/v3/README.md) and §20 of this file. Existing v2
+> source, evaluations, and §0-19 remain the protected comparison baseline.
+> Do not continue the historical `docs/roadmap-v3.md` as though it were the new
+> V3 architecture. The only open implementation task is
+> [V3-M0](docs/v3/tasks/V3-M0.md).
+
 ## Project Name
 
 Project name: KOTOWAKE
@@ -1662,3 +1669,108 @@ Authoritative artifacts:
 `examples/blind_v4/kotowake-blind-v4-20260811-v1.manifest.json`,
 `examples/blind_v4/blind-v4.public.metadata.json`, and
 `docs/evaluation/blind-v4/receipts/`.
+
+## 20. Active V3 Mathematical-Core Directive (2026-09-05)
+
+This section supersedes older implementation-priority statements for all new
+work under `src/kotowake/v3/`. Sections 0-19 remain binding for safety,
+evaluation custody, and the historical v2 baseline.
+
+### 20.1 Why V3 exists
+
+The current rule-only product route is locally demonstrable but failed the
+bounded blind-v4 release gate. Extending the 3,000-line rule converter is not
+the next architecture. V3 rebuilds the semantic core as a typed probabilistic
+factor graph while retaining inspectable meaning and Trace.
+
+```text
+Japanese utterances
+  -> N-best typed meaning graphs
+  -> validated factors over typed variables
+  -> exact marginal inference
+  -> answer, contradiction, or clarification
+  -> factor-grounded Trace and Japanese response
+```
+
+The v2 code and local chat at commit
+`b641a539882f7ecb8d99cad09ac5d0cadbd6db22` remain an immutable comparison
+baseline. V3 work is isolated in `src/kotowake/v3/`, `tests/v3/`, and
+`docs/v3/` until an explicit adapter milestone.
+
+### 20.2 Normative documents and precedence
+
+For V3, follow:
+
+```text
+1. AGENTS.md safety and data-custody rules, including this section
+2. docs/v3/mathematical-core.md
+3. docs/v3/tasks.md
+4. the single OPEN card under docs/v3/tasks/
+5. docs/v3/low-effort-playbook.md
+6. older v2 documents as history only
+```
+
+If they disagree, stop and request a Sol/high contract review. Do not resolve a
+contract conflict inside implementation code.
+
+### 20.3 Fixed mathematical boundaries
+
+```text
+typed role-filler binding     directional; subject/object swaps differ
+role-bound sibling aggregate commutative after roles and paths are preserved
+factor product                commutative; factor internals remain typed
+IF, ownership, scope, time    directional or ordered, never bags
+negation                      swaps positive/negative evidence coordinates
+truth uncertainty             distribution over N/T/F/B evidence states
+query answer                  normalized marginal distribution
+identity                      same-sort equality only
+concept relation              membership or inclusion, never string equality
+```
+
+Surface strings are observations, not semantic IDs. Vector similarity proposes
+or ranks candidates; it never determines type validity or truth. Contradiction
+is a representable evidence state and must not trigger logical explosion.
+
+### 20.4 Current task and write boundary
+
+Only `V3-M0` is OPEN. Its complete contract and allowlist are in
+`docs/v3/tasks/V3-M0.md`. In summary, M0 adds standard-library-only immutable
+types, canonical role bindings, same-sort equality, four evidence states,
+`Belief4`, and factor provenance metadata.
+
+M0 MUST NOT edit v2 source, parse Japanese, implement vector learning or a
+solver, access evaluation data, add dependencies, or modify the chat UI. Its
+implementer reports `READY_FOR_REVIEW`; a separate reviewer accepts it.
+
+Do not begin M1 until M0 is independently accepted and an M1 task card is
+committed.
+
+### 20.5 Model and effort routing
+
+```text
+mathematical contract or milestone acceptance : gpt-5.6-sol / high
+fixed-contract implementation                  : gpt-5.6-terra / medium
+solver numerics or Japanese boundary            : gpt-5.6-terra / high
+mechanical fixtures, serializers, reports       : gpt-5.6-luna / medium
+same work when only Sol is available            : gpt-5.6-sol / medium
+independent contract review                     : separate gpt-5.6-sol / high
+```
+
+Sol/low and Luna at any effort may not choose or change mathematical semantics.
+They may perform only mechanically specified work. A lower-effort agent stops
+if a new type, operator, tolerance, normalization, threshold, expected result,
+or v2 edit appears necessary.
+
+### 20.6 Verification
+
+Use WSL2, never Windows Python:
+
+```powershell
+wsl.exe -d Ubuntu-22.04 --cd /mnt/c/dev/kotowake -- .venv/bin/python -m pytest -q tests/v3
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-all-wsl.ps1
+git diff --check
+git diff --name-only
+```
+
+Passing tests does not authorize the next milestone, a product-default change,
+a release claim, or access to protected evaluation data.

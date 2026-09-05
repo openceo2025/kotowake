@@ -1,5 +1,9 @@
 # KOTOWAKE v2 Architecture
 
+> **Status (2026-09-05): v2 comparison baseline.** This document remains the
+> contract for existing v2 behavior. New V3 mathematical-core work is governed
+> by [v3/README.md](v3/README.md) and must not silently alter this baseline.
+
 この文書は、新構想における KOTOWAKE の主要アーキテクチャを定義する。
 AGENTS.md と CLAUDE.md の v2 方針は本書を参照する。
 

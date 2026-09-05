@@ -16,10 +16,24 @@
 
 - 要求仕様・プロジェクト思想: [AGENTS.md](AGENTS.md)
 - 設計思想・実装方針: [CLAUDE.md](CLAUDE.md)
+- V3開発の入口: [docs/v3/README.md](docs/v3/README.md)
+- V3数理契約: [docs/v3/mathematical-core.md](docs/v3/mathematical-core.md)
+- V3実装タスク: [docs/v3/tasks.md](docs/v3/tasks.md)
 - v2 アーキテクチャ: [docs/architecture-v2.md](docs/architecture-v2.md)
 - v2 Phase 3 総括: [docs/phase3-summary-v2.md](docs/phase3-summary-v2.md)
 - Git運用: [docs/git-workflow.md](docs/git-workflow.md)
 - JIRテキスト形式の文法: [docs/jir-format.md](docs/jir-format.md)
+
+## 現在の二つの系統
+
+```text
+v2: 既存の rule_only ローカルチャットと評価履歴。比較基準として保持する。
+V3: 型付き意味グラフ + 四値確率因子グラフを、新しい名前空間で段階実装する。
+```
+
+新規の数理コア開発はV3側で行う。V3を通すためにv2の規則変換器へ語彙や
+例外規則を足してはならない。現在の単一実装タスクはV3-M0であり、製品の
+既定経路はまだ変更しない。
 
 ## v2 方針
 
