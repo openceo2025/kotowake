@@ -1,7 +1,37 @@
-"""Standard-library-only typed semantics and evidence primitives for V3."""
+"""Standard-library-only typed semantics, factors, and exact inference for V3."""
 
 from .evidence import Belief4, EvidenceState, join_states, negate_state
-from .factors import FactorMode, FactorOrigin
+from .factors import (
+    DependentFactorGroupError,
+    DuplicateEvidenceAtom,
+    DuplicateFactorId,
+    DuplicateVariableId,
+    FactorGraph,
+    FactorGraphError,
+    FactorMode,
+    FactorOrigin,
+    FactorShapeMismatch,
+    TableFactor,
+    UnknownVariable,
+)
+from .inference import (
+    InferenceError,
+    NoConsistentAssignment,
+    NumericalInferenceError,
+    StateSpaceTooLarge,
+    UnknownQuery,
+    infer_exact,
+)
+from .results import (
+    FactorUse,
+    InferenceResult,
+    InferenceTrace,
+    MarginalContribution,
+    Posterior,
+    Query,
+    TruthQuery,
+    ValueQuery,
+)
 from .types import (
     Atom,
     Binding,
@@ -22,30 +52,58 @@ from .types import (
     VarId,
     VariableRef,
 )
+from .variables import AssignmentValue, EvidenceVar, GraphVar, ValueVar
 
 __all__ = [
     "Atom",
+    "AssignmentValue",
     "Belief4",
     "Binding",
     "ConstantRef",
+    "DependentFactorGroupError",
+    "DuplicateEvidenceAtom",
+    "DuplicateFactorId",
+    "DuplicateVariableId",
     "EvidenceState",
+    "EvidenceVar",
     "FactorId",
+    "FactorGraph",
+    "FactorGraphError",
     "FactorMode",
     "FactorOrigin",
+    "FactorShapeMismatch",
+    "FactorUse",
+    "GraphVar",
+    "InferenceError",
+    "InferenceResult",
+    "InferenceTrace",
     "Literal",
+    "MarginalContribution",
+    "NoConsistentAssignment",
+    "NumericalInferenceError",
     "Polarity",
+    "Posterior",
     "PredicateId",
     "PredicateSignature",
+    "Query",
     "RoleId",
     "RoleSpec",
     "SortDef",
     "SortId",
     "SourceId",
+    "StateSpaceTooLarge",
     "SymbolId",
+    "TableFactor",
     "Term",
+    "TruthQuery",
     "TypedEquality",
+    "UnknownQuery",
+    "UnknownVariable",
     "VarId",
+    "ValueQuery",
+    "ValueVar",
     "VariableRef",
+    "infer_exact",
     "join_states",
     "negate_state",
 ]
