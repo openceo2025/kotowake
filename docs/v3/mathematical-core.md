@@ -1,6 +1,6 @@
 # KOTOWAKE V3 Mathematical Core Contract
 
-Status: normative, version `v3-math-core.2` (2026-09-05)
+Status: normative, version `v3-math-core.3` (2026-09-06)
 
 This document fixes the meaning of the first V3 implementation. The key words
 MUST, MUST NOT, SHOULD, and MAY are normative. A coding agent may implement this
@@ -179,6 +179,131 @@ license a bag of words or universal word-order invariance.
 
 Vector representations are candidate-search and ranking machinery. They MUST
 NOT be the final authority for type validity, equality, negation, or truth.
+
+### 5.5 Fixed M2 role-binding experiment
+
+M2 is a bounded representation experiment, not a learned language model and
+not an extension of M1 inference. It encodes only a validated M0 `Atom` whose
+bindings contain `ConstantRef` values. `VariableRef`, `Literal`, evidence,
+negation, rules, paths, scope, time, factor potentials, queries, and dialogue
+state are deliberately outside M2. An unsupported term fails closed; it is not
+silently stringified or embedded.
+
+M2 further restricts its input to two through seven required roles from its
+fixed registry, each with one `ConstantRef` of the registry's one shared sort.
+Optional, missing, unknown, duplicate, or non-constant bindings are outside
+the experiment. This gives both arms the same defined recovery question; it
+does not redefine the broader M0 `Atom` contract.
+
+The experiment has two arms, the same synthetic atoms, the same candidate
+pools, seeds `(0, 1, 2)`, and the same encoded-atom budget of exactly 4,096
+real binary64 scalars. No arm trains, tunes, or learns a parameter. The
+"train" fixture partition exists only to establish a shared known-token pool;
+the held-out partition measures new combinations of those same opaque tokens.
+It is not evidence of language generalization.
+
+Every vector key is a typed opaque token:
+
+```text
+(predicate, PredicateId)
+(role, RoleId)
+(constant, SortId, SymbolId)
+(predicate_slot, fixed singleton)
+```
+
+Namespaces are part of identity. Thus a `RoleId`, `PredicateId`, and `SymbolId`
+with the same printable value are three different tokens. Registry order may
+use the complete wrapper values for deterministic storage, but code generation
+MUST NOT inspect substrings, characters, morphology, Japanese text, or lexical
+similarity. There is no opaque-ID-renaming invariance requirement for vector
+payloads; only reproducibility under the same registry and seed is required.
+
+#### M2-A: exact tensor-product reference arm
+
+The reference arm has seven role slots and one predicate slot:
+
+```text
+role slots       7
+predicate slot   1
+slot count       S = 8
+filler dimension F = 512
+payload          F * S = 4,096 real binary64 scalars
+```
+
+For each seed, one deterministic permutation of all 512 coordinate indexes
+assigns every registered predicate or constant token a different one-hot vector
+`e_s(k)` in `R^512`: make the canonical sequence of all predicate tokens, then
+all constant tokens, and map its ordinal to the same ordinal of that one
+permutation. Its exact local seed is the unsigned big-endian value of the first
+eight bytes of `SHA-256(ASCII("v3-m2-tpr.1|{seed}"))`; instantiate
+`random.Random` with that integer, shuffle `list(range(512))`, and use no
+process-global randomness. The role basis is the fixed eight-dimensional one-hot basis,
+with predicate in slot 0 and the seven role IDs in canonical `RoleId.value`
+order in slots 1 through 7.
+For an atom, the row-major `512 x 8` matrix is exactly:
+
+```text
+M = e_s(predicate) outer r_pred
+  + sum_i e_s(filler_i) outer r(role_i)
+```
+
+The left axis is filler/predicate and the right axis is role. The reverse
+`r(role) outer e_s(filler)` has shape `8 x 512` and is not an encoding of the
+same object. Contracting the stored matrix with a registered role basis must
+recover the exact one-hot filler code without cross-talk. Because an M0 `Atom`
+has one binding per role, the sum is commutative only after these directed
+outer products have been formed.
+
+#### M2-B: legacy phase-VSA comparison arm
+
+The comparison arm reproduces only the old phase-VSA algebra in a new V3
+module. It MUST NOT import `src/kotowake/vector/`, `AstEncoder`, `Codebook`,
+JIR, or any old ranker. It has 2,048 complex coordinates, hence exactly 4,096
+real binary64 scalars. A deterministic SHA-256 counter stream maps each typed
+opaque token and seed to a unit-phasor code `c_s(k)`. For coordinate `d`, hash
+the ASCII bytes of
+`"v3-m2-phase-vsa.1|{seed}|{namespace}|{ordinal}|{d}"`; interpret
+the first eight digest bytes as an unsigned big-endian integer, divide by
+`2**64`, multiply by `math.tau`, and use `(cos(angle), sin(angle))`.
+
+The namespace is exactly one of `predicate`, `role`, `constant`, and
+`predicate_slot`; its ordinal is its zero-based index in the canonical registry
+sequence, except for the singleton predicate slot whose ordinal is `0`.
+Namespace is included in the hash, so equal ordinals in separate namespaces are
+not equal tokens.
+
+```text
+bind(a, b) = componentwise complex multiplication
+unbind(h, a) = h * conjugate(a)
+h = bind(c_s(predicate), c_s(predicate_slot))
+  + sum_i bind(c_s(filler_i), c_s(role_i))
+```
+
+Components are bundled in canonical token order so input binding permutations
+produce byte-identical payloads. Candidate recovery uses normalized real
+Hermitian similarity after unbinding and is an approximate diagnostic: bundled
+terms create cross-talk. `bind(a, b) == bind(b, a)` in this arm. Typed
+role-labelled atom encodings can still distinguish a role swap, but the binary
+binding itself is not directional and cannot qualify as the directional M3
+role-binding representation.
+
+#### M2 measurements and authority boundary
+
+Both arms must report raw per-seed counts for byte-exact binding permutation
+invariance, role-swap separation, predicate and filler unique-top-1 recovery,
+correct-item margin, serialized round-trip, and separate-process
+reproducibility. Tensor contraction error is also reported. A tie is a failed
+top-1 recovery, never a lexical-order answer. Cosine, norm, margin, and
+unbinding are measurements only: they MUST NOT become a truth value,
+probability, evidence state, factor potential, missing-premise decision, or
+Japanese answer.
+
+The tensor arm is eligible for later candidate-search use only if every fixed
+M2 hard gate passes at every seed. If it fails, M2 is blocked; the phase-VSA
+arm is not an automatic fallback. The implementation task only records its
+measurements as `ready for independent review`. A separate Sol/high review
+accepts or rejects M2 and decides whether its eligible tensor representation
+may be used in M3.
 
 ## 6. Four evidence states
 

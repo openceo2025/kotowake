@@ -1,6 +1,6 @@
 # Low-effort Agent Playbook for KOTOWAKE V3
 
-Status: active execution procedure (2026-09-05)
+Status: active execution procedure (2026-09-06)
 
 This playbook lets a lower-effort coding agent implement a closed task without
 being asked to make architecture or mathematical decisions.
@@ -141,9 +141,17 @@ result report and say only ready for independent review, not accepted.
 
 ## 10. Current handoff
 
-V3-M1 is accepted. There is no implementation task open until the next task
-card is separately committed. A coding agent must not infer that M1 acceptance
-authorizes M2, vector code, or Japanese parsing.
+V3-M1 is accepted. **V3-M2 is the only open implementation task**:
+[V3-M2.md](tasks/V3-M2.md). A Terra/medium implementation agent must read its
+fixed API, scalar budget, deterministic token-code formulas, synthetic corpus,
+hard gates, and write allowlist before touching code. It may not choose an arm,
+change an expected result, or begin M3. Luna/medium is limited to an explicitly
+assigned mechanical subtask; it is not the sole M2 implementer or reviewer.
+
+M2 is a synthetic representation measurement, not vector code for Japanese
+parsing. It must not import v2/vector/JIR code, access evaluation artifacts, or
+make vector scores decide truth, probability, evidence, a factor, type validity,
+a clarification, or an answer.
 
 The M1 decisions remain fixed for all later work:
 

@@ -1,11 +1,12 @@
 # AGENTS.md
 
-> **Active V3 directive (2026-09-05):** New mathematical-core work is governed
+> **Active V3 directive (2026-09-06):** New mathematical-core work is governed
 > by [docs/v3/README.md](docs/v3/README.md) and §20 of this file. Existing v2
 > source, evaluations, and §0-19 remain the protected comparison baseline.
 > Do not continue the historical `docs/roadmap-v3.md` as though it were the new
-> V3 architecture. V3-M0 is accepted and V3-M1 is OPEN under the committed
-> [M1 task card](docs/v3/tasks/V3-M1.md) and `v3-math-core.2` contract.
+> V3 architecture. V3-M0 and V3-M1 are accepted. V3-M2 is OPEN only under the
+> committed [M2 task card](docs/v3/tasks/V3-M2.md) and the `v3-math-core.3`
+> contract.
 
 ## Project Name
 
@@ -1747,8 +1748,16 @@ adapters, and UI remain outside M1.
 The fixed safety decisions are: domain and scope order are table semantics;
 duplicate dependence groups fail closed; a tied posterior has
 `map_value=None`; `B` is a valid evidence state; and only an all-zero-weight
-graph raises `NoConsistentAssignment`. Do not begin M2 until its separate
-experiment card and numerical contract are committed.
+graph raises `NoConsistentAssignment`.
+
+`V3-M2` is **OPEN** only under `docs/v3/tasks/V3-M2.md` and the fixed
+`v3-math-core.3` experiment. It compares a 4,096-real-scalar exact TPR
+reference with a 4,096-real-scalar phase-VSA baseline on a synthetic typed
+corpus. It may not parse Japanese, learn, use identifier spelling, access v2
+or evaluation data, alter M1, or turn a vector score into truth, probability,
+evidence, factor potential, type validity, a question, or an answer. Passing
+the card produces `ready for independent review`, not M2 acceptance or M3
+authorization.
 
 ### 20.5 Model and effort routing
 

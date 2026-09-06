@@ -1,6 +1,6 @@
 # KOTOWAKE V3 Implementation Roadmap
 
-Status: active task board (2026-09-05)
+Status: active task board (2026-09-06)
 
 This roadmap implements [mathematical-core.md](mathematical-core.md). It does
 not authorize skipping a milestone merely because a later component is easy to
@@ -25,7 +25,7 @@ accuracy and not production authorization.
 |---|---|---|---|
 | V3-M0 | typed meaning objects and four-state belief | **ACCEPTED** | Terra/medium or Sol/medium |
 | V3-M1 | finite-domain exact factor solver | **ACCEPTED** | independent Sol/high review |
-| V3-M2 | role-binding representation comparison | queued | Terra/high |
+| V3-M2 | fixed role-binding representation comparison | **OPEN** | Terra/medium |
 | V3-M3 | Japanese to N-best typed meaning graphs | queued | Terra/high |
 | V3-M4 | dialogue state, reference, and clarification policy | queued | Terra/high |
 | V3-M5 | v2 adapters and local chat UI integration | queued | Terra/medium |
@@ -75,15 +75,19 @@ closed, and `B` remains distinct from an unsatisfiable graph.
 
 ## 5. V3-M2 — Role-binding experiment
 
-Entry condition: M1 accepted and an M2 experiment card committed. M2 remains
-queued until its fixed experiment contract is committed.
+Active card: [tasks/V3-M2.md](tasks/V3-M2.md)
 
-Compare at least a tensor-product representation and the existing VSA baseline
-on generated role-binding tasks. The same typed atoms, seeds, train/eval splits,
-budgets, and metrics must be shared. Measure permutation invariance, role-swap
-separation, filler recovery, and reproducibility.
+M1 is accepted and the fixed M2 experiment contract is committed. M2 may now
+be implemented only within that card's write allowlist and stop rules.
 
-The result chooses candidate-search machinery only. It cannot redefine truth,
+Compare its exact tensor-product reference and phase-VSA baseline on generated
+role-binding tasks. The same typed atoms, seeds, train/eval splits, 4,096-real
+scalar budget, and metrics are fixed. Measure permutation invariance, role-swap
+separation, filler recovery, serialization, and reproducibility.
+
+The implementation measures candidate-search representations only. A separate
+Sol/high review may decide whether an eligible tensor representation can serve
+later candidate search; M2 itself cannot select a winner or redefine truth,
 equality, factor semantics, or Trace.
 
 ## 6. V3-M3 — Japanese semantic boundary

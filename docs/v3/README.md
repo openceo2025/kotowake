@@ -1,6 +1,6 @@
 # KOTOWAKE V3 — Start Here
 
-Status: active development directive (2026-09-05)
+Status: active development directive (2026-09-06)
 
 KOTOWAKE V3 is a typed probabilistic semantic-equation solver. It keeps the
 inspectable JIR/AST/Trace discipline of v2, but rebuilds the mathematical core
@@ -69,8 +69,12 @@ factor solver, posterior, and aggregate inference Trace. This bounded result
 does not expand V3 into Japanese parsing, rule compilation, vector learning,
 dialogue UI, approximate inference, or model training.
 
-M2 is not open until a separately reviewed experiment card fixes its vector
-representation, budget, synthetic fixtures, measurements, and stop rules.
+[V3-M2](tasks/V3-M2.md) is **OPEN**. It is a fixed, standard-library-only
+role-binding experiment: an exact tensor-product reference and a phase-VSA
+comparison baseline receive the same opaque typed synthetic atoms, scalar
+budget, seeds, candidate pools, and hard gates. It does not parse Japanese,
+learn, infer truth, or modify M1. Passing M2 can only make it ready for a
+separate Sol/high review; it cannot authorize M3.
 
 ## 4. Non-negotiable boundaries
 
@@ -99,8 +103,8 @@ Use the smallest model that is authorized to make the required decision:
 | Serializers, fixtures, reports, exact mechanical edits | `gpt-5.6-luna`, medium | no |
 | Independent contract review | separate `gpt-5.6-sol`, high | review only |
 
-If only Sol is available, use Sol/medium for M0 and M1 implementation. Do not
-use Sol/low or Luna as the sole designer or approver of M0/M1 semantics.
+If only Sol is available, use Sol/medium for fixed-card implementation. Do not
+use Sol/low or Luna as the sole designer or approver of milestone semantics.
 
 ## 6. Official environment
 
