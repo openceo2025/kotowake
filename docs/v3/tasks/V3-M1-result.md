@@ -1,6 +1,6 @@
 # V3-M1 Result — Finite-Domain Exact Factor Solver
 
-Status: ready for independent review
+Status: **ACCEPTED** (independent review, 2026-09-06)
 
 Task card: [V3-M1.md](V3-M1.md)
 
@@ -32,9 +32,9 @@ rename invariance, Trace completeness, and validation failures.
 ## Measured verification
 
 ```text
-V3 targeted tests              184 passed
-V3 core compileall             passed
-full WSL2 suite                1779 passed, 2 known SWIG deprecation warnings
+V3 targeted tests               185 passed
+V3 core compileall              passed
+full WSL2 suite                1780 passed, 2 known SWIG deprecation warnings
 git diff --check               passed
 allowlist check                passed; only M1 allowed paths changed
 protected artifacts accessed   no
@@ -64,3 +64,31 @@ Contract changed: no.
 
 Stop condition reached: no.
 Implementation commit SHA: `a1f61ee`.
+
+## Independent acceptance review
+
+The acceptance review compared the M1 implementation with every fixed behavior
+in `V3-M1.md` and `v3-math-core.2`, then reran the targeted and full WSL2
+suites. It confirmed the public API, row-major table semantics, stable
+log-space enumeration, tie handling, `B`/unsatisfiability separation,
+dependence-group rejection, state-limit-before-enumeration, and aggregate
+Trace contract.
+
+The review initially found a test-matrix gap rather than an implementation
+defect: required tuple fields did reject lists in code, but several of those
+rejections lacked regression tests. The acceptance patch adds only the missing
+tests for `TableFactor.log_potential`, `FactorGraph.factors`, both `Posterior`
+tuples, `FactorUse.scope`, both `InferenceTrace` tuples, and a same-ID,
+same-sort, different-domain `ValueQuery`. No source behavior, numerical
+expectation, tolerance, dependency, v2 path, or protected artifact changed.
+
+```text
+independent targeted review    185 passed
+full WSL2 suite                1780 passed, 2 known SWIG deprecation warnings
+git diff --check               passed
+changed paths                  M1 allowlist only
+```
+
+M1 is accepted as a bounded finite-factor solver. This does not establish
+Japanese understanding, factor compilation, approximate inference, dialogue
+policy, product readiness, or permission to access protected evaluation data.

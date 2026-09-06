@@ -145,6 +145,48 @@ def test_posterior_rejects_invalid_domains_and_probabilities(
         Posterior(VarId("var.answer"), domain, probabilities)  # type: ignore[arg-type]
 
 
+def test_result_objects_reject_lists_for_every_required_tuple() -> None:
+    first = SymbolId("symbol.first")
+    second = SymbolId("symbol.second")
+    variable = ValueVar(VarId("var.answer"), SortId("sort.answer"), (first, second))
+    origin = FactorOrigin(SourceId("source.one"), FactorMode.OBSERVATIONAL, "group.one")
+    factor_use = FactorUse(FactorId("factor.one"), (variable.id,), origin)
+    contributions = (
+        MarginalContribution(first, 0.0, 1.0, 1),
+        MarginalContribution(second, -math.inf, 0.0, 0),
+    )
+    posterior = Posterior(variable.id, variable.domain, (1.0, 0.0))
+
+    with pytest.raises(TypeError):
+        Posterior(variable.id, list(variable.domain), (1.0, 0.0))  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        Posterior(variable.id, variable.domain, [1.0, 0.0])  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        FactorUse(factor_use.factor_id, [variable.id], origin)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        InferenceTrace(
+            ValueQuery(variable),
+            variable.id,
+            posterior,
+            [factor_use],  # type: ignore[arg-type]
+            contributions,
+            2,
+            1,
+            0.0,
+        )
+    with pytest.raises(TypeError):
+        InferenceTrace(
+            ValueQuery(variable),
+            variable.id,
+            posterior,
+            (factor_use,),
+            list(contributions),  # type: ignore[arg-type]
+            2,
+            1,
+            0.0,
+        )
+
+
 def test_trace_validates_local_result_relationships_and_reasoning_modes() -> None:
     first = SymbolId("symbol.first")
     second = SymbolId("symbol.second")

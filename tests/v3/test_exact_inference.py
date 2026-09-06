@@ -143,6 +143,9 @@ def test_exact_solver_rejects_invalid_entry_arguments_and_unknown_value_query() 
     missing = ValueVar(x.id, SortId("sort.other"), x.domain)
     with pytest.raises(UnknownQuery):
         infer_exact(graph, ValueQuery(missing), max_assignments=2)
+    different_domain = ValueVar(x.id, x.sort, tuple(reversed(x.domain)))
+    with pytest.raises(UnknownQuery):
+        infer_exact(graph, ValueQuery(different_domain), max_assignments=2)
     with pytest.raises(UnknownQuery):
         infer_exact(graph, TruthQuery(evidence_atom("missing")), max_assignments=2)
 

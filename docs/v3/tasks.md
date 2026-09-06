@@ -24,7 +24,7 @@ accuracy and not production authorization.
 | Milestone | Purpose | Status | Default implementer |
 |---|---|---|---|
 | V3-M0 | typed meaning objects and four-state belief | **ACCEPTED** | Terra/medium or Sol/medium |
-| V3-M1 | finite-domain exact factor solver | **OPEN** | Terra/high or Sol/medium |
+| V3-M1 | finite-domain exact factor solver | **ACCEPTED** | independent Sol/high review |
 | V3-M2 | role-binding representation comparison | queued | Terra/high |
 | V3-M3 | Japanese to N-best typed meaning graphs | queued | Terra/high |
 | V3-M4 | dialogue state, reference, and clarification policy | queued | Terra/high |
@@ -52,12 +52,12 @@ M0.
 
 ## 4. V3-M1 — Exact finite-domain solver
 
-Active card: [tasks/V3-M1.md](tasks/V3-M1.md)
+Accepted card: [tasks/V3-M1.md](tasks/V3-M1.md)
 
-Entry condition satisfied: M0 is accepted and the Sol/ultra M1 contract is
-fixed in `v3-math-core.2` and the active task card.
+Accepted after separate contract review. The measured result is
+[V3-M1-result.md](tasks/V3-M1-result.md).
 
-Planned deliverables:
+Delivered scope:
 
 - distinct `ValueVar` and `EvidenceVar` domains;
 - table factors stored as log potentials;
@@ -75,7 +75,8 @@ closed, and `B` remains distinct from an unsatisfiable graph.
 
 ## 5. V3-M2 — Role-binding experiment
 
-Entry condition: M1 accepted and an M2 experiment card committed.
+Entry condition: M1 accepted and an M2 experiment card committed. M2 remains
+queued until its fixed experiment contract is committed.
 
 Compare at least a tensor-product representation and the existing VSA baseline
 on generated role-binding tasks. The same typed atoms, seeds, train/eval splits,

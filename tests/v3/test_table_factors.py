@@ -65,6 +65,8 @@ def test_table_factor_rejects_invalid_local_structure_and_cells() -> None:
     with pytest.raises(TypeError):
         TableFactor(FactorId("factor.one"), [variable], (0.0,), valid_origin)  # type: ignore[arg-type]
     with pytest.raises(TypeError):
+        TableFactor(FactorId("factor.one"), (variable,), [0.0], valid_origin)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
         TableFactor(FactorId("factor.one"), (SymbolId("not.var"),), (0.0,), valid_origin)  # type: ignore[arg-type]
     with pytest.raises(ValueError):
         TableFactor(FactorId("factor.one"), (variable, variable), (0.0,), valid_origin)
@@ -151,6 +153,8 @@ def test_graph_rejects_wrong_member_wrappers_and_zero_arity_shape() -> None:
     x = value_var("x")
     with pytest.raises(TypeError):
         FactorGraph([x], ())  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        FactorGraph((x,), [])  # type: ignore[arg-type]
     with pytest.raises(TypeError):
         FactorGraph((x,), ("not.factor",))  # type: ignore[arg-type]
     with pytest.raises(FactorShapeMismatch):

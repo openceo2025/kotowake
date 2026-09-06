@@ -1738,17 +1738,17 @@ is a representable evidence state and must not trigger logical explosion.
 canonical role bindings, same-sort equality, four evidence states, `Belief4`,
 and factor provenance metadata are now present under `src/kotowake/v3/`.
 
-`V3-M1` is **OPEN**. Implement only
-`docs/v3/tasks/V3-M1.md` against `v3-math-core.2`. The task is a
-standard-library finite-table solver with exact enumeration in log space. It
-must retain M0's no-v2-edit, no-protected-data, and Trace-first boundaries.
-Rule/Japanese compilation, approximate inference, thresholds, clarification,
-serialization, adapters, and UI are outside M1.
+`V3-M1` is **ACCEPTED** after independent review. Its standard-library
+finite-table solver is fixed under `v3-math-core.2`; it retains M0's
+no-v2-edit, no-protected-data, and Trace-first boundaries. Rule/Japanese
+compilation, approximate inference, thresholds, clarification, serialization,
+adapters, and UI remain outside M1.
 
 The fixed safety decisions are: domain and scope order are table semantics;
 duplicate dependence groups fail closed; a tied posterior has
 `map_value=None`; `B` is a valid evidence state; and only an all-zero-weight
-graph raises `NoConsistentAssignment`.
+graph raises `NoConsistentAssignment`. Do not begin M2 until its separate
+experiment card and numerical contract are committed.
 
 ### 20.5 Model and effort routing
 

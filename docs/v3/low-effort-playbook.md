@@ -139,10 +139,13 @@ and report the smallest precise contract question. End with the prescribed
 result report and say only ready for independent review, not accepted.
 ```
 
-## 10. Current M1 handoff
+## 10. Current handoff
 
-The single open task is [tasks/V3-M1.md](tasks/V3-M1.md). For the whole
-milestone, use Terra/high or Sol/medium. The implementing model does not decide:
+V3-M1 is accepted. There is no implementation task open until the next task
+card is separately committed. A coding agent must not infer that M1 acceptance
+authorizes M2, vector code, or Japanese parsing.
+
+The M1 decisions remain fixed for all later work:
 
 ```text
 table axis order
@@ -168,5 +171,5 @@ all-zero-weight graphs raise NoConsistentAssignment
 there is no approximate fallback
 ```
 
-If implementation requires a different behavior, stop under section 7. Do not
-modify the task card or mathematical contract.
+If a later implementation requires a different behavior, stop under section 7.
+Do not modify the task card or mathematical contract.
