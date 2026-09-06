@@ -4,8 +4,8 @@
 > by [docs/v3/README.md](docs/v3/README.md) and §20 of this file. Existing v2
 > source, evaluations, and §0-19 remain the protected comparison baseline.
 > Do not continue the historical `docs/roadmap-v3.md` as though it were the new
-> V3 architecture. V3-M0 is accepted; V3-M1 is ready to plan but must not be
-> implemented until its own task card is committed.
+> V3 architecture. V3-M0 is accepted and V3-M1 is OPEN under the committed
+> [M1 task card](docs/v3/tasks/V3-M1.md) and `v3-math-core.2` contract.
 
 ## Project Name
 
@@ -1738,9 +1738,17 @@ is a representable evidence state and must not trigger logical explosion.
 canonical role bindings, same-sort equality, four evidence states, `Belief4`,
 and factor provenance metadata are now present under `src/kotowake/v3/`.
 
-`V3-M1` is **ready to plan**, not open. Do not implement it until its separate
-task card is committed. It must retain M0's no-v2-edit, no-protected-data, and
-Trace-first boundaries.
+`V3-M1` is **OPEN**. Implement only
+`docs/v3/tasks/V3-M1.md` against `v3-math-core.2`. The task is a
+standard-library finite-table solver with exact enumeration in log space. It
+must retain M0's no-v2-edit, no-protected-data, and Trace-first boundaries.
+Rule/Japanese compilation, approximate inference, thresholds, clarification,
+serialization, adapters, and UI are outside M1.
+
+The fixed safety decisions are: domain and scope order are table semantics;
+duplicate dependence groups fail closed; a tied posterior has
+`map_value=None`; `B` is a valid evidence state; and only an all-zero-weight
+graph raises `NoConsistentAssignment`.
 
 ### 20.5 Model and effort routing
 

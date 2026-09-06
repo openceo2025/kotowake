@@ -63,10 +63,15 @@ test pass. Record the conflict and return it for a Sol/high contract decision.
 accepted after independent review. Its measured result is
 [V3-M0-result.md](tasks/V3-M0-result.md).
 
-V3-M1 is ready to plan, but no implementation task is open yet. The future M1
-card must define the finite-domain solver without expanding V3 into Japanese
-parsing, vector learning, dialogue UI, approximate inference, or model
-training.
+[V3-M1](tasks/V3-M1.md) is now **OPEN** under the Sol/ultra-reviewed
+`v3-math-core.2` contract. It implements only the standard-library finite
+factor solver, posterior, and aggregate inference Trace. It does not expand V3
+into Japanese parsing, rule compilation, vector learning, dialogue UI,
+approximate inference, or model training.
+
+The implementation should use Terra/high (or Sol/medium when Terra is
+unavailable). Luna may handle only a separately bounded mechanical fixture or
+report; it may not choose solver semantics or accept the milestone.
 
 ## 4. Non-negotiable boundaries
 

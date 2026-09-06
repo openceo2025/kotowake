@@ -1,6 +1,6 @@
 # KOTOWAKE V3 Mathematical Core Contract
 
-Status: normative, version `v3-math-core.1` (2026-09-05)
+Status: normative, version `v3-math-core.2` (2026-09-05)
 
 This document fixes the meaning of the first V3 implementation. The key words
 MUST, MUST NOT, SHOULD, and MAY are normative. A coding agent may implement this
@@ -85,13 +85,18 @@ M1 adds two distinct variable kinds:
 
 ```text
 ValueVar(id, sort, domain: tuple[SymbolId, ...])
-EvidenceVar(id, atom, domain: (N, T, F, B))
+EvidenceVar(id, atom)
 GraphVar = ValueVar | EvidenceVar
 AssignmentValue = SymbolId | EvidenceState
 ```
 
 This separation prevents an entity value from being assigned to a truth-state
-variable. Empty domains and duplicate variable IDs are invalid.
+variable. A value domain is a non-empty, duplicate-free tuple whose declared
+order is retained as the corresponding factor-table axis. An evidence
+variable's domain is fixed, and only fixed, as `(N, T, F, B)`. A
+`FactorGraph` is the variable registry: variable IDs are unique across both
+kinds, and at most one `EvidenceVar` may refer to a given canonical `Atom`.
+Variables are canonicalized by `VarId.value`; domain order is never sorted.
 
 ## 4. Individuals, concepts, and equality
 
@@ -117,8 +122,11 @@ NameOf(entity=dog_1, name=name_1) # typed attribute relation
 Dog <= Mammal                     # concept inclusion
 ```
 
-`dog_1 = name_1` is a type error when `dog_1` has sort `Entity` and `name_1`
-has sort `Name`. A high embedding similarity cannot override this error.
+`dog_1 = name_1` is a type error when `dog_1` has sort `Entity` and
+`name_1` has sort `Name`. A high embedding similarity cannot override this
+error. M1 consumes already compiled finite tables. Concept-inclusion rules and
+the compiler that creates factors from `TypedEquality` or rules belong to a
+later task.
 
 ## 5. Role binding and vector representation
 
@@ -238,46 +246,77 @@ P(X join Y = z) = sum over x,y where x join y = z of P(X=x)P(Y=y)
 ```
 
 Factors with the same `dependence_group` MUST NOT be multiplied as independent
-copies of evidence.
+copies of evidence. M1 has no mathematically justified generic operator for
+combining such dependent factors. It therefore rejects a graph containing two
+or more factors with the same group. A caller must first represent correlated
+evidence as one explicit joint `TableFactor`. The group is a safety
+declaration, not an aggregation instruction.
 
 ## 8. Factor graph and exact inference
 
-M1 represents every factor with non-negative potential `psi`. Implementation
-uses `log(psi)`; impossible cells use negative infinity. Factor products become
-log-potential sums.
+M1 represents every factor with a non-negative potential `psi`.
+Implementation stores `log(psi)`; impossible cells use `-math.inf`.
+Factor products become log-potential sums.
 
 ```text
 TableFactor(
-  id,
+  id: FactorId,
   scope: tuple[VarId, ...],
   log_potential: tuple[float, ...],
   origin: FactorOrigin,
 )
+
+FactorGraph(
+  variables: tuple[GraphVar, ...],
+  factors: tuple[TableFactor, ...],
+)
 ```
 
-The number of cells MUST equal the product of the registered domain sizes in
-scope order. A factor MUST reject repeated variables, unregistered variables,
-NaN, positive infinity, and shape mismatches. Negative infinity is permitted
-only to represent a zero-potential cell.
+The responsibility boundary is fixed:
 
-Hard typed equality uses:
+- `TableFactor` validates its wrappers, tuple structure, duplicate scope
+  variables, and cells. A cell must be a built-in `float`, and it must be
+  finite or exactly `-math.inf`. Integers, booleans, NaN, and
+  `+math.inf` are invalid. Finite positive log potentials are valid.
+- `FactorGraph` owns the variable registry and therefore validates duplicate
+  variable IDs, duplicate evidence atoms, duplicate factor IDs, duplicate
+  dependence groups, unregistered scope variables, and table shape.
+- Variables and factors are canonicalized by their opaque ID values. A
+  factor's `scope`, every variable's `domain`, and the potential cells are
+  not reordered.
 
-```text
-psi_eq(x,y) = 1 if x == y, otherwise 0
-```
+The table is flat row-major in `scope` order; the final scope variable changes
+fastest. For domains of sizes `(d_0, ..., d_n)`, an assignment index is built
+left to right as `index = index * d_i + position_i`. A zero-arity factor is
+valid and has exactly one cell. A graph may have no factors, in which case its
+variables have an explicit uniform marginal; an `EvidenceVar` is not
+implicitly fixed to `N`.
 
-A soft equality factor, when explicitly requested, may use:
+Hard equality or any other deterministic relation may be represented by a
+caller-created table with zero log potential on allowed cells and
+`-math.inf` elsewhere. M1 does not provide a rule, equality, concept, or
+Japanese compiler, nor a generic soft-equality builder.
 
-```text
-psi_soft_eq(x,y) = exp(-lambda * indicator(x != y))
-```
+`infer_exact(graph, query, *, max_assignments)` is the only M1 inference
+entry point. Here “exact” means complete enumeration of a finite state space
+with no approximation, sampling, pruning, or silent algorithm switch. It does
+not claim exact real-number arithmetic: computation uses IEEE-754 binary64 in
+log space.
 
-The solver MUST compute normalized marginals over finite domains using stable
-log-sum-exp. It MUST expose an explicit `max_assignments` limit. Exceeding the
-limit raises `StateSpaceTooLarge`; it MUST NOT silently switch to approximation.
+`max_assignments` is a required keyword-only positive integer; booleans are
+invalid. The product of every registered domain size is computed before
+enumeration. A value greater than the limit raises `StateSpaceTooLarge`; a
+value equal to the limit is allowed.
 
-If every complete assignment has zero weight, return
-`NoConsistentAssignment`. The evidence state `B` alone is not this error.
+The solver enumerates variables in canonical registry order. For a complete
+assignment it rejects the assignment if any factor cell is `-math.inf`;
+otherwise it sums factor logs with `math.fsum`. Marginalization and
+normalization use stable log-sum-exp over finite weights. A non-finite result
+from finite inputs raises `NumericalInferenceError`.
+
+If every complete assignment has zero weight, the solver raises
+`NoConsistentAssignment`. The evidence state `B` is an ordinary domain
+value and alone is never this error.
 
 ## 9. Queries, ambiguity, and clarification
 
@@ -289,19 +328,33 @@ TruthQuery(atom)
 ValueQuery(variable)
 
 Posterior(
+  variable_id,
   domain,
   probabilities,
-  map_value,
-  entropy,
-  margin,
 )
 ```
 
-The posterior is the complete answer. MAP is only its leading candidate. A
-later policy may answer directly only when a separately versioned confidence
-contract is met. Otherwise it returns `NEEDS_CLARIFICATION` and identifies the
-variable whose resolution would most reduce uncertainty. Thresholds are policy,
-not solver semantics, and are not chosen in M0 or M1.
+For a `TruthQuery`, the graph resolves the single `EvidenceVar` whose atom
+equals the query atom. Zero matches are `UnknownQuery`; multiple matches are
+prevented when the graph is constructed. For a `ValueQuery`, the complete
+`ValueVar` supplied by the query must equal the registered variable with that
+ID. M1 does not infer a query target from identifier text.
+
+The posterior validates a non-empty, duplicate-free domain and a finite,
+non-negative probability tuple of the same length whose sum is within absolute
+tolerance `1e-12` of one. It exposes:
+
+```text
+maximizers = every domain value whose probability equals the exact maximum
+map_value  = the sole maximizer, or None when the maximum is tied
+entropy    = -sum(p * ln(p)), in natural-log nats, with 0 * ln(0) = 0
+margin     = largest probability minus second largest; 1.0 for a singleton
+```
+
+No approximate tie threshold and no identifier-order tie-break enter M1. The
+posterior is the complete answer. M1 reports ambiguity numerically but never
+chooses `NEEDS_CLARIFICATION`, a direct-answer threshold, or a Japanese
+response; those are later policy decisions.
 
 ## 10. Canonical dog-name example
 
@@ -330,16 +383,23 @@ posterior must be identical up to the same renaming.
 
 ## 11. Trace contract
 
-Every result MUST retain:
+Successful M1 inference returns an immutable `InferenceResult(posterior,
+trace)`. The trace MUST contain:
 
-- the query and returned distribution;
-- factor IDs used in inference;
-- each factor's source and mode;
-- relevant assignments or contributions;
-- whether reasoning was deductive, observational, probabilistic, or abductive;
-- uncertainty, conflict, and any clarification decision.
+- the query, resolved variable ID, and returned posterior;
+- every factor exactly once in `FactorId.value` order;
+- for every factor, its ID, scope, source, mode, and dependence group;
+- for every query-domain value, its unnormalized log marginal, normalized
+  probability, and number of feasible complete assignments;
+- total complete-assignment count, finite-assignment count, and log partition;
+- the fixed algorithm identifier `exact_enumeration.v1`;
+- the unique reasoning modes, deterministically ordered by enum value.
 
-The renderer may verbalize only information present in this Trace.
+The trace is aggregate: M1 does not retain a potentially huge list of every
+complete assignment. `NoConsistentAssignment` retains the attempted
+assignment count and every considered factor ID. M1 does not serialize this
+trace or render Japanese. A later renderer may verbalize only information
+present in the trace.
 
 ## 12. Milestone invariants
 
@@ -358,12 +418,15 @@ The renderer may verbalize only information present in this Trace.
 
 - factor list permutations produce the same marginal within `1e-12`;
 - the single-dog name example has posterior 1.0 for the entailed name;
-- two unresolved dogs produce an ambiguous posterior, not a guessed answer;
+- two unresolved dogs produce a `0.5/0.5` posterior, two maximizers, and
+  `map_value=None`, not a guessed answer;
 - 100 small-probability factors do not underflow;
 - contradictory positive and negative evidence produces `B`, not explosion;
 - a genuinely unsatisfiable hard constraint raises `NoConsistentAssignment`;
 - state-space overflow fails explicitly;
-- Trace identifies every factor used.
+- Trace identifies every factor used;
+- renaming opaque IDs while preserving graph structure changes no numerical
+  result after applying the same renaming to the output.
 
 ### M2
 

@@ -24,7 +24,7 @@ accuracy and not production authorization.
 | Milestone | Purpose | Status | Default implementer |
 |---|---|---|---|
 | V3-M0 | typed meaning objects and four-state belief | **ACCEPTED** | Terra/medium or Sol/medium |
-| V3-M1 | finite-domain exact factor solver | ready to plan | Terra/high or Sol/medium |
+| V3-M1 | finite-domain exact factor solver | **OPEN** | Terra/high or Sol/medium |
 | V3-M2 | role-binding representation comparison | queued | Terra/high |
 | V3-M3 | Japanese to N-best typed meaning graphs | queued | Terra/high |
 | V3-M4 | dialogue state, reference, and clarification policy | queued | Terra/high |
@@ -52,7 +52,10 @@ M0.
 
 ## 4. V3-M1 — Exact finite-domain solver
 
-Entry condition: M0 accepted and a separate M1 task card committed.
+Active card: [tasks/V3-M1.md](tasks/V3-M1.md)
+
+Entry condition satisfied: M0 is accepted and the Sol/ultra M1 contract is
+fixed in `v3-math-core.2` and the active task card.
 
 Planned deliverables:
 
@@ -65,7 +68,10 @@ Planned deliverables:
 - deterministic dog-name and ambiguity scenarios.
 
 M1 does not choose confidence thresholds and does not parse Japanese. It must
-never silently fall back to approximate inference.
+never silently fall back to approximate inference. It receives precompiled
+finite tables; concept/rule compilation and source-level evidence fusion are
+later tasks. A tied MAP has `map_value=None`, duplicate dependence groups fail
+closed, and `B` remains distinct from an unsatisfiable graph.
 
 ## 5. V3-M2 — Role-binding experiment
 

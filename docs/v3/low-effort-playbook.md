@@ -138,3 +138,35 @@ git diff --check, and an allowlist check. If any stop condition occurs, stop
 and report the smallest precise contract question. End with the prescribed
 result report and say only ready for independent review, not accepted.
 ```
+
+## 10. Current M1 handoff
+
+The single open task is [tasks/V3-M1.md](tasks/V3-M1.md). For the whole
+milestone, use Terra/high or Sol/medium. The implementing model does not decide:
+
+```text
+table axis order
+dependence-group combination
+MAP tie handling
+entropy base
+margin definition
+meaning of B
+meaning of no consistent assignment
+state-space fallback
+Trace contents
+```
+
+Those decisions are already fixed in the card. In particular:
+
+```text
+last scope variable changes fastest
+duplicate dependence groups are rejected
+tied MAP has map_value=None
+entropy uses natural-log nats
+B is a valid contradiction state
+all-zero-weight graphs raise NoConsistentAssignment
+there is no approximate fallback
+```
+
+If implementation requires a different behavior, stop under section 7. Do not
+modify the task card or mathematical contract.
