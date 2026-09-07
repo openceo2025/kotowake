@@ -94,7 +94,7 @@ Predicate signatures, all roles required:
 
 ```text
 渡す(主体, 相手, 対象)
-送る(主体, 相手, 対象, 場所?)
+送る(主体, 相手?, 対象, 場所?)
 置く(主体, 場所, 対象)
 行く(主体, 場所)
 会う(主体, 相手)
@@ -336,3 +336,40 @@ observed result.
 `必要` and `名前` remain in the permitted registry but are unused by the
 corpus. The registry is a permission list, as the M3-A contract's
 `semantic_registry_sha256` describes, not a usage closure.
+
+## 12. Second pre-implementation revision
+
+Also found by reading, before any corpus, enumerator, or metric existed.
+
+6. **`送る` makes `相手` optional as well as `場所`.** With `相手` required, the
+   `に -> 場所` reading always left a required role unfilled and was discarded,
+   so revision 1 alone still could not produce the `particle_ambiguity`
+   phenomenon. `送る` genuinely licenses an omitted recipient, so
+   `送る(主体, 相手?, 対象, 場所?)` is both the linguistically right signature
+   and the one that makes `に` two-way.
+7. **Relative-clause extent is nearest-first minimal attachment.** The embedded
+   clause takes exactly `len(required roles) - 1` chunks from the end of the
+   pending chunk list, and the head noun's variable fills the unique remaining
+   required role. Zero or two or more remaining required roles is a
+   `StructureError`. Word order is used only to delimit the clause, never to
+   assign a role inside it.
+8. **A query utterance's main literal lives in the query.** `literals` then
+   holds only the modifier literals, so the queried proposition is never
+   duplicated as an asserted fact. A statement keeps the main literal in
+   `literals` with `query = None`.
+9. **Truncation tie-break is canonical graph bytes ascending**, applied after
+   the fixed weight. With the pinned registry no single corpus utterance can
+   exceed four candidates while keeping a stable gold, so truncation is proven
+   by a direct unit test rather than by a gated corpus phenomenon, and
+   `truncation` is deliberately not added to the section 6 phenomenon list.
+10. **Splits are assigned at root/family group granularity.** Two unrelated
+    roots can be alpha-equivalent, for example the same predicate and roles
+    with different constants, and would then share one `semantic_family_id`.
+    Roots are therefore unioned by family and the whole group is assigned to
+    one split, which is what the M3-A contract's "split the whole root/family
+    group" requires. Assignment is by sorted group key, not by hashing.
+11. **Exactly one antecedent resolves.** The card fixed `それ` for zero and for
+    two or more antecedents. With exactly one, `それ` resolves to it through
+    the same equality with no ambiguity diagnostic. No gated corpus row depends
+    on this interpolation; it is covered by a unit test so the rule is not
+    silently untested.
