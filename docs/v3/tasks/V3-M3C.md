@@ -94,7 +94,7 @@ Predicate signatures, all roles required:
 
 ```text
 渡す(主体, 相手, 対象)
-送る(主体, 相手, 対象)
+送る(主体, 相手, 対象, 場所?)
 置く(主体, 場所, 対象)
 行く(主体, 場所)
 会う(主体, 相手)
@@ -148,25 +148,34 @@ table, encoded with `sort_keys=True, separators=(",", ":"), ensure_ascii=True`.
    code-point granularity. Every token carries its half-open code-point span.
    An unmatched character is a typed segmentation failure; no character is
    skipped, guessed, or normalized.
-2. **Structure.** `X の Y` introduces `所有(所有者=X, 所有物=v)` and binds `v`
-   into the outer role. `... 点検した Y` introduces
-   `点検する(主体=..., 対象=v)` and binds `v` into the outer role. Both `v`
-   values are declared local join variables. The two role pairs are directed
-   and never commutative.
+2. **Structure.** `X の Y` introduces `所有(所有者=X, 所有物=v)`, the equality
+   `v = Y`, and binds `v` into the outer role. `... 点検した Y` introduces
+   `点検する(主体=..., 対象=v)`, the equality `v = Y`, and binds `v` into the
+   outer role. Both `v` values are declared local join variables. The two role
+   pairs are directed and never commutative. The head noun's identity is
+   carried by the equality, never by reversing the modifier's role pair.
 3. **Role proposal.** Each `noun + particle` chunk proposes the particle's
    roles intersected with the clause predicate's signature. A candidate is one
    injective assignment filling every required role exactly once. Word order
    never contributes to the assignment.
 4. **Query intent.** A trailing `か` yields `TruthIntent`. `誰` or `何` plus a
    particle yields `FillerIntent` whose target is the variable in the role that
-   particle proposes; an ambiguous particle yields one candidate per role.
+   particle proposes; an ambiguous particle yields one candidate per role. An
+   interrogative pronoun takes precedence over the sentence-final `か`, so a
+   `誰`/`何` utterance ending in `か` is a filler question, never a truth
+   question.
 5. **Anaphor.** `それ` becomes a variable. With no in-utterance antecedent it
    stays an unresolved reference carrying `UNRESOLVED_REFERENCE`. With two or
-   more in-utterance antecedents it yields one candidate per antecedent, each
-   carrying `AMBIGUOUS_REFERENCE`.
+   more in-utterance antecedents it yields one candidate per antecedent,
+   recorded as the equality `v = antecedent`, each carrying
+   `AMBIGUOUS_REFERENCE`. Antecedent choice never reads the characters of an
+   identifier.
 6. **Prior.** A fixed integer weight per assignment, from the pinned particle
    preference order only. No learning, no corpus counts, no tuning. Weights are
    normalized over the returned candidate set to produce log probabilities.
+   Whenever more than one candidate exists because a particle admitted more
+   than one role, every returned candidate carries `AMBIGUOUS_PARTICLE_ROLE`,
+   so a weighted preference never hides the ambiguity from the route.
 7. **k.** `requested_k = 4`. If the enumeration exceeds four, the four highest
    weighted candidates are returned and every returned candidate carries
    `TRUNCATED_NBEST`.
@@ -204,8 +213,11 @@ Rules, all enforced by tests:
   collapsed to one ASCII space, outer whitespace stripped; it is an audit key
   only and span validation always uses the unmodified utterance;
 - `semantic_family_id` is the contract's alpha-normalized family digest, not
-  `meaning_graph_sha256`; the exhaustive bijection is bounded at eight symbols
-  and eight variables per family and exceeding it is quarantine;
+  `meaning_graph_sha256`; the exhaustive bijection is bounded at **five
+  symbols and three variables** per family, which is 720 bijections, and
+  exceeding it is quarantine, never a heuristic fallback. The M3-A contract
+  requires M3-C to fix this maximum; eight and eight would be 1.6e9
+  bijections and is not computable;
 - `review_status` is `pending_independent_review` for every row, because the
   authoring session cannot approve its own gold;
 - `source_kind` is `synthetic_template` and `review_method` is
@@ -292,3 +304,35 @@ express a required M3-C value; if a metric expectation would have to change
 after observing an implementation result; if a directed role pair or ordered
 path becomes commutative; if enumeration would need gold, a split, a metric, or
 a protected artifact; or if two repair attempts fail for the same cause.
+
+## 11. Pre-implementation revision log
+
+Found by reading this card against the M0/M3-B type contracts, before any
+corpus, enumerator, or metric existed. No expected value was fitted to an
+observed result.
+
+1. **`送る` gains an optional `場所` role.** As first pinned, no predicate
+   carried both `相手` and `場所`, so the signature filter always collapsed
+   `に` to one role and the `particle_ambiguity` phenomenon was unreachable.
+   With `場所` optional on `送る`, `に` is genuinely two-way. Because
+   identifiers are opaque, the enumerator cannot use the characters of `会社`
+   or `花子` to prefer one reading, which is exactly the ambiguity the
+   diagnostic exists for.
+2. **Head-noun identity is carried by an equality.** The structure rule bound
+   `v` into the outer role but never said where `Y` went. `v = Y` is now
+   explicit, so the modifier's directed role pair is never reversed to record
+   the head, and `v` occurs at least twice as a local join variable requires.
+3. **Interrogative precedence over sentence-final `か`.** `誰が本を読んだか`
+   satisfied both the truth-question and filler-question rules. The
+   interrogative now wins.
+4. **`AMBIGUOUS_PARTICLE_ROLE` is mandatory on particle-driven multiplicity.**
+   The fixed prior gives `に -> 相手` more weight than `に -> 場所`, which would
+   otherwise route an ambiguous utterance to `READY`. The diagnostic makes the
+   route `CLARIFICATION`.
+5. **Family bijection bound lowered to five symbols and three variables.**
+   Eight and eight is 1.6e9 bijections and cannot be enumerated exhaustively.
+   The corpus maximum is four symbols and one variable.
+
+`必要` and `名前` remain in the permitted registry but are unused by the
+corpus. The registry is a permission list, as the M3-A contract's
+`semantic_registry_sha256` describes, not a usage closure.
