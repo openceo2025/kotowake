@@ -134,6 +134,7 @@ def test_source_files_respect_the_declared_import_boundary() -> None:
         "json",
         "math",
         "typing",
+        "unicodedata",
         "kotowake.v3.core.types",
         "kotowake.v3.semantics",
         "kotowake.v3.semantics.serialization",
