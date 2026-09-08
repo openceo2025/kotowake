@@ -1,10 +1,11 @@
 # CLAUDE.md — KOTOWAKE 設計思想と実装方針
 
-> **V3 active note (2026-09-05):** `src/kotowake/v3/` の新規開発では、
-> [docs/v3/README.md](docs/v3/README.md) と
-> [docs/v3/mathematical-core.md](docs/v3/mathematical-core.md) を優先する。
-> 本書の既存本文は v2 の設計思想・比較基準として保持し、V3 の数理契約を
-> 実装中に再解釈してはならない。
+> **現行研究方針 (2026-09-09):** 新規開発は
+> [研究計画](docs/v3/research-plan.md) と AGENTS.md §20 に従う。
+> 旧M2→M3の承認順は新研究の前提ではない。次はR1接続の契約固定。
+> 設計はAstra、固定契約の実装はClaude Code（Opus 5）。今は文書整備のみ。
+> 以下のv2本文は歴史・比較基準として保持する。手書き日本語規則や
+> 特定表現の優位を新研究の実証済み前提にせず、既存APIは黙って変えない。
 
 このファイルは KOTOWAKE の開発における**設計判断の根拠**と**実装の規約**を定める。
 プロジェクトの目的・要求仕様は [AGENTS.md](AGENTS.md) が正である。本書は AGENTS.md を

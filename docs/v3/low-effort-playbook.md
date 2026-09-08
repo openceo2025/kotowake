@@ -1,183 +1,73 @@
-# Low-effort Agent Playbook for KOTOWAKE V3
+# KOTOWAKE — 固定契約から実装する手順
 
-Status: active execution procedure (2026-09-06)
+更新: 2026-09-09 / [研究計画](research-plan.md)に従う。
 
-This playbook lets a lower-effort coding agent implement a closed task without
-being asked to make architecture or mathematical decisions.
+この文書は、実装担当が未確定の数理を発明せずに進めるための手順。旧Sol/Terra/Lunaによる承認順と「M2だけOPEN」という指示は置き換えた。
 
-## 1. Model selection
+## 1. 分担
 
-Use this routing by default:
+- Astra: 研究仮説、意味・確率の契約、実験設計、独立レビューの手配。
+- Claude Code（Opus 5）: 固定契約の実装と検証。所有者指定の実装先。
+- 別担当: 実装・期待値の作成から独立した照合、日本語の意味確認。
 
-| Situation | Model and effort |
-|---|---|
-| Define or change mathematics, types, factor semantics, thresholds | Sol/high |
-| Implement an accepted task card | Terra/medium |
-| Implement finite solver numerics or Japanese boundary | Terra/high |
-| Implement the same fixed task when only Sol is available | Sol/medium |
-| Add exact fixtures, serializers, reports, or mechanical tests | Luna/medium |
-| Correct formatting or links without semantic changes | Luna/low |
-| Independently accept a milestone | separate Sol/high task |
+これは担当指定であり、モデル比較の結論ではない。別モデルへ黙って切り替えない。通常の設計やレビューを毎回人間の承認待ちにはしない。
 
-Increasing Luna to high does not grant authority to alter the contract. Sol/low
-is also not authorized for semantic design.
+## 2. 編集前に読む
 
-## 2. Read only what is needed
+1. AGENTS.mdの現行§20と安全/評価データ境界。
+2. [入口](README.md)、[研究計画](research-plan.md)、[タスク一覧](tasks.md)。
+3. 担当する一つのRカードと、そこが指定する実装契約。
+4. 契約から指定された既存APIとテスト。
 
-Before editing, read in this order:
+現在の[R1引継ぎ](tasks/R1-connection.md)は**まだ実装契約ではない**。次の作業はAstraによる契約固定であり、Opusが空欄を補ってコーディングする段階ではない。旧M2/M3の受理作業へ戻らない。
 
-1. `AGENTS.md` active V3 directive and safety rules;
-2. `docs/v3/README.md`;
-3. the mathematical-contract sections named by the task card;
-4. the single active task card;
-5. only the source and tests within its allowed paths.
+## 3. 固定契約を受け取ったら
 
-Old v2 roadmaps are evidence and history. They do not define V3 behavior.
+1. git statusと起点commitを確認し、他人の差分を保存する。
+2. 許可パス、入力/出力、固定意味、期待値、計算上限を確認する。
+3. 意味上の不変性と失敗状態のテストを先に作る。
+4. 契約を満たす最小の実装を行う。
+5. 対象テスト、公式WSL2全体テスト、差分/許可パス確認を行う。
+6. 実測報告を一つ作り、対象ファイルだけをコミットする。
 
-## 3. Start-of-task procedure
+ファイル内の分割、内部関数名、実装上の整理は、許可パスと公開API内で担当者が選べる。普段のプログラミング上の選択まで契約レビューに戻す必要はない。
 
-1. Run `git status --short --branch` and `git log -1 --oneline`.
-2. If unrelated changes exist, preserve them and do not stage them.
-3. Restate the active task, allowed paths, fixed expected behavior, and stop
-   conditions in the working note.
-4. Add the smallest failing contract test before implementation.
-5. Implement only enough to satisfy the fixed test and contract.
+## 4. 実装担当が勝手に変えないもの
 
-One task card equals one implementation unit. Do not begin the next milestone
-in the same turn.
+- 個体・名前・概念・関係・同一性の意味。
+- N/T/F/B、否定、証拠不在、型不一致、不整合の区別。
+- 候補内の確率と候補間の重み、未計算/省略質量。
+- 出典重複、依存、訂正の扱い。
+- 役割や参照先を変えてよい条件。
+- 閾値、許容差、期待値、学習/評価の分割と予算。
+- 再利用するM0/M1の挙動。
 
-## 4. Forbidden inference by the coding agent
+不足があれば「入力XでA/Bどちらになるか未定義」の形で設計担当へ戻す。テストの期待値を実装に合わせて変えない。設計改訂が必要なら旧結果と理由を残す。
 
-The implementation agent must not decide:
+## 5. 検証と境界
 
-- whether a category relation is equality, inclusion, or membership;
-- whether an object is an entity, concept, name, value, or proposition;
-- what unknown, contradiction, negation, or fuzzy membership means;
-- whether role binding, a path, an implication, or a scope is commutative;
-- how probability and evidence should be normalized or combined;
-- which confidence threshold is safe;
-- whether a failed expected value should be changed;
-- whether a milestone result is sufficient for product release.
-
-Those decisions require an explicit contract revision by Sol/high.
-
-## 5. Implementation discipline
-
-- Prefer frozen dataclasses, enums, pure functions, and explicit exceptions.
-- Fail closed on invalid type, shape, normalization, or provenance.
-- Do not infer semantics from identifier spelling.
-- Do not add convenience coercions unless the task card names them.
-- Do not add a dependency when the task requires the standard library.
-- Do not edit an old converter or dictionary to satisfy a V3 fixture.
-- Do not read protected evaluation data to diagnose a result.
-- Do not reduce a typed graph to a bag of words.
-- Do not return an answer without a Trace route.
-- Never weaken or delete a contract test to make the suite green.
-
-## 6. Verification order
-
-1. Run the task's targeted tests.
-2. Run the complete suite using `scripts/test-all-wsl.ps1`.
-3. Run `git diff --check`.
-4. Run `git diff --name-only` and compare every path to the allowlist.
-5. Inspect the complete diff, not only the test result.
-6. Write the result report only from measured output.
-
-Warnings do not fail the suite unless the task card says otherwise. A non-zero
-exit code is a failure.
-
-## 7. Stop and escalate
-
-Stop immediately and return to Sol/high if any of these occurs:
-
-1. the contract and existing behavior disagree;
-2. two mathematically meaningful implementations remain;
-3. a new type, operator, tolerance, normalization, or threshold is needed;
-4. passing requires a test-expectation change;
-5. V3 requires a v2 edit or protected-data read;
-6. insertion order changes a semantic result;
-7. the Trace cannot explain the result;
-8. two repair attempts fail for the same reason.
-
-Do not “make a reasonable choice” at an escalation point. A precise blocked
-report is the correct output.
-
-## 8. Result report template
-
-```text
-Task card:
-Base commit:
-Files changed:
-Contract clauses implemented:
-Targeted tests:
-Full WSL2 tests:
-git diff --check:
-Allowlist check:
-Protected artifacts accessed: no
-Contract changed: no
-Stop condition reached: no | yes, with reason
-Known limitations:
-Status: ready for independent review | blocked
-Commit SHA: not committed | <sha>
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-all-wsl.ps1
+git diff --check
+git diff --name-only
 ```
 
-Do not write “complete,” “accepted,” “production-ready,” or “general Japanese
-accuracy” unless the task card explicitly assigns that decision to this task.
+対象テストはカードのWSL2コマンドを使う。Windows PythonへML依存を足さない。文書だけの変更ならリンク・内容・差分を検査し、pytest未実行と明記する。
 
-## 9. Ready-to-send implementation prompt
+保護評価データを読まない。v2へ固有名/規則を足さない。ユーザーの未追跡ファイルをstageしない。暗黙の課金・公開・大規模訓練を行わない。
 
-```text
-Implement exactly the currently OPEN KOTOWAKE V3 task card.
-
-Read AGENTS.md, docs/v3/README.md, the contract sections referenced by the
-card, docs/v3/low-effort-playbook.md, and the card itself. Treat the card's
-allowed paths as a strict write allowlist. Add contract tests first. Do not
-change mathematics, expected meanings, tolerances, dependencies, v2 code, or
-evaluation artifacts. Run the targeted tests, the official full WSL2 suite,
-git diff --check, and an allowlist check. If any stop condition occurs, stop
-and report the smallest precise contract question. End with the prescribed
-result report and say only ready for independent review, not accepted.
-```
-
-## 10. Current handoff
-
-V3-M1 is accepted. **V3-M2 is the only open implementation task**:
-[V3-M2.md](tasks/V3-M2.md). A Terra/medium implementation agent must read its
-fixed API, scalar budget, deterministic token-code formulas, synthetic corpus,
-hard gates, and write allowlist before touching code. It may not choose an arm,
-change an expected result, or begin M3. Luna/medium is limited to an explicitly
-assigned mechanical subtask; it is not the sole M2 implementer or reviewer.
-
-M2 is a synthetic representation measurement, not vector code for Japanese
-parsing. It must not import v2/vector/JIR code, access evaluation artifacts, or
-make vector scores decide truth, probability, evidence, a factor, type validity,
-a clarification, or an answer.
-
-The M1 decisions remain fixed for all later work:
+## 6. 報告
 
 ```text
-table axis order
-dependence-group combination
-MAP tie handling
-entropy base
-margin definition
-meaning of B
-meaning of no consistent assignment
-state-space fallback
-Trace contents
+作業単位 / 契約版 / 起点commit:
+変更ファイル:
+期待と実測:
+対象テスト / 公式WSL2全体テスト / diff確認:
+未計算・失敗・制限:
+保護データアクセス: なし
+契約変更: なし | 理由と改訂版
+独立レビュー: 未実施 | 結果
+commit:
 ```
 
-Those decisions are already fixed in the card. In particular:
-
-```text
-last scope variable changes fastest
-duplicate dependence groups are rejected
-tied MAP has map_value=None
-entropy uses natural-log nats
-B is a valid contradiction state
-all-zero-weight graphs raise NoConsistentAssignment
-there is no approximate fallback
-```
-
-If a later implementation requires a different behavior, stop under section 7.
-Do not modify the task card or mathematical contract.
+注入した意味入力で答えが出ても、日本語を学習したとは書かない。全保留で誤答0でも、回答能力の成功とは書かない。テスト通過は、独立レビューや製品採用の代わりにはならない。

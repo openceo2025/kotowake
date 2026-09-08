@@ -2,6 +2,13 @@
 
 Status: normative, version `v3-math-core.3` (2026-09-06)
 
+> Scope note (2026-09-09): This remains the contract for existing M0/M1 and
+> the historical M2 experiment, not the active research roadmap.
+> [Research plan](research-plan.md) supersedes old milestone dependencies and
+> mandatory representation selection for new R-tasks. New connection semantics
+> receive a separate contract; the equations and existing APIs below are not
+> changed by this planning reset.
+
 This document fixes the meaning of the first V3 implementation. The key words
 MUST, MUST NOT, SHOULD, and MAY are normative. A coding agent may implement this
 contract, but may not reinterpret it.

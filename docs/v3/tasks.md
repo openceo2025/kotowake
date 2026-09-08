@@ -1,152 +1,58 @@
-# KOTOWAKE V3 Implementation Roadmap
+# KOTOWAKE 研究タスク
 
-Status: active task board (2026-09-06)
+更新: 2026-09-09 / 正本: [研究計画](research-plan.md)
 
-This roadmap implements [mathematical-core.md](mathematical-core.md). It does
-not authorize skipping a milestone merely because a later component is easy to
-prototype.
+旧M2→M3→M4→M5の直列工程は、新研究の入口条件として廃止した。旧成果の受理状態は変更しない。新工程はR1〜R5。
 
-## 1. Gate rule
+## 現在のボード
 
-Only one milestone is open at a time. A milestone opens only after:
-
-1. its predecessor's targeted and full tests pass;
-2. `git diff --check` passes;
-3. its fixed mathematical invariants pass;
-4. a separate review confirms that no contract semantics were changed;
-5. the result is committed without unrelated files.
-
-Passing a synthetic milestone is bounded evidence, not general Japanese
-accuracy and not production authorization.
-
-## 2. Status
-
-| Milestone | Purpose | Status | Default implementer |
+| 工程 | 状態 | 次の具体的作業 | 完了条件 |
 |---|---|---|---|
-| V3-M0 | typed meaning objects and four-state belief | **ACCEPTED** | Terra/medium or Sol/medium |
-| V3-M1 | finite-domain exact factor solver | **ACCEPTED** | independent Sol/high review |
-| V3-M2 | fixed role-binding representation comparison | **OPEN** | Terra/medium |
-| V3-M3 | Japanese to N-best typed meaning graphs | queued | Terra/high |
-| V3-M4 | dialogue state, reference, and clarification policy | queued | Terra/high |
-| V3-M5 | v2 adapters and local chat UI integration | queued | Terra/medium |
+| 計画の切替 | 文書整備済み | 研究計画と入口文書を使う | 古い工程順と区別できる |
+| R1 接続実験 | 設計準備、実装前 | Astraが[R1引継ぎ](tasks/R1-connection.md) §2の型・変換・確率・APIを一契約へ固定 | Opus実装が独立期待値/不変性に一致し、対話形式の実測を出す |
+| R2 対照データ | 計画、R1と設計並行可 | 独立世界参照計算、日本語レビュー、世界族split、比較予算を定義 | 識別可能/不能を区別、漏洩0、評価前manifest固定 |
+| R3 学習比較 | R1/R2待ち | 同一parserのtop1と回答統合を比較し、直接回答も対照に置く | coverage/誤答/確認/費用を3 seedで測り、仮説を判定 |
+| R4 計算拡張 | 計算量が障害になった場合のみ | 変数消去など最も効く一手を選ぶ | 小問題の基準器一致と規模/速度の改善 |
+| R5 ローカル対話 | 学習経路の確認後 | 事実入力・質問・明示訂正を薄いUIでつなぐ | 固定例以外の新規対話を独立試験 |
 
-Luna may perform explicitly bounded mechanical subtasks, but it does not open,
-close, or reinterpret milestones.
+R1の小さな表示デモは早期に出すが、自由な日本語理解とは呼ばない。R4の実装をR3の前提にしない。
 
-## 3. V3-M0 — Typed semantic core
+## 次担当への作業単位
 
-Active card: [tasks/V3-M0.md](tasks/V3-M0.md)
+### 今すぐ: R1契約を実装可能にする
 
-Deliverables:
+- 担当: Astra。実装はまだしない。
+- 決定するもの: 最小意味プログラム、有限ドメイン、一般的コンパイル則、解釈ごとの正規化、未計算質量、出典、確認条件、API/許可パス、具体的期待値。
+- 必須の区別: 二匹とも同名なら回答、名前が異なるなら確認、N/B/不整合/探索未完了は別。
+- 独立レビュー後: Claude Code（Opus 5）へ実装を渡す。
+- 作らないもの: 新しい巨大文法、日本語辞書拡張、TPR、NN学習、新UI基盤。
 
-- opaque typed identifiers and terms;
-- typed predicate signatures and role bindings;
-- canonical atoms and literals;
-- same-sort equality validation;
-- deterministic four-state evidence algebra;
-- `Belief4` validation and negation;
-- factor provenance metadata only.
+### 並行可能: R2の実験設計
 
-No Japanese, vector operations, factor solving, UI, or neural dependency enters
-M0.
+- 世界データから答える参照器と、日本語意味レビューを別にする。
+- 文脈が変わると読み/答えが変わる対照例を含める。
+- 本当に曖昧な文は複数正解にする。
+- 改名/言い換え/介入対は同一世界族としてsplitを跨がせない。
+- データ数、モデル版、3学習seed、計算予算、誤答とcoverageの評価方法を評価前に固定する。
+- R3の採用基準は[研究計画 §7](research-plan.md#7-成功保留撤退の判断)に従う。現時点で学習優位は未測定。
 
-## 4. V3-M1 — Exact finite-domain solver
+## 今は行わないこと
 
-Accepted card: [tasks/V3-M1.md](tasks/V3-M1.md)
+- M2/M3を一括受理する、または旧M3-D用に任意の好みラベルを増やす。
+- 旧frozen/blind/internalの開封、既存goldの分析による新データ作成。
+- 失敗した実験の期待値だけを直して成功とする。
+- 全面リライト、不要な物理削除、製品既定の変更、公開。
+- 数学の実装判断を低effort担当へ丸投げする。
 
-Accepted after separate contract review. The measured result is
-[V3-M1-result.md](tasks/V3-M1-result.md).
+## 旧成果への索引
 
-Delivered scope:
+旧計画の完了作業を再開するためではなく、再利用部品の根拠と限界を確認するために読む。
 
-- distinct `ValueVar` and `EvidenceVar` domains;
-- table factors stored as log potentials;
-- stable exhaustive enumeration and marginalization;
-- MAP, entropy, and margin reporting;
-- explicit state-space limits;
-- source- and factor-grounded inference Trace;
-- deterministic dog-name and ambiguity scenarios.
+- [M0結果](tasks/V3-M0-result.md)
+- [M1結果](tasks/V3-M1-result.md)
+- [M2カード](tasks/V3-M2.md)
+- [M3-B結果](tasks/V3-M3B-result.md)
+- [M3-C結果](tasks/V3-M3C-result.md)
+- [M3-D結果](tasks/V3-M3D-result.md)
 
-M1 does not choose confidence thresholds and does not parse Japanese. It must
-never silently fall back to approximate inference. It receives precompiled
-finite tables; concept/rule compilation and source-level evidence fusion are
-later tasks. A tied MAP has `map_value=None`, duplicate dependence groups fail
-closed, and `B` remains distinct from an unsatisfiable graph.
-
-## 5. V3-M2 — Role-binding experiment
-
-Active card: [tasks/V3-M2.md](tasks/V3-M2.md)
-
-M1 is accepted and the fixed M2 experiment contract is committed. M2 may now
-be implemented only within that card's write allowlist and stop rules.
-
-Compare its exact tensor-product reference and phase-VSA baseline on generated
-role-binding tasks. The same typed atoms, seeds, train/eval splits, 4,096-real
-scalar budget, and metrics are fixed. Measure permutation invariance, role-swap
-separation, filler recovery, serialization, and reproducibility.
-
-The implementation measures candidate-search representations only. A separate
-Sol/high review may decide whether an eligible tensor representation can serve
-later candidate search; M2 itself cannot select a winner or redefine truth,
-equality, factor semantics, or Trace.
-
-## 6. V3-M3 — Japanese semantic boundary
-
-Entry condition: M2 representation decision accepted and an M3 data contract
-committed.
-
-Output only N-best values of:
-
-```text
-MeaningCandidate(
-  graph,
-  log_probability,
-  source_spans,
-  unresolved_variables,
-  diagnostics,
-)
-```
-
-All invalid candidates fail closed. High uncertainty or unresolved reference
-produces a clarification route, not a direct answer. Oracle-at-k and
-semantic-family-held-out gates precede ranker training.
-
-## 7. V3-M4 — Dialogue and clarification
-
-Entry condition: M3 has independently reviewed Japanese meaning candidates.
-
-Planned work:
-
-- append-only source-aware dialogue factors;
-- ordered correction/retraction semantics;
-- reference candidates across turns;
-- value-of-information or entropy-based clarification proposals;
-- explicit distinction between semantic ambiguity and world uncertainty.
-
-Thresholds require a versioned policy and held-out calibration. They are not
-part of the mathematical solver.
-
-## 8. V3-M5 — Product adapter
-
-Entry condition: M4 passes bounded conversation scenarios.
-
-Connect V3 through adapters to the existing JIR/AST/Trace renderer and local
-chat UI. The v2 route must remain selectable as a comparison baseline. Product
-default changes, pilot claims, or blind evaluation require separate approval.
-
-## 9. Global stop conditions
-
-Stop the active task and escalate to a separate Sol/high contract review if:
-
-- the contract and a test disagree;
-- more than one mathematically meaningful implementation is possible;
-- a new type, operator, normalization, threshold, or tolerance is needed;
-- an expected result would need to change to make tests pass;
-- a V3 task appears to require a v2 source edit;
-- an evaluation, blind, internal, frozen, or consumed artifact would be read;
-- identifier text, cosine similarity, or model output would become truth;
-- factor insertion order changes a result;
-- an answer path would omit the Trace;
-- two repair attempts fail for the same reason.
-
-An escalation is a successful fail-closed result, not a failed implementation.
+一つの実装単位につき、契約・実測報告・必要なレビュー記録を残す。仕様テスト、言語の意味レビュー、学習性能、製品採用を別々に報告する。

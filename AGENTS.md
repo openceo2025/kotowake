@@ -1,12 +1,12 @@
 # AGENTS.md
 
-> **Active V3 directive (2026-09-06):** New mathematical-core work is governed
-> by [docs/v3/README.md](docs/v3/README.md) and §20 of this file. Existing v2
-> source, evaluations, and §0-19 remain the protected comparison baseline.
-> Do not continue the historical `docs/roadmap-v3.md` as though it were the new
-> V3 architecture. V3-M0 and V3-M1 are accepted. V3-M2 is OPEN only under the
-> committed [M2 task card](docs/v3/tasks/V3-M2.md) and the `v3-math-core.3`
-> contract.
+> **Active research directive (2026-09-09):** New work follows
+> [docs/v3/research-plan.md](docs/v3/research-plan.md) and §20 below.
+> The owner-authorized reset supersedes old milestone sequencing and model
+> routing. M0/M1 remain reference assets; M2/M3 are not retroactively accepted.
+> Next: fix the R1 connection contract, then hand implementation to Opus 5.
+> Historical source/results are preserved; protected evaluation custody and
+> unrelated user work remain protected.
 
 ## Project Name
 
@@ -1671,113 +1671,94 @@ Authoritative artifacts:
 `examples/blind_v4/blind-v4.public.metadata.json`, and
 `docs/evaluation/blind-v4/receipts/`.
 
-## 20. Active V3 Mathematical-Core Directive (2026-09-05)
+## 20. Active Research Directive (2026-09-09)
 
-This section supersedes older implementation-priority statements for all new
-work under `src/kotowake/v3/`. Sections 0-19 remain binding for safety,
-evaluation custody, and the historical v2 baseline.
+The owner authorized a strategic reset: choose the shortest route toward a
+learnable semantic reasoning system and document the plan first. This section
+and `kotowake-research.1` replace old milestone sequencing and model routing
+for new research. Sections 0-19 remain historical architecture and evidence,
+with their safety and protected-data custody rules retained.
 
-### 20.1 Why V3 exists
+### 20.1 Direction and precedence
 
-The current rule-only product route is locally demonstrable but failed the
-bounded blind-v4 release gate. Extending the 3,000-line rule converter is not
-the next architecture. V3 rebuilds the semantic core as a typed probabilistic
-factor graph while retaining inspectable meaning and Trace.
+The research question is whether learned, typed, reusable meaning operations
+and answer-level marginalization improve unseen-composition answers under a
+matched data/compute budget. Do not expand a handwritten dictionary as the
+main research path. Do not assume Japanese structure or a vector architecture
+has already proved a small-model advantage.
 
-```text
-Japanese utterances
-  -> N-best typed meaning graphs
-  -> validated factors over typed variables
-  -> exact marginal inference
-  -> answer, contradiction, or clarification
-  -> factor-grounded Trace and Japanese response
-```
+Read in this order:
 
-The v2 code and local chat at commit
-`b641a539882f7ecb8d99cad09ac5d0cadbd6db22` remain an immutable comparison
-baseline. V3 work is isolated in `src/kotowake/v3/`, `tests/v3/`, and
-`docs/v3/` until an explicit adapter milestone.
+1. The owner's latest explicit instructions.
+2. AGENTS.md safety/custody rules and this active section.
+3. [Research plan](docs/v3/research-plan.md).
+4. [Active task board](docs/v3/tasks.md) and the named R-task contract.
+5. [Implementation playbook](docs/v3/low-effort-playbook.md).
+6. [Existing mathematics](docs/v3/mathematical-core.md), only for reused APIs.
+7. Old M-cards and v2 roadmaps as historical contracts/results.
 
-### 20.2 Normative documents and precedence
+The old M2 -> M3 -> M4 -> M5 acceptance chain is NOT a dependency of R1-R5.
+This is not retroactive acceptance of M2 or M3. The old bans on direct-answer
+models do not prohibit a matched research baseline; such a baseline is not
+the trace-grounded product route.
 
-For V3, follow:
+### 20.2 Assets and boundaries
 
-```text
-1. AGENTS.md safety and data-custody rules, including this section
-2. docs/v3/mathematical-core.md
-3. docs/v3/tasks.md
-4. the single OPEN card under docs/v3/tasks/
-5. docs/v3/low-effort-playbook.md
-6. older v2 documents as history only
-```
+- M0 types/evidence and M1 exact finite-table inference are reusable reference
+  assets. Preserve their existing semantics and tests when importing them.
+- M1 is a bounded oracle, not a commitment to exhaustive large-world inference.
+- M2 representation comparisons and M3 handwritten enumeration/ranking are
+  off the critical path. Reuse only needed, independently checked components.
+- New implementation uses an isolated experimental namespace with a task
+  allowlist. No silent changes to M0/M1, v2, old fixtures, or historical results.
+- No frozen/blind/internal/consumed evaluation access or gold mining.
+- No secret capture, paid API runs, publication, or release-default changes
+  without their existing explicit authority.
+- Start with git status; preserve unrelated edits and untracked user files.
+  Stage explicit intended paths only. Do not stage mode/line-ending-only churn.
+- No physical deletion is needed for this reset. Supersede active instructions
+  and preserve historical evidence; any later deletion needs exact targets and
+  a recoverable source.
 
-If they disagree, stop and request a Sol/high contract review. Do not resolve a
-contract conflict inside implementation code.
+### 20.3 Semantic invariants for the new connection
 
-### 20.3 Fixed mathematical boundaries
+Interpretations are alternatives, not independent evidence. Compute an answer
+inside each interpretation with its own normalization, then combine answers in
+a shared typed answer space. Never use raw partition functions as parser
+confidence. Preserve missing-candidate or uncomputed mass explicitly.
 
-```text
-typed role-filler binding     directional; subject/object swaps differ
-role-bound sibling aggregate commutative after roles and paths are preserved
-factor product                commutative; factor internals remain typed
-IF, ownership, scope, time    directional or ordered, never bags
-negation                      swaps positive/negative evidence coordinates
-truth uncertainty             distribution over N/T/F/B evidence states
-query answer                  normalized marginal distribution
-identity                      same-sort equality only
-concept relation              membership or inclusion, never string equality
-```
+Distinguish entity/name/concept, directional roles, scope, equality and
+membership. N/T/F/B represent evidence states, not calibrated real-world truth.
+Known absence of evidence is N, not an unconstrained uniform distribution.
+Conflicting evidence may be B; it is not automatically an unsatisfiable graph.
+Same-source repetitions must not invent independent evidence. Trace describes
+the computation conditional on the interpretation, not proof that parsing is
+correct. M1 dependence-group restrictions remain in force.
 
-Surface strings are observations, not semantic IDs. Vector similarity proposes
-or ranks candidates; it never determines type validity or truth. Contradiction
-is a representable evidence state and must not trigger logical explosion.
+Only role-preserving enumeration order is freely exchangeable. A particular
+TPR/VSA or noncommutative vector product is not required by the research plan.
 
-### 20.4 Current task and write boundary
+### 20.4 Current work and responsibilities
 
-`V3-M0` is accepted. Its result is recorded in
-`docs/v3/tasks/V3-M0-result.md`: standard-library-only immutable types,
-canonical role bindings, same-sort equality, four evidence states, `Belief4`,
-and factor provenance metadata are now present under `src/kotowake/v3/`.
+Current delivery is documentation only. The next task is
+[R1 contract preparation](docs/v3/tasks/R1-connection.md); R2 data/comparison
+design may run in parallel. R1 is not yet an implementation-ready contract.
 
-`V3-M1` is **ACCEPTED** after independent review. Its standard-library
-finite-table solver is fixed under `v3-math-core.2`; it retains M0's
-no-v2-edit, no-protected-data, and Trace-first boundaries. Rule/Japanese
-compilation, approximate inference, thresholds, clarification, serialization,
-adapters, and UI remain outside M1.
+Astra handles research design and mathematical decisions. Claude Code
+(Opus 5) implements the fixed contract, per the owner's established routing.
+Review is independent of implementation and expected-value authorship; it
+need not be a human checkpoint. A designer must not self-certify Japanese
+gold merely because generated graphs execute.
 
-The fixed safety decisions are: domain and scope order are table semantics;
-duplicate dependence groups fail closed; a tied posterior has
-`map_value=None`; `B` is a valid evidence state; and only an all-zero-weight
-graph raises `NoConsistentAssignment`.
+The implementer chooses ordinary engineering details within the allowlist.
+Unspecified probability semantics, changed meanings, tolerances, thresholds,
+or expected values return to the designer with one precise question. Do not
+silently redesign these after a failed run. Preserve old results when revising
+an experiment. Do not keep revising contracts without a measurable experiment.
 
-`V3-M2` is **OPEN** only under `docs/v3/tasks/V3-M2.md` and the fixed
-`v3-math-core.3` experiment. It compares a 4,096-real-scalar exact TPR
-reference with a 4,096-real-scalar phase-VSA baseline on a synthetic typed
-corpus. It may not parse Japanese, learn, use identifier spelling, access v2
-or evaluation data, alter M1, or turn a vector score into truth, probability,
-evidence, factor potential, type validity, a question, or an answer. Passing
-the card produces `ready for independent review`, not M2 acceptance or M3
-authorization.
+### 20.5 Verification and claims
 
-### 20.5 Model and effort routing
-
-```text
-mathematical contract or milestone acceptance : gpt-5.6-sol / high
-fixed-contract implementation                  : gpt-5.6-terra / medium
-solver numerics or Japanese boundary            : gpt-5.6-terra / high
-mechanical fixtures, serializers, reports       : gpt-5.6-luna / medium
-same work when only Sol is available            : gpt-5.6-sol / medium
-independent contract review                     : separate gpt-5.6-sol / high
-```
-
-Sol/low and Luna at any effort may not choose or change mathematical semantics.
-They may perform only mechanically specified work. A lower-effort agent stops
-if a new type, operator, tolerance, normalization, threshold, expected result,
-or v2 edit appears necessary.
-
-### 20.6 Verification
-
-Use WSL2, never Windows Python:
+Python runs in WSL2, not Windows Python:
 
 ```powershell
 wsl.exe -d Ubuntu-22.04 --cd /mnt/c/dev/kotowake -- .venv/bin/python -m pytest -q tests/v3
@@ -1786,5 +1767,10 @@ git diff --check
 git diff --name-only
 ```
 
-Passing tests does not authorize the next milestone, a product-default change,
-a release claim, or access to protected evaluation data.
+Docs-only work requires link/content/diff checks, not a new training or test
+run. Implementation requires targeted and full official WSL2 tests.
+
+Report fixtures, learned performance, semantic review, calibration, and product
+readiness separately. A scripted meaning-input demo is not Japanese parsing.
+R3 must report coverage, selective error, clarification, unseen-family metrics,
+and compute alongside accuracy. Passing local tests is not release authority.

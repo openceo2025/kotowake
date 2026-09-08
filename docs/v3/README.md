@@ -1,145 +1,69 @@
-# KOTOWAKE V3 — Start Here
+# KOTOWAKE — 新研究の入口
 
-Status: active development directive (2026-09-06)
+更新: 2026-09-09 / 方針: `kotowake-research.1`
 
-KOTOWAKE V3 is a typed probabilistic semantic-equation solver. It keeps the
-inspectable JIR/AST/Trace discipline of v2, but rebuilds the mathematical core
-before attempting broader Japanese conversation.
+**現在の目標は、言葉を増やして例文を通すことではなく、学習した意味の部品を組み合わせて初めての問いへ答えること。**
 
-```text
-Japanese utterances
-  -> N-best typed meaning graphs
-  -> validated factors over typed variables
-  -> exact marginal inference
-  -> answer, contradiction, or clarification request
-  -> factor-grounded Trace and Japanese response
-```
+最初に [研究計画](research-plan.md) を読む。日々の着手先は [タスク一覧](tasks.md)。
 
-V3 is not a fluent-chat rewrite and it is not an attempt to make one embedding
-perform parsing, truth evaluation, and inference at once.
+## 1. 今回変えたこと
 
-## 1. Relationship to v2
+所有者の方針変更に基づき、旧M2→M3→M4→M5の直列承認を新研究の前提から外した。旧成果を受理済みに書き換えたのではない。コードと評価履歴は残し、不要な工程を主線から外す。
 
-The v2 code and local chat remain an immutable comparison baseline at commit
-`b641a539882f7ecb8d99cad09ac5d0cadbd6db22`. Do not delete or silently modify
-them while implementing V3.
-
-V3 is developed in a parallel namespace:
+新工程はR1〜R5と呼ぶ。旧M番号とは別である。
 
 ```text
-src/kotowake/v3/
-tests/v3/
-docs/v3/
+R1: 意味候補から答えまでを接続
+R2: 文脈・関係を変えた対照データと比較仕様
+R3: 言語から学習し、同条件で回答能力を比較
+R4: 実測された計算量の問題だけを改善
+R5: 学習済み経路をローカル対話で試す
 ```
 
-Reusable v2 assets may be connected later through explicit adapters:
+R1/R2の設計は並行可能。学習より先にすべての周辺機能を完成させない。
 
-- JIR/AST parser and validator
-- exact symbolic checker/prover
-- Trace schema and deterministic renderer
-- evaluation custody, hash, split, and receipt mechanisms
-- the local chat UI shell
+## 2. 現在地
 
-The large rule converter, the old VSA, and the old sequence-to-sequence model
-are comparison baselines, not V3 dependencies.
+| 資産/工程 | 状態 | 新計画での扱い |
+|---|---|---|
+| M0 型・四値 | 独立受理済み | 必要な型を再利用 |
+| M1 有限ソルバー | 独立受理済み | 小問題の基準器として再利用 |
+| M2 表現実験 | 実装済み、独立受理は未了 | 主線から外す |
+| M3-B/C | 実装済み、独立レビュー待ち | 必要な部品だけ確認して再利用 |
+| M3-D | 機構実装済み、ランキング品質の受理はBLOCKED | 識別信号ゼロの現コーパスで継続しない |
+| R1/R2 | 方針を文書化、実装/新データは未着手 | 次の作業 |
+| R3〜R5 | 計画のみ | 実験結果を見て進める |
 
-## 2. Authoritative documents
+M3-Cの32行・38候補は全候補が受理goldで、ランキングを評価する信号がなかった。旧テストの合格は、学習や一般日本語の成功を示していない。今回、過去の全体テストは再実行していない。
 
-For V3 work, use this order of precedence:
+## 3. 次に読むもの
 
-1. `AGENTS.md` safety, data-custody, and active V3 directive
-2. [mathematical-core.md](mathematical-core.md)
-3. [tasks.md](tasks.md)
-4. the active task card under [tasks/](tasks/)
-5. [low-effort-playbook.md](low-effort-playbook.md)
-6. existing v2 documents, as history and comparison evidence only
+1. [AGENTS.md §20](../../AGENTS.md#20-active-research-directive-2026-09-09): 現行指示と安全境界。
+2. [研究計画](research-plan.md): 仮説、最短ルート、比較・撤退条件。
+3. [R1引継ぎ](tasks/R1-connection.md): 最初の成果物と、実装前に固定する意味。
+4. [実装手順](low-effort-playbook.md): 設計と実装の分担。
+5. [既存数理契約](mathematical-core.md): 再利用するM0/M1のAPIを読むときだけ参照。
 
-If two documents disagree, stop. Do not choose the interpretation that makes a
-test pass. Record the conflict and return it for a Sol/high contract decision.
+研究計画が旧Mカードの工程順に優先する。再利用APIの意味を変えてよいという許可ではない。
 
-## 3. Current status
+## 4. 最初に見える成果
 
-[V3-M0](tasks/V3-M0.md), typed semantic objects and four-state evidence, is
-accepted after independent review. Its measured result is
-[V3-M0-result.md](tasks/V3-M0-result.md).
+「私と犬は同じ名前」「私の名前はハル」から犬の名前へ到達する接続を作る。
 
-[V3-M1](tasks/V3-M1.md) is **ACCEPTED** after independent review. Its measured
-result is [V3-M1-result.md](tasks/V3-M1-result.md): a standard-library finite
-factor solver, posterior, and aggregate inference Trace. This bounded result
-does not expand V3 into Japanese parsing, rule compilation, vector learning,
-dialogue UI, approximate inference, or model training.
+- 犬が二候補でも、両方ハルなら名前は答えられる。
+- ハルとアキに分かれるなら、どちらの犬かを確認する。
+- 候補を探し切れていないときは、候補内の確信1を全体の確信と表示しない。
 
-[V3-M2](tasks/V3-M2.md) is **OPEN**. It is a fixed, standard-library-only
-role-binding experiment: an exact tensor-product reference and a phase-VSA
-comparison baseline receive the same opaque typed synthetic atoms, scalar
-budget, seeds, candidate pools, and hard gates. It does not parse Japanese,
-learn, infer truth, or modify M1. Passing M2 can only make it ready for a
-separate Sol/high review; it cannot authorize M3.
+R1では意味入力と重みを注入する。日本語を学習してこの接続へ入れるのはR3。両者を混同したデモを作らない。
 
-## 4. Non-negotiable boundaries
+## 5. 作業と環境
 
-- A surface string such as `犬` is an observation label, not a logical identity.
-- Concept inclusion is not equality: `Dog` is included in `Mammal`; it is not
-  identical to `Mammal`.
-- Equality is legal only between terms of the same declared sort.
-- Role binding has direction. Swapping subject and object changes meaning.
-- Only the enumeration order of already role-bound siblings is commutative.
-- Negation swaps positive and negative evidence; it is not vector negation.
-- Unknown and contradiction are different states.
-- A query is answered by a marginal distribution, not by maximizing the number
-  of propositions called true.
-- Every answer or clarification must identify the factors that support it.
-- V3 must not read frozen, blind, internal, or consumed evaluation gold.
+設計・数理・独立評価はAstra、固定契約の実装はClaude Code（Opus 5）。これは所有者の分担指定であり、モデルの性能比較の結論ではない。今は文書整備のみで、実装を暗黙に始めない。
 
-## 5. Model routing
-
-Use the smallest model that is authorized to make the required decision:
-
-| Work | Default | May change the contract? |
-|---|---|---:|
-| Mathematical definitions and milestone acceptance | `gpt-5.6-sol`, high | yes |
-| Fixed-contract implementation | `gpt-5.6-terra`, medium | no |
-| Solver numerical work or Japanese boundary work | `gpt-5.6-terra`, high | no |
-| Serializers, fixtures, reports, exact mechanical edits | `gpt-5.6-luna`, medium | no |
-| Independent contract review | separate `gpt-5.6-sol`, high | review only |
-
-If only Sol is available, use Sol/medium for fixed-card implementation. Do not
-use Sol/low or Luna as the sole designer or approver of milestone semantics.
-
-## 6. Official environment
-
-The checkout is shared with Windows, but Python execution is owned by WSL2.
-
-From PowerShell:
+Python実行はWSL2を使う。
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-all-wsl.ps1
 ```
 
-Targeted V3 tests:
-
-```powershell
-wsl.exe -d Ubuntu-22.04 --cd /mnt/c/dev/kotowake -- .venv/bin/python -m pytest -q tests/v3
-```
-
-Never install missing ML dependencies into Windows Python to repair a V3 test
-run.
-
-## 7. Completion reporting
-
-Every implementation report must state:
-
-```text
-task card
-files changed
-contract clauses implemented
-targeted test result
-full test result
-git diff --check result
-known limitations
-whether any stop condition was reached
-commit SHA, if committed
-```
-
-Passing tests is necessary but does not authorize changing a mathematical
-contract, opening a later milestone, or claiming general Japanese competence.
+Windowsへ不足依存をインストールして修復しない。v2、旧frozen/blind/internal、ユーザーの未追跡ファイルは変更・開封しない。
