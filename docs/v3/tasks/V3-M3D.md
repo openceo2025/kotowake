@@ -167,3 +167,23 @@ identifier or any world knowledge; if the ranker would have to alter, revalidate
 or renormalize a candidate; if a score would have to be treated as a probability
 or as evidence; if TPR or Phase-VSA appears necessary; or if two repair attempts
 fail for the same cause.
+
+## 10. Post-implementation revision
+
+Unlike the M3-C repairs, this one was found by **running** the unit, so it is
+recorded separately and held to a stricter standard: the metric and every test
+expectation are unchanged, and only the pinned algorithm moved.
+
+**Section 6's update rule becomes a strict-margin rule.** As first pinned, the
+perceptron updated only when the argmax was not a preferred candidate. With an
+empty model every score is zero, so the argmax is decided by the canonical
+graph-bytes tie-break; whenever that tie-break already agreed with the preferred
+reading, no update fired and the model stayed empty. Section 4 requires an exact
+top tie to yield no best candidate, so a model that merely ties can never
+satisfy the section 7 mechanism metric. The update therefore fires whenever the
+best preferred candidate fails to *strictly* outscore every other candidate.
+
+This is an algorithm defect, not a relaxed expectation: the pinned metric was
+unreachable under the pinned rule. The alternative reading — weakening the
+metric to accept a tie — was rejected, because it would let a ranker that has
+learned nothing appear to succeed.
