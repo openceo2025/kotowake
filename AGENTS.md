@@ -4,7 +4,7 @@
 > [docs/v3/research-plan.md](docs/v3/research-plan.md) and §20 below.
 > The owner-authorized reset supersedes old milestone sequencing and model
 > routing. M0/M1 remain reference assets; M2/M3 are not retroactively accepted.
-> Next: fix the R1 connection contract, then hand implementation to Opus 5.
+> R1-A is implemented; next fix the semantic compiler contract, not all of R1.
 > Historical source/results are preserved; protected evaluation custody and
 > unrelated user work remain protected.
 
@@ -1740,12 +1740,14 @@ TPR/VSA or noncommutative vector product is not required by the research plan.
 
 ### 20.4 Current work and responsibilities
 
-Current delivery is documentation only. The next task is
-[R1 contract preparation](docs/v3/tasks/R1-connection.md); R2 data/comparison
-design may run in parallel. R1 is not yet an implementation-ready contract.
+The owner has now authorized implementation with Astra/medium. The separately
+reviewed [R1-A unit](docs/v3/tasks/R1-A-answer-mixture-result.md) is implemented.
+The rest of [R1](docs/v3/tasks/R1-connection.md), including semantic compilation,
+still requires its own fixed contract; R1-A does not complete all of R1.
 
-Astra handles research design and mathematical decisions. Claude Code
-(Opus 5) implements the fixed contract, per the owner's established routing.
+Astra handles research design and mathematical decisions. The owner's latest
+instruction replaces the former Opus-only implementation routing with
+Astra/medium for the fixed implementation unit.
 Review is independent of implementation and expected-value authorship; it
 need not be a human checkpoint. A designer must not self-certify Japanese
 gold merely because generated graphs execute.
