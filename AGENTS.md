@@ -4,7 +4,7 @@
 > [docs/v3/research-plan.md](docs/v3/research-plan.md) and §20 below.
 > The owner-authorized reset supersedes old milestone sequencing and model
 > routing. M0/M1 remain reference assets; M2/M3 are not retroactively accepted.
-> R1-A is implemented; next fix the semantic compiler contract, not all of R1.
+> R1-A/B complete the bounded injected-meaning connection. Next: R2 data design.
 > Historical source/results are preserved; protected evaluation custody and
 > unrelated user work remain protected.
 
@@ -1740,10 +1740,11 @@ TPR/VSA or noncommutative vector product is not required by the research plan.
 
 ### 20.4 Current work and responsibilities
 
-The owner has now authorized implementation with Astra/medium. The separately
-reviewed [R1-A unit](docs/v3/tasks/R1-A-answer-mixture-result.md) is implemented.
-The rest of [R1](docs/v3/tasks/R1-connection.md), including semantic compilation,
-still requires its own fixed contract; R1-A does not complete all of R1.
+The owner authorized implementation with Astra/medium. Independently reviewed
+R1-A/B complete the bounded injected-meaning-to-answer connection; see the
+[R1-B result](docs/v3/tasks/R1-B-semantic-compiler-result.md).
+Next is R2 contrastive data design. Japanese parsing, learning, general query
+joins and R2-R5 are not completed by this result.
 
 Astra handles research design and mathematical decisions. The owner's latest
 instruction replaces the former Opus-only implementation routing with

@@ -1,6 +1,6 @@
 # R1 — 解釈候補から答えまでの最小接続
 
-状態: **[R1-A完了](R1-A-answer-mixture-result.md)。コンパイラを含むR1全体は未完了。**
+状態: **R1完了（注入意味→回答の限定接続）。[R1-A](R1-A-answer-mixture-result.md)と[R1-Bの検証結果](R1-B-semantic-compiler-result.md)を参照。日本語解析・学習は未達。**
 
 方針: [研究計画](../research-plan.md) `kotowake-research.1`
 
@@ -66,7 +66,7 @@ R1の接続実験を準備する。AGENTS.md §20、docs/v3/README.md、
 docs/v3/research-plan.md、このR1引継ぎを読む。
 Astraは§2の未確定点を一つの実装契約に固定して独立レビューを行う。
 所有者の最新指定に従い、Astra mediumがレビュー済み契約の許可パスだけで実装する。
-現在の実装範囲はR1-Aに限定し、未確定のコンパイラ意味論は補わない。
+R1-A/R1-Bは実装済み。次はR2の対照データ契約を固定する。
 旧M2/M3の受理や語彙追加を前提にしない。
 注入意味入力の成功を日本語理解と報告しない。
 ```
