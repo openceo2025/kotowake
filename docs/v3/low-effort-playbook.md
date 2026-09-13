@@ -19,7 +19,7 @@
 3. 担当する一つのRカードと、そこが指定する実装契約。
 4. 契約から指定された既存APIとテスト。
 
-[R1引継ぎ](tasks/R1-connection.md)の限定接続は、独立レビューを通した[R1-A契約](tasks/R1-A-answer-mixture.md)と[R1-B契約](tasks/R1-B-semantic-compiler.md)から実装済み。次のR2はデータと比較仕様を先に固定する。未確定の数学を実装中に補わず、旧M2/M3の受理作業へも戻らない。
+R1の限定接続と[R2の統制pilot](tasks/R2-contrastive-data-result.md)は実装済み。次のR3は封印済みデータと比較SPECを読み、学習器/decoderの実装単位を固定する。評価goldで候補や棄権を補正しない。未確定の数学を実装中に補わず、旧M2/M3の受理作業へも戻らない。
 
 ## 3. 固定契約を受け取ったら
 

@@ -4,7 +4,7 @@
 > [docs/v3/research-plan.md](docs/v3/research-plan.md) and §20 below.
 > The owner-authorized reset supersedes old milestone sequencing and model
 > routing. M0/M1 remain reference assets; M2/M3 are not retroactively accepted.
-> R1-A/B complete the bounded injected-meaning connection. Next: R2 data design.
+> R1 is connected; R2 controlled pilot data/specification is sealed. Next: R3 learning.
 > Historical source/results are preserved; protected evaluation custody and
 > unrelated user work remain protected.
 
@@ -1743,8 +1743,12 @@ TPR/VSA or noncommutative vector product is not required by the research plan.
 The owner authorized implementation with Astra/medium. Independently reviewed
 R1-A/B complete the bounded injected-meaning-to-answer connection; see the
 [R1-B result](docs/v3/tasks/R1-B-semantic-compiler-result.md).
-Next is R2 contrastive data design. Japanese parsing, learning, general query
-joins and R2-R5 are not completed by this result.
+The [R2 controlled pilot](docs/v3/tasks/R2-contrastive-data-result.md) has 64
+independent world families and a sealed comparison specification. Next is R3
+learning; R2 is not evidence of language learning or general Japanese ability.
+Use data/v3/r2/v2 with the trusted manifest SHA in the R2 result. Never provide
+gold world/proposal inventory to model evaluation inputs or use oracle misses
+to repair a model's runtime route. R3-R5 remain uncompleted.
 
 Astra handles research design and mathematical decisions. The owner's latest
 instruction replaces the former Opus-only implementation routing with
