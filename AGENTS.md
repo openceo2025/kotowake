@@ -4,7 +4,7 @@
 > [docs/v3/research-plan.md](docs/v3/research-plan.md) and §20 below.
 > The owner-authorized reset supersedes old milestone sequencing and model
 > routing. M0/M1 remain reference assets; M2/M3 are not retroactively accepted.
-> R1 is connected; R2 controlled pilot data/specification is sealed. Next: R3 learning.
+> R1/R2 are connected/sealed; R3's first learned pilot is measured, hypothesis HOLD.
 > Historical source/results are preserved; protected evaluation custody and
 > unrelated user work remain protected.
 
@@ -1744,11 +1744,16 @@ The owner authorized implementation with Astra/medium. Independently reviewed
 R1-A/B complete the bounded injected-meaning-to-answer connection; see the
 [R1-B result](docs/v3/tasks/R1-B-semantic-compiler-result.md).
 The [R2 controlled pilot](docs/v3/tasks/R2-contrastive-data-result.md) has 64
-independent world families and a sealed comparison specification. Next is R3
-learning; R2 is not evidence of language learning or general Japanese ability.
+independent world families and a sealed comparison specification. The
+[R3 first learned pilot](docs/v3/tasks/R3-learning-result.md) is complete as an
+experiment, with hypothesis HOLD: top1/mixture abstained on every evaluation
+row; direct answered 10/576 repeated-seed observations with 2 errors.
+This is not a product or general Japanese success. R4/R5 remain uncompleted.
 Use data/v3/r2/v2 with the trusted manifest SHA in the R2 result. Never provide
 gold world/proposal inventory to model evaluation inputs or use oracle misses
-to repair a model's runtime route. R3-R5 remain uncompleted.
+to repair a model's runtime route. Preserve data/v3/r3/run-1 and its source
+fingerprint; do not retune/retrain this measured run. Next, if authorized, design
+one train/dev_tune-only input-learning diagnostic, not solver scaling or release.
 
 Astra handles research design and mathematical decisions. The owner's latest
 instruction replaces the former Opus-only implementation routing with

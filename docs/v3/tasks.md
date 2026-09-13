@@ -11,7 +11,7 @@
 | 計画の切替 | 文書整備済み | 研究計画と入口文書を使う | 古い工程順と区別できる |
 | R1 接続実験 | [限定接続完了](tasks/R1-B-semantic-compiler-result.md) | R3から再利用 | 注入意味から回答までC1〜C8と独立参照に一致 |
 | R2 対照データ | [統制pilot整備完了](tasks/R2-contrastive-data-result.md) | 64族の封印済み比較SPECをR3へ渡す | 識別可能/不能を区別、越境0、独立確認 |
-| R3 学習比較 | 次工程、未実施 | 固定SPEC内で学習器/decoderを実装。同一checkpointのtop1と統合、直接回答を比較 | coverage/誤答/確認/費用を3 seedで測り、仮説を判定 |
+| R3 学習比較 | [初回実験完了・仮説HOLD](tasks/R3-learning-result.md) | 入力学習の失敗をtrain/dev_tuneで切り分ける次の一実験を設計 | 3 seed測定済み。単一/統合は全保留、優位性未確認 |
 | R4 計算拡張 | 計算量が障害になった場合のみ | 変数消去など最も効く一手を選ぶ | 小問題の基準器一致と規模/速度の改善 |
 | R5 ローカル対話 | 学習経路の確認後 | 事実入力・質問・明示訂正を薄いUIでつなぐ | 固定例以外の新規対話を独立試験 |
 
@@ -32,8 +32,8 @@ R1の小さな表示デモは早期に出すが、自由な日本語理解とは
 - [契約](tasks/R2-contrastive-data.md)・[結果と信頼するSHA](tasks/R2-contrastive-data-result.md)。正本は`data/v3/r2/v2/`。
 - train/dev_tune/dev_evalは480/96/192行、40/8/16独立世界族。構造族の越境0、独立表層検査768行エラー0。
 - 限定文型のpilot。全候補goldの無信号ではないが、学習成功・一般日本語・1%安全性の証明ではない。
-- 次のR3はmanifestのencoder/3seed/予算/校正/比較仕様を保持。gold worldやproposal inventoryを評価入力へ渡さない。
-- R3の採用基準は[研究計画 §7](research-plan.md#7-成功保留撤退の判断)に従う。16族では精度不足なら結論保留。学習優位は未測定。
+- R3でもmanifestのencoder/3seed/予算/校正/比較仕様を保持した。gold worldやproposal inventoryを評価入力へ渡さない。
+- R3の採用基準は[研究計画 §7](research-plan.md#7-成功保留撤退の判断)に従いHOLD。単一/統合は全保留で、学習優位は確認できなかった。結果を保存し、同じ実験の追加訓練はしない。
 
 ## 今は行わないこと
 
