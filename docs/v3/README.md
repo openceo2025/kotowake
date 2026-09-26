@@ -33,10 +33,10 @@ R1/R2の設計は並行可能。学習より先にすべての周辺機能を完
 | M3-D | 機構実装済み、ランキング品質の受理はBLOCKED | 識別信号ゼロの現コーパスで継続しない |
 | R1 | [限定接続完了](tasks/R1-B-semantic-compiler-result.md) | 注入意味→因子→回答統合。日本語学習は未実装 |
 | R2 | [統制pilot整備完了](tasks/R2-contrastive-data-result.md) | 768行・64族、独立確認と比較仕様を封印 |
-| R3 | 初回HOLD。[R3-E結果](tasks/R3-E-local-facts-result.md)は文書復元FAIL。R3-F run-1はimport errorで仮説未測定、別IDのv3測定は独立レビュー待ち。[R3-G/H](tasks/R3-H-oracle-route-comparison-result.md)の構造化oracle診断は576/576で一致（日本語学習の証拠ではない）。 |
+| R3 | R3-E文書復元FAIL。[R3-F v3](tasks/R3-F-v3-remeasurement-result.md)は既知の合成文型でOPAQUE local-reader gate PASS。R3-G/Hは構造化oracle診断で576/576一致。いずれも日本語一般の理解を示さない。 |
 | R4/R5 | 未着手 | 計算拡張・対話へ自動進行しない |
 
-M3-Cの32行・38候補は全候補が受理goldで、ランキングを評価する信号がなかった。テストの合格は学習や一般日本語の成功を示さない。R3-E文書復元はFAIL、R3-F仮説は未測定。R3-G/Hは構造化oracle入力上で各経路が576/576一致し、H結果は独立監査済み。G/Hはいずれも自然日本語入力や学習性能の評価ではない。
+M3-Cの32行・38候補は全候補が受理goldで、ランキングを評価する信号がなかった。R3-E文書復元はFAIL。R3-F v3ではOPAQUEが3 seedすべてで、原文train/dev、改名介入、R2文書の固定gateを通過した。ただし合成済みの4文型骨格内の結果であり、日本語一般や未知文型への汎化ではない。R3-G/Hは構造化oracle入力上の計算経路照合であり、自然日本語入力・学習性能の評価ではない。R4/R5は未着手。
 
 ## 3. 次に読むもの
 

@@ -65,4 +65,5 @@ For this finite structured-oracle input, the three specified computation
 routes agree within the registered tolerance, and the joint M1 trace is
 complete. This is an arithmetic/implementation cross-check only. It is not
 evidence of Japanese understanding, model learning, a learned-model advantage,
-or product readiness. R3-F remains unmeasured; R3-H does not replace it.
+or product readiness. R3-F v3 passed only its fixed-template local-reader
+gates; R3-H neither extends nor replaces that result.

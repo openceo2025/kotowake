@@ -3,7 +3,7 @@
 版: `r3h-oracle-routes.2` / 設計日: 2026-09-27
 状態: **PASS_ONE_SHOT / INDEPENDENT_RESULT_AUDIT_APPROVED**
 
-R3-Fは未測定。R3-G/HはFの失敗を補わない、自然文入力を使わない構造化/oracle診断である。R3-Gの封印bundleと実装を入力とし、別の新run artifactへ結果を保存する。
+R3-F v2 run-1は実装エラーで測定不成立だったが、別IDのv3 run-2は既知の合成文型に対する限定local-reader gateを通過した。R3-G/HはFの結果を拡張・代替しない、自然文入力を使わない構造化/oracle診断である。R3-Gの封印bundleと実装を入力とし、別の新run artifactへ結果を保存する。
 
 R3-G封印後の停止条件監査（2026-09-27）: 全候補がsingletonではない（train 264/480、dev_tune 52/96、計316/576が複数候補）。R1/core/R3Bの既存テストにも、同一R2 oracle行・同じ許容参照先でWORLD_REFERENCE、一つの全候補joint factor、R1候補混合を三者比較する照合は見つからず、Hは不要条件に該当しない。別レビュー担当による設計/コード監査で確認。
 

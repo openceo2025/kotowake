@@ -1,7 +1,7 @@
 # R3-G — 構造化質問から論理コアへの oracle 診断
 
 版: `r3g-structured-oracle.1` / 設計日: 2026-09-27
-状態: **IMPLEMENTATION_REVIEW_APPROVED / BUNDLE_PINNED / READY_FOR_ONE_SHOT**
+状態: **PASS_ONE_SHOT / Hの独立read-only監査でidentityと予測commitment照合済み**
 
 bundle manifest SHA-256: `a2502c7c32fd15fc084d4102c81c1051dbb8b35b3e345c02beef5fd9c443e799`
 
@@ -10,9 +10,10 @@ runtime inputs SHA-256: `6156b83c9c0956ba01d80d50238b59b4615accddd259121a318c3ea
 scorer gold SHA-256: `8da39474b979c55923d679ba2b3a849ca7f9e6598142f4590e6d0208afec4053`
 
 独立実装/bundleレビュー: **APPROVED**（2026-09-27）。全576行を認証済みR2 train/dev_tuneからの投影と照合し不一致0。runtime/gold分離、候補列挙、R1経路、予測保存後のgold読込、呼出側digest固定を確認。reviewerはdev_eval・R3-F artifactsを読まず、G実験を実行していない。
-実装前検証: R3-G専用15 passed、V3 853 passed、公式WSL2全体2449 passed / 2 warnings、`git diff --check` 合格。G run-1はまだ未作成。
+実装前検証: R3-G専用15 passed、V3 853 passed、公式WSL2全体2449 passed / 2 warnings、`git diff --check` 合格。
+実測: run-1は576/576 PASS（train 480/480、dev_tune 96/96、未完了0）。候補数・SHA・限定解釈は[R3-G結果](R3-G-structured-query-oracle-result.md)を参照。Hの独立read-only結果監査でG/Hの行対応、bundle identity、G予測commitmentを照合済み。ただしH監査者はscorer gold内容を開かず、Gのgold照合を独立再採点していない。
 
-R3-F は実装の欠落 import で run-1 が失敗し、性能結果は未測定。F の再実行・修正はしない。F カード §7 と所有者の継続指示に基づき、R3-G/H は F と独立した構造化/oracle 診断としてのみ実施する。
+R3-F v2 run-1 は実装の欠落 import で失敗し、性能結果を生まなかった。現在は別IDのR3-F v3再測定が独立結果監査でPASSしている。G/Hはそれとは独立した構造化/oracle診断であり、日本語入力の証拠にしない。
 
 ## 1. 問いと範囲
 
