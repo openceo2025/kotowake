@@ -11,7 +11,7 @@
 | 計画の切替 | 文書整備済み | 研究計画と入口文書を使う | 古い工程順と区別できる |
 | R1 接続実験 | [限定接続完了](tasks/R1-B-semantic-compiler-result.md) | R3から再利用 | 注入意味から回答までC1〜C8と独立参照に一致 |
 | R2 対照データ | [統制pilot整備完了](tasks/R2-contrastive-data-result.md) | 64族の封印済み比較SPECをR3へ渡す | 識別可能/不能を区別、越境0、独立確認 |
-| R3 学習比較 | 初回HOLD。R3-E文書復元FAIL、R3-Fは実装エラーで仮説未測定。R3-G bundle/コード独立承認・caller-pinned済み、初回run待ち | R3-Gを一度だけ測定し、候補がsingletonでなければR3-H停止条件を判定 | Gの候補・回答分布がworld reference/R2 gold/R1に一致。Hは必要性があり全3経路が合格する場合のみ。どちらも日本語学習の証拠ではない |
+| R3 学習比較 | 初回HOLD。R3-E文書復元FAIL、R3-Fは実装エラーで仮説未測定。R3-Gは576/576でPASS。R3-H実装・独立事前レビュー済み、run前 | R3-Hを一度だけ測定し、独立結果監査を行う | G/Hの構造化oracle経路が基準参照に一致。どちらも日本語学習の証拠ではない |
 | R4 計算拡張 | 計算量が障害になった場合のみ | 変数消去など最も効く一手を選ぶ | 小問題の基準器一致と規模/速度の改善 |
 | R5 ローカル対話 | 学習経路の確認後 | 事実入力・質問・明示訂正を薄いUIでつなぐ | 固定例以外の新規対話を独立試験 |
 
@@ -26,12 +26,14 @@ R1の小さな表示デモは早期に出すが、自由な日本語理解とは
 - [R3-Fカード](tasks/R3-F-opaque-identifiers.md)に入力変換、改名介入、同条件学習、SHA、予算、gate、許可パスを固定。データ生成と実装を完了し、独立コード/実行前レビューで承認。対象58件・全体2434件のテスト通過。
 - 固定run-1は6 checkpointを保存後、RAW seed 0の文書復元で欠落module importにより停止。部分予測と失敗証跡は保持し、再実行しない。詳細は[R3-F結果](tasks/R3-F-opaque-identifiers-result.md)。精度・比較・文書復元・gate・仮説の成否は未測定。
 - R3-Fを根拠にする自然文end-to-end主張は保留。所有者が以前承認したR3-G/Hは、カード§7の範囲に限り入力を独立封印した構造化/oracle診断として設計・実行可能。R3-F成功の代用にはしない。
-- [R3-G設計](tasks/R3-G-structured-query-oracle.md)と[R3-H設計](tasks/R3-H-oracle-route-comparison.md)は独立設計レビュー済み。Gはtrain/dev_tuneの構造化入力だけで質問到達先→R1を照合する。HはGの封印bundle上で独立world reference・一つのjoint factor・R1候補混合の一致を確認する。どちらも日本語/学習能力の測定ではない。
-- Gの実行前に、派生bundle manifest digestをcaller-pinnedにし、独立コード/データbundleレビューを通す。HはG候補が全てsingleton、または既存同等照合が確認された場合は実行せず不要と記録する。
+- [R3-G設計](tasks/R3-G-structured-query-oracle.md)と[R3-H設計](tasks/R3-H-oracle-route-comparison.md)は独立設計レビュー済み。Gはtrain/dev_tuneの構造化入力だけで質問到達先→R1を照合し、2026-09-27のrun-1で両split合計576/576 PASS。候補数はtrain `{1:216, 2:209, 3:49, 4:6}`、dev_tune `{1:44, 2:34, 3:18}`。
+- H停止条件は独立適用済み: singletonのみの条件は不成立（複数候補316/576）。既存同等三経路照合も独立コード監査で未発見。HはGの封印bundle上でWORLD_REFERENCE・一つのjoint factor・R1候補混合を比較する。
+- R3-H実装は専用18テストと公式WSL2全体2467テスト（2 third-party warnings）に合格し、独立事前実装レビューも承認。次は`data/v3/r3h/run-1/`を一度だけ実行し、保存予測と結果を別担当が監査する。
+- G/Hは自然文を読まず、学習もしない。どちらも日本語入力能力・一般化・学習優位の証拠ではない。
 - Fの欠落importは実装欠陥で、仮説の支持/棄却を示さない。R3-F run-1を再試行せず、checkpoint・部分予測・失敗証跡は変更しない。
-- R3-G/Hの契約は独立設計レビュー済み。Gでは予測保存前にgoldを読まず、caller-pinned bundle manifestで全入力を認証する。Gのbundle/コード独立実装レビューを通すまでは推論しない。
-- R3-G corpus-1 bundle/実装は2026-09-27に独立レビュー済みでcaller-pinned。manifest `a2502c7c32fd15fc084d4102c81c1051dbb8b35b3e345c02beef5fd9c443e799`。専用15、V3 853、全体2449 tests pass。run-1は未作成。次は固定R3-Gを一度だけ測定する。
-- R3-Hはcandidate mixture対joint-factor周辺化の数理診断に限定。全G候補がsingleton、または同じ照合が既に存在すれば実行せず不要と記録する。
+- R3-G/Hの契約は独立設計レビュー済み。Gでは予測保存前にgoldを読まず、caller-pinned bundle manifestで全入力を認証した。Gのbundle/コード独立実装レビュー後にのみ推論し、そのrunは全件PASS。
+- R3-G corpus-1 bundle/実装は2026-09-27に独立レビュー済みでcaller-pinned。manifest `a2502c7c32fd15fc084d4102c81c1051dbb8b35b3e345c02beef5fd9c443e799`。run-1は全576件PASS。予測SHA `d915054af4bd99f31d34eccdebbd3ec85ad4fda3c2ed3884188b23080f2efb2a`。
+- R3-Hはcandidate mixture対joint-factor周辺化の数理診断に限定。停止条件は不成立で、実装は独立事前レビュー済み。H run-1はまだ作成していない。
 - G/Hを通過しても学習または日本語理解が成立したとは扱わない。次の日本語入力学習診断は、G/Hの限界を踏まえて別途設計・封印する。
 - 旧案の単一/直接/混合という学習方式比較はR3-learningで既に実施・HOLD。今回のR3-Hは別の数理oracle比較であり、R4/R5は未実行。局所パーサーの失敗を論理コアの仮説棄却と混同しない。
 
