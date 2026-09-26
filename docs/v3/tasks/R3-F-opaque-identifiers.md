@@ -1,12 +1,16 @@
 # R3-F — 不透明な引用値の分離と改名不変性
 
 契約: `r3f-opaque-identifiers.2` / 設計日2026-09-27。
-状態: **DESIGN_REVIEWED_NOT_IMPLEMENTED / 未実装・未測定**。
+状態: **RUN_READY / 実装済み・独立レビュー承認済み・実験未実施**。
 起点HEAD `116cb41`、R3-E実装・報告commit `c4e9a71`を下記SHAで参照する。
 本版はv1の独立レビュー後に判明した候補順リークとarm間不整合を修正した設計版。
-この設計レビュー段階では、実装・学習・予測測定はまだ行っていない。
+v2設計は独立承認済み。実装とcorpus-1生成は完了したが、学習・推論・予測測定はまだ行っていない。
 
-独立設計レビュー: **APPROVED**（別レビューagent、2026-09-27、最終差分を再確認）。RAW/OPAQUEの同一初期state・batch列・出現順mask、tieのgate分離、実行順・資源計測、F失敗後のG/H oracle診断境界を確認済み。実装後の独立コード/結果レビューは別途必須。
+独立設計レビュー: **v2設計 APPROVED**（別レビューagent、2026-09-27）。RAW/OPAQUEの同一初期state・batch列・出現順mask、tieのgate分離、実行順・資源計測、F失敗後のG/H oracle診断境界を確認済み。実装後の独立コード/結果レビューは別途必須。
+
+実装前の実行条件明確化（2026-09-27）: 実装レビューで計測時計の境界とtie gateの対象に曖昧さが指摘された。数値・データ・合否閾値は変えず、下記§5・§6を明確化した。この明確化を含む最新実装は独立再レビューで **APPROVED**。レビュー担当は時間計測、tie範囲、GPU前の拒否テスト、予測保存順を確認し、学習・推論・測定は行っていない。
+
+検証: 対象テスト58 passed、公式WSL2全体テスト2434 passed / 2 third-party warnings、`git diff --cached --check` 合格。実験runは未作成。commit後にsource/corpus SHAを`data/v3/r3f/review.json`へ結び付け、固定条件で一度だけrunする。
 
 ## 1. 判断と仮説
 
@@ -127,7 +131,8 @@ AdamW lr=.001, betas=(.9,.999),eps=1e-8,weight_decay=.01、global clip1、
 float32、TF32無効、threads4。曲線0/100/250/500/1000/2000、最終checkpointのみ。
 早期終了/最良モデル選択/温度/回答閾値変更なし。全パラメータを学習。
 各arm/seed学習300秒、合計1800秒、RAM/VRAM各8GiB。各seedの時計はモデル初期化・初期state hash開始直前に開始し、最終checkpointとseed reportの保存後に停止する。
-凍結後の全推論/保存/採点をarmごと300秒、合計600秒・同8GiB以内。各armの時計はcheckpoint読込直前に開始し、全予測・復元・採点・report保存後に停止する。両armを逐次測定し、予測batch16固定。
+凍結後評価は各arm300秒、両arm合計600秒以内、RAM/VRAM各8GiB以内。各arm時計は最初のcheckpoint読込直前に開始し、そのarmのcheckpoint読込・全予測・復元・gold採点・arm別rename-invariance集計・arm別report保存後に停止する。
+両arm共通のpaired比較・gate集計・最終summary保存はRAW checkpoint読込直前に開始した別のaggregate時計に含め、合計600秒以内に完了する。arm別300秒とaggregate 600秒の両方を満たすこと。時間上限・測定手順は実行前に固定し、超過時は失敗証跡を残して停止する。両armを逐次測定し、予測batch16固定。
 RAMはLinux process peak RSS、VRAMはPyTorch peak reserved/allocatedを測り、checkpoint読込から保存までを含める。
 非有限値、OOM、上限超過は失敗証跡を残して停止。予算拡張・CPU退避・再試行なし。
 
@@ -155,13 +160,14 @@ OPAQUEは**全3seed**で以下すべて成立した場合だけ、この限定�
 | 改名介入 | 同1792/1792、各8条件の224/224も表示 |
 | 文書 | 名前/辺/出典込みの完全一致train40/40＋dev_tune8/8 |
 | 改名不変性 | 整列した各介入確率と元dev確率の最大絶対差≤1e-6、rtol=0 |
-| 一意性 | OPAQUE自身の全seed・全予測で最大logit完全同点0件 |
+| 一意性 | OPAQUE自身の全seed・final-checkpoint評価予測（train/dev/介入/R2文書内の全fact）で最大logit完全同点0件 |
 | 構造 | 両armのoccurrence mask整列、OPAQUE token列の改名不変、元文字列復元を全件検証 |
 
 1e-6はFP32比較の数値許容差であって、意味・回答確信の閾値ではない。
 同点検査は保存した丸め前logitの完全等値で行い、表示した確率の丸めを使わない。
 同点時はargmax先頭を機械的な診断用prediction列に保存してもよいが、正解とは数えない。
 OPAQUEの同点はgate失敗。RAWの同点はRAWの一意率として報告し、OPAQUEのgateには影響させない。
+学習curve step 0/100/250/500/1000/2000の予測は最適化過程の診断値であり、final-checkpoint gateには含めない。curveのtie件数は全て報告し、隠さない。
 
 RAWは成功/失敗をそのまま報告し、期待した失敗が出ることをgateにしない。
 元/介入の完全一致、Name/Owns混同行列、引数対応、同点、NLL、条件別・seed別成績、
