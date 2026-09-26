@@ -80,12 +80,19 @@ def _documents(r2_documents: dict[str, list[dict]]) -> dict[str, list[dict]]:
     return output
 
 
-def prepare(root: Path) -> dict:
+def prepare(root: Path, *, corpus_name: str = "corpus-1", run_name: str = "run-1",
+            contract: str = "r3f-opaque-identifiers.2", run_identity: str | None = None) -> dict:
     """Generate immutable experiment inputs; never overwrite an existing run."""
     root = Path(root)
     out = root / "data/v3/r3f"
-    corpus_dir = out / "corpus-1"
-    run_dir = out / "run-1"
+    allowed = {
+        ("corpus-1", "run-1", "r3f-opaque-identifiers.2", None),
+        ("corpus-2", "run-2", "r3f-opaque-identifiers.3", "r3f-technical-remeasurement-1"),
+    }
+    if (corpus_name, run_name, contract, run_identity) not in allowed:
+        raise ValueError("unsupported R3-F corpus/run identity")
+    corpus_dir = out / corpus_name
+    run_dir = out / run_name
     if corpus_dir.exists() or run_dir.exists():
         raise ValueError("R3-F corpus/run already exists; no automatic overwrite or retry")
     inputs = authenticate_inputs(root)
@@ -118,7 +125,7 @@ def prepare(root: Path) -> dict:
         save(corpus_dir / name, value)
         split_records[name] = {"sha256": sha256(raw).hexdigest(), "bytes": len(raw)}
     manifest = {
-        "contract": "r3f-opaque-identifiers.2",
+        "contract": contract,
         "source_artifacts": E_HASHES,
         "r2_manifest_sha256": R2_MANIFEST_SHA256,
         "files": split_records,
@@ -133,6 +140,19 @@ def prepare(root: Path) -> dict:
                       "intervention_raw_texts": 32, "intervention_opaque_texts": 4},
         "independence_claim": False,
     }
+    if run_identity is not None:
+        manifest["run_identity"] = run_identity
     save(corpus_dir / "manifest.json", manifest)
     return {"manifest": manifest, "manifest_sha256": sha256(payload(manifest)).hexdigest(),
             "corpus_dir": corpus_dir}
+
+
+def prepare_v3(root: Path) -> dict:
+    """Create the separately identified technical remeasurement corpus."""
+    return prepare(
+        root,
+        corpus_name="corpus-2",
+        run_name="run-2",
+        contract="r3f-opaque-identifiers.3",
+        run_identity="r3f-technical-remeasurement-1",
+    )

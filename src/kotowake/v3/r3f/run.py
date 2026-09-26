@@ -298,7 +298,7 @@ def _paired(raw_path: Path, opaque_path: Path, rows: list[dict]) -> dict:
 
 
 def _reconstruct(model, doc: dict, *, arm: str, torch, start: float) -> dict:
-    from .worlds import assemble, extract
+    from ..r3e.worlds import assemble, extract
 
     facts = extract(doc["text"])
     model_rows = [{**fact, "row_id": f"{doc['row_id']}:{fact['source']}",
@@ -311,7 +311,7 @@ def _reconstruct(model, doc: dict, *, arm: str, torch, start: float) -> dict:
 
 
 def _score_worlds(prediction_path: Path, documents: list[dict]) -> dict:
-    from .worlds import score_world
+    from ..r3e.worlds import score_world
 
     predictions = json.loads(prediction_path.read_bytes())
     if [row["row_id"] for row in predictions] != [row["row_id"] for row in documents]:
@@ -356,35 +356,64 @@ def _opaque_gates(evaluation: dict, invariance: dict) -> dict[str, dict[str, boo
     return gates
 
 
-def _verify_corpus(root: Path) -> tuple[dict, dict]:
-    directory = root / "data/v3/r3f/corpus-1"
+def _verify_corpus(root: Path, *, corpus_name: str = "corpus-1", run_name: str = "run-1",
+                   contract: str = "r3f-opaque-identifiers.2", review_name: str = "review.json",
+                   source: dict[str, str] | None = None) -> tuple[dict, dict]:
+    directory = root / "data/v3/r3f" / corpus_name
     manifest_path = directory / "manifest.json"
     manifest_bytes = manifest_path.read_bytes()
     manifest = json.loads(manifest_bytes)
-    if manifest.get("contract") != "r3f-opaque-identifiers.2":
+    if manifest.get("contract") != contract:
         raise ValueError("wrong R3-F corpus contract")
+    expected_identity = "r3f-technical-remeasurement-1" if contract == "r3f-opaque-identifiers.3" else None
+    if manifest.get("run_identity") != expected_identity:
+        raise ValueError("wrong R3-F corpus run identity")
     for filename, commitment in manifest["files"].items():
         path = directory / filename
         raw = path.read_bytes()
         if file_sha(path) != commitment.get("sha256") or len(raw) != commitment.get("bytes"):
             raise ValueError(f"R3-F corpus integrity mismatch: {filename}")
-    review = verify_run_review(root, sha256(manifest_bytes).hexdigest())
+    review = verify_run_review(
+        root,
+        sha256(manifest_bytes).hexdigest(),
+        review_name=review_name,
+        source=source,
+        contract=contract,
+        corpus_name=corpus_name,
+        run_name=run_name,
+    )
     loaded = {name: json.loads((directory / name).read_bytes()) for name in manifest["files"]}
     return manifest, {**loaded, "review": review, "manifest_sha256": sha256(manifest_bytes).hexdigest()}
 
 
-def run(root: Path) -> dict:
+def run(root: Path, *, corpus_name: str = "corpus-1", run_name: str = "run-1",
+        contract: str = "r3f-opaque-identifiers.2", review_name: str = "review.json",
+        preregistration_doc: str | None = None) -> dict:
     root = Path(root)
-    output = root / "data/v3/r3f/run-1"
+    identities = {
+        ("corpus-1", "run-1", "r3f-opaque-identifiers.2", "review.json", None),
+        ("corpus-2", "run-2", "r3f-opaque-identifiers.3", "review-v3.json",
+         "docs/v3/tasks/R3-F-v3-preregistered-remeasurement.md"),
+    }
+    if (corpus_name, run_name, contract, review_name, preregistration_doc) not in identities:
+        raise ValueError("unsupported R3-F execution identity")
+    output = root / "data/v3/r3f" / run_name
     if output.exists():
-        raise ValueError("R3-F run-1 already exists; no resume or automatic retry")
+        raise ValueError(f"R3-F {run_name} already exists; no resume or automatic retry")
 
     # Authenticate all data, code review, and corpus hashes before importing torch.
     inputs = authenticate_inputs(root)
-    manifest, corpus = _verify_corpus(root)
+    source = source_fingerprints(root, preregistration_doc=preregistration_doc)
+    manifest, corpus = _verify_corpus(
+        root,
+        corpus_name=corpus_name,
+        run_name=run_name,
+        contract=contract,
+        review_name=review_name,
+        source=source,
+    )
     if manifest.get("r2_manifest_sha256") != R2_MANIFEST_SHA256:
         raise ValueError("R3-F corpus references the wrong R2 manifest")
-    source = source_fingerprints(root)
     from .input import CANDIDATE_KEYS
     from ..r3e.data import payload as e_payload, schedule
     e_rows = inputs["e"]["rows"]
@@ -408,9 +437,11 @@ def run(root: Path) -> dict:
     started_all = time.perf_counter()
     try:
         settings = {
-            "contract": "r3f-opaque-identifiers.2",
+            "contract": contract,
+            "corpus_name": corpus_name,
+            "run_name": run_name,
             "source": source,
-            "review_sha256": file_sha(root / "data/v3/r3f/review.json"),
+            "review_sha256": file_sha(root / "data/v3/r3f" / review_name),
             "corpus_manifest_sha256": corpus["manifest_sha256"],
             "r2_manifest_sha256": R2_MANIFEST_SHA256,
             "e_pinned_files": len(E_HASHES),
@@ -539,7 +570,7 @@ def run(root: Path) -> dict:
         opaque_gates = _opaque_gates(evaluation["opaque"], invariance)
         opaque_accepted = all(all(values.values()) for values in opaque_gates.values())
         final = {
-            "contract": "r3f-opaque-identifiers.2",
+            "contract": contract,
             "source": source,
             "opaque_gate_by_seed": opaque_gates,
             "opaque_local_reader_accepted": opaque_accepted,
@@ -576,3 +607,15 @@ def _saved_world_split(world_path: Path, split: str, folder: Path) -> Path:
     path = folder / f"world-predictions-{split}.json"
     save(path, value[split])
     return path
+
+
+def run_v3(root: Path) -> dict:
+    """Run the separately reviewed technical remeasurement exactly once."""
+    return run(
+        root,
+        corpus_name="corpus-2",
+        run_name="run-2",
+        contract="r3f-opaque-identifiers.3",
+        review_name="review-v3.json",
+        preregistration_doc="docs/v3/tasks/R3-F-v3-preregistered-remeasurement.md",
+    )

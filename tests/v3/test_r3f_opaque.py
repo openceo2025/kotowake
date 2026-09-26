@@ -221,7 +221,7 @@ def test_self_consistent_fake_corpus_without_pinned_review_is_rejected_before_to
     }
     (corpus_dir / "manifest.json").write_bytes(payload(manifest))
     monkeypatch.setattr(experiment, "authenticate_inputs", lambda _root: {"fixture": True})
-    monkeypatch.setattr(auth, "source_fingerprints", lambda _root: {"code.py": "pinned"})
+    monkeypatch.setattr(experiment, "source_fingerprints", lambda _root, **_kwargs: {"code.py": "pinned"})
 
     imported = []
     original_import = builtins.__import__
@@ -317,6 +317,110 @@ def test_existing_run_is_refused_before_authentication(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="already exists"):
         experiment.run(tmp_path)
     assert (output / "user-file.txt").read_text(encoding="utf-8") == "preserve"
+
+
+def test_document_helpers_import_the_authenticated_r3e_world_implementation(tmp_path, monkeypatch):
+    import kotowake.v3.r3f.run as experiment
+
+    def fake_records(_model, rows, *, arm, torch, start):
+        assert arm == "raw"
+        assert torch is None
+        assert start == 0.0
+        return [{"row_id": row["row_id"], "fact": ["Name", "A", "B"],
+                 "unique_top1": True} for row in rows]
+
+    monkeypatch.setattr(experiment, "_records", fake_records)
+    fact_text = "識別呼称『A』の個体の名前は『B』です。"
+    source = "s" + sha256(fact_text.encode()).hexdigest()[:12]
+    doc = {
+        "row_id": "document-1",
+        "text": f"[出典:{source}] {fact_text}",
+    }
+    prediction = experiment._reconstruct(None, doc, arm="raw", torch=None, start=0.0)
+    assert prediction["world"]["names"] == [["A", "B"]]
+    assert prediction["world"]["sources"][source] == ["Name", "A", "B"]
+
+    gold_world = {
+        "entities": [{"id": "e1", "label": "A", "name": "B"}],
+        "edges": [],
+    }
+    path = tmp_path / "world-predictions.json"
+    path.write_bytes(payload([prediction]))
+    result = experiment._score_worlds(path, [{"row_id": "document-1", "gold_world": gold_world}])
+    assert result["document_exact"] == 1
+    assert result["fact_ties"] == 0
+
+
+def test_v3_review_binds_source_manifest_contract_and_distinct_paths(tmp_path, monkeypatch):
+    import kotowake.v3.r3f.auth as auth
+
+    source = {"code.py": "v3-pinned"}
+    monkeypatch.setattr(auth, "source_fingerprints_v3", lambda root: source)
+    base = tmp_path / "data/v3/r3f"
+    base.mkdir(parents=True)
+    review = {
+        "status": "APPROVED_TO_RUN",
+        "reviewer": "independent-review",
+        "source": source,
+        "corpus_manifest_sha256": "3" * 64,
+        "r2_manifest_sha256": auth.R2_MANIFEST_SHA256,
+        "contract": "r3f-opaque-identifiers.3",
+        "corpus_name": "corpus-2",
+        "run_name": "run-2",
+    }
+    (base / "review-v3.json").write_bytes(payload(review))
+    assert auth.verify_run_review(
+        tmp_path, "3" * 64, review_name="review-v3.json", source=source,
+        contract="r3f-opaque-identifiers.3", corpus_name="corpus-2", run_name="run-2",
+    ) == review
+    with pytest.raises(ValueError, match="identity"):
+        auth.verify_run_review(
+            tmp_path, "3" * 64, review_name="review-v3.json", source=source,
+            contract="r3f-opaque-identifiers.3", corpus_name="corpus-1", run_name="run-2",
+        )
+
+
+def test_v3_prepare_uses_new_manifest_and_never_reuses_old_run_identity(tmp_path, monkeypatch):
+    import kotowake.v3.r3f.data as data
+
+    e_rows = {split: corpus(split) for split in ("train", "dev_tune")}
+    world = {"entities": [{"id": "e1", "label": "A", "name": "B"}], "edges": []}
+    documents = {
+        "train": [{"row_id": f"train-{i}", "text": "safe train fixture", "world": world}
+                  for i in range(40)],
+        "dev_tune": [{"row_id": f"dev-{i}", "text": "safe dev fixture", "world": world}
+                     for i in range(8)],
+    }
+    monkeypatch.setattr(data, "authenticate_inputs", lambda _root: {
+        "e": {"rows": e_rows}, "r2_documents": documents,
+    })
+
+    result = data.prepare_v3(tmp_path)
+    manifest = result["manifest"]
+    assert manifest["contract"] == "r3f-opaque-identifiers.3"
+    assert manifest["run_identity"] == "r3f-technical-remeasurement-1"
+    assert manifest["counts"] == {
+        "train": 224, "dev_tune": 224, "interventions": 1792,
+        "documents_train": 40, "documents_dev_tune": 8,
+    }
+    assert result["corpus_dir"].name == "corpus-2"
+    assert not (tmp_path / "data/v3/r3f/run-1").exists()
+    assert not (tmp_path / "data/v3/r3f/run-2").exists()
+    with pytest.raises(ValueError, match="already exists"):
+        data.prepare_v3(tmp_path)
+
+
+def test_run_v3_rejects_wrong_identity_before_authentication(tmp_path, monkeypatch):
+    import kotowake.v3.r3f.run as experiment
+
+    monkeypatch.setattr(experiment, "authenticate_inputs",
+                        lambda _root: pytest.fail("invalid identity must reject first"))
+    with pytest.raises(ValueError, match="unsupported R3-F execution identity"):
+        experiment.run(
+            tmp_path, corpus_name="corpus-1", run_name="run-2",
+            contract="r3f-opaque-identifiers.3", review_name="review-v3.json",
+            preregistration_doc="docs/v3/tasks/R3-F-v3-preregistered-remeasurement.md",
+        )
 
 
 def test_run_checks_all_checkpoints_before_any_prediction_or_scoring():

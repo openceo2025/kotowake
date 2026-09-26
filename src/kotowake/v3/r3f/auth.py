@@ -32,17 +32,19 @@ def payload(value) -> bytes:
     return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
 
 
-def source_fingerprints(root: Path) -> dict[str, str]:
+def source_fingerprints(root: Path, *, preregistration_doc: str | None = None) -> dict[str, str]:
     paths = set((root / "src/kotowake/v3/r3f").glob("*.py"))
     paths.update((root / "scripts").glob("r3f_*.py"))
     paths.update((root / "tests/v3").glob("test_r3f_*.py"))
     paths.update({
-        root / "docs/v3/tasks/R3-F-opaque-identifiers.md",
         root / "src/kotowake/v3/r3e/model.py",
         root / "src/kotowake/v3/r3e/worlds.py",
         root / "src/kotowake/v3/r3b/auth.py",
         root / "src/kotowake/v3/research_data/seal.py",
     })
+    contract = (root / preregistration_doc if preregistration_doc else
+                root / "docs/v3/tasks/R3-F-opaque-identifiers.md")
+    paths.add(contract)
     result = {}
     for path in sorted(paths):
         if not path.is_file():
@@ -52,6 +54,14 @@ def source_fingerprints(root: Path) -> dict[str, str]:
     if not result or not any(path.startswith("src/kotowake/v3/r3f/") for path in result):
         raise ValueError("R3-F source set is incomplete")
     return result
+
+
+def source_fingerprints_v3(root: Path) -> dict[str, str]:
+    """Fingerprint the immutable v3 preregistration, not the mutable result card."""
+    return source_fingerprints(
+        root,
+        preregistration_doc="docs/v3/tasks/R3-F-v3-preregistered-remeasurement.md",
+    )
 
 
 def authenticate_e(root: Path) -> dict:
@@ -124,13 +134,19 @@ def authenticate_inputs(root: Path) -> dict:
     return {"e": e, "r2_documents": r2}
 
 
-def verify_run_review(root: Path, manifest_sha256: str) -> dict:
-    path = root / "data/v3/r3f/review.json"
+def verify_run_review(root: Path, manifest_sha256: str, *, review_name: str = "review.json",
+                      source: dict[str, str] | None = None, contract: str | None = None,
+                      corpus_name: str | None = None, run_name: str | None = None) -> dict:
+    path = root / "data/v3/r3f" / review_name
     review = json.loads(path.read_bytes())
     if (review.get("status") != "APPROVED_TO_RUN"
             or not review.get("reviewer")
-            or review.get("source") != source_fingerprints(root)
+            or review.get("source") != (source if source is not None else source_fingerprints(root))
             or review.get("corpus_manifest_sha256") != manifest_sha256
             or review.get("r2_manifest_sha256") != R2_MANIFEST_SHA256):
         raise ValueError("missing or stale independent R3-F run review")
+    if (contract is not None and review.get("contract") != contract
+            or corpus_name is not None and review.get("corpus_name") != corpus_name
+            or run_name is not None and review.get("run_name") != run_name):
+        raise ValueError("R3-F review identity mismatch")
     return review

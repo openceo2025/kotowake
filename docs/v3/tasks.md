@@ -21,6 +21,9 @@ R1の小さな表示デモは早期に出すが、自由な日本語理解とは
 
 ### R3-F: 固定run-1失敗。実験結果は未測定
 
+- 所有者の継続目標に基づき、同じ狭い科学的契約を新IDで一度だけ再測定する[R3-F v3 preregistration](tasks/R3-F-v3-preregistered-remeasurement.md)を固定した。別実験の`corpus-2`は224/224/1792介入、R2文書40/8、manifest SHA `3a7015fb39a1ef1c6ceb67ee4b7c8d1cab2b1bf1a8ab9e8f41e469805364b0cc`。run-1/corpus-1は変更していない。
+- v3は欠落していた2つのworld importを既存R3-E実装へ接続し、両文書helperを実行する回帰テストを追加。対象40件と公式WSL2全体2471件（2 warnings）が通過。次は独立コード/契約/corpusレビューとreview-v3.jsonの作成。レビュー承認前にGPU実験を開始しない。
+
 - R3-Eの独立結果照合は完了。各seedで単文train/dev224/224、R2文書0/48。誤りはName/Owns種別。
 - R3-E実装/報告は `c4e9a71` に記録済み。生成run/checkpointはローカルgitignore領域に保持し、旧runは再試行しない。
 - [R3-Fカード](tasks/R3-F-opaque-identifiers.md)に入力変換、改名介入、同条件学習、SHA、予算、gate、許可パスを固定。データ生成と実装を完了し、独立コード/実行前レビューで承認。対象58件・全体2434件のテスト通過。
