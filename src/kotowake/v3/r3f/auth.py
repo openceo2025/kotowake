@@ -139,8 +139,11 @@ def verify_run_review(root: Path, manifest_sha256: str, *, review_name: str = "r
                       corpus_name: str | None = None, run_name: str | None = None) -> dict:
     path = root / "data/v3/r3f" / review_name
     review = json.loads(path.read_bytes())
+    reviewer = review.get("reviewer")
+    review_method = review.get("review_method")
     if (review.get("status") != "APPROVED_TO_RUN"
-            or not review.get("reviewer")
+            or not isinstance(reviewer, str) or not reviewer.strip()
+            or not isinstance(review_method, str) or not review_method.strip()
             or review.get("source") != (source if source is not None else source_fingerprints(root))
             or review.get("corpus_manifest_sha256") != manifest_sha256
             or review.get("r2_manifest_sha256") != R2_MANIFEST_SHA256):

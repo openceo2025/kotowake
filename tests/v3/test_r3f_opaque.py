@@ -114,6 +114,7 @@ def test_review_attestation_requires_exact_source_and_manifest(tmp_path, monkeyp
     review = {
         "status": "APPROVED_TO_RUN",
         "reviewer": "independent-review",
+        "review_method": "separate-session-source-review",
         "source": {"source.py": "abc"},
         "corpus_manifest_sha256": "1" * 64,
         "r2_manifest_sha256": auth.R2_MANIFEST_SHA256,
@@ -361,6 +362,7 @@ def test_v3_review_binds_source_manifest_contract_and_distinct_paths(tmp_path, m
     review = {
         "status": "APPROVED_TO_RUN",
         "reviewer": "independent-review",
+        "review_method": "separate-session-source-review",
         "source": source,
         "corpus_manifest_sha256": "3" * 64,
         "r2_manifest_sha256": auth.R2_MANIFEST_SHA256,
@@ -373,7 +375,20 @@ def test_v3_review_binds_source_manifest_contract_and_distinct_paths(tmp_path, m
         tmp_path, "3" * 64, review_name="review-v3.json", source=source,
         contract="r3f-opaque-identifiers.3", corpus_name="corpus-2", run_name="run-2",
     ) == review
+    for invalid_method in (None, "", "   "):
+        invalid_review = {**review}
+        if invalid_method is None:
+            invalid_review.pop("review_method")
+        else:
+            invalid_review["review_method"] = invalid_method
+        (base / "review-v3.json").write_bytes(payload(invalid_review))
+        with pytest.raises(ValueError, match="review"):
+            auth.verify_run_review(
+                tmp_path, "3" * 64, review_name="review-v3.json", source=source,
+                contract="r3f-opaque-identifiers.3", corpus_name="corpus-2", run_name="run-2",
+            )
     with pytest.raises(ValueError, match="identity"):
+        (base / "review-v3.json").write_bytes(payload(review))
         auth.verify_run_review(
             tmp_path, "3" * 64, review_name="review-v3.json", source=source,
             contract="r3f-opaque-identifiers.3", corpus_name="corpus-1", run_name="run-2",
