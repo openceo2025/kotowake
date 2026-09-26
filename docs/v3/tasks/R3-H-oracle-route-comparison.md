@@ -1,13 +1,15 @@
 # R3-H — 候補混合と同時因子の回答周辺化比較
 
 版: `r3h-oracle-routes.2` / 設計日: 2026-09-27
-状態: **IMPLEMENTATION_REVIEW_APPROVED / READY_FOR_ONE_SHOT**
+状態: **PASS_ONE_SHOT / INDEPENDENT_RESULT_AUDIT_APPROVED**
 
 R3-Fは未測定。R3-G/HはFの失敗を補わない、自然文入力を使わない構造化/oracle診断である。R3-Gの封印bundleと実装を入力とし、別の新run artifactへ結果を保存する。
 
 R3-G封印後の停止条件監査（2026-09-27）: 全候補がsingletonではない（train 264/480、dev_tune 52/96、計316/576が複数候補）。R1/core/R3Bの既存テストにも、同一R2 oracle行・同じ許容参照先でWORLD_REFERENCE、一つの全候補joint factor、R1候補混合を三者比較する照合は見つからず、Hは不要条件に該当しない。別レビュー担当による設計/コード監査で確認。
 
-独立事前実装レビュー: **APPROVED**（2026-09-27）。R3-Gのcaller-pinned manifest/input/prediction/result、全576行のID/split順、予測hash、候補数、singleton停止条件を確認。R3-G scorer gold/R2/dev_eval/R3-F/保護評価は開かず、H実験は実行していない。専用18テストと公式WSL2全体2467テスト（2 third-party warnings）が通過。次は`data/v3/r3h/run-1/`を一度だけ実行し、独立結果監査を行う。
+独立事前実装レビュー: **APPROVED**（2026-09-27）。R3-Gのcaller-pinned manifest/input/prediction/result、全576行のID/split順、予測hash、候補数、singleton停止条件を確認。R3-G scorer gold/R2/dev_eval/R3-F/保護評価は開かず、H実験は実行していない。専用18テストと公式WSL2全体2467テスト（2 third-party warnings）が通過。
+
+一回限りのrun-1は2026-09-27にPASSし、独立結果監査もAPPROVED。全576行（train 480、dev_tune 96）を保存済み予測から照合し、identity/hash/split/集計/trace gateに不一致なし。train 480/480、dev_tune 96/96、未完了0。詳細は[R3-H結果報告](R3-H-oracle-route-comparison-result.md)。
 
 ## 1. 問いと範囲
 
