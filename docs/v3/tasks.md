@@ -11,7 +11,7 @@
 | 計画の切替 | 文書整備済み | 研究計画と入口文書を使う | 古い工程順と区別できる |
 | R1 接続実験 | [限定接続完了](tasks/R1-B-semantic-compiler-result.md) | R3から再利用 | 注入意味から回答までC1〜C8と独立参照に一致 |
 | R2 対照データ | [統制pilot整備完了](tasks/R2-contrastive-data-result.md) | 64族の封印済み比較SPECをR3へ渡す | 識別可能/不能を区別、越境0、独立確認 |
-| R3 学習比較 | 初回HOLD。R3-E文書復元FAIL、R3-Fは実装エラーで未測定 | [R3-G設計](tasks/R3-G-structured-query-oracle.md)に基づき、構造化oracle bundleを作成・独立封印 | R3-Gの到達先・回答分布が参照器/R1に一致。R3-Hは同時因子との独立な周辺化差分があり、停止条件を通る場合のみ |
+| R3 学習比較 | 初回HOLD。R3-E文書復元FAIL、R3-Fは実装エラーで仮説未測定。R3-G bundle/コード独立承認・caller-pinned済み、初回run待ち | R3-Gを一度だけ測定し、候補がsingletonでなければR3-H停止条件を判定 | Gの候補・回答分布がworld reference/R2 gold/R1に一致。Hは必要性があり全3経路が合格する場合のみ。どちらも日本語学習の証拠ではない |
 | R4 計算拡張 | 計算量が障害になった場合のみ | 変数消去など最も効く一手を選ぶ | 小問題の基準器一致と規模/速度の改善 |
 | R5 ローカル対話 | 学習経路の確認後 | 事実入力・質問・明示訂正を薄いUIでつなぐ | 固定例以外の新規対話を独立試験 |
 
@@ -30,6 +30,7 @@ R1の小さな表示デモは早期に出すが、自由な日本語理解とは
 - Gの実行前に、派生bundle manifest digestをcaller-pinnedにし、独立コード/データbundleレビューを通す。HはG候補が全てsingleton、または既存同等照合が確認された場合は実行せず不要と記録する。
 - Fの欠落importは実装欠陥で、仮説の支持/棄却を示さない。R3-F run-1を再試行せず、checkpoint・部分予測・失敗証跡は変更しない。
 - R3-G/Hの契約は独立設計レビュー済み。Gでは予測保存前にgoldを読まず、caller-pinned bundle manifestで全入力を認証する。Gのbundle/コード独立実装レビューを通すまでは推論しない。
+- R3-G corpus-1 bundle/実装は2026-09-27に独立レビュー済みでcaller-pinned。manifest `a2502c7c32fd15fc084d4102c81c1051dbb8b35b3e345c02beef5fd9c443e799`。専用15、V3 853、全体2449 tests pass。run-1は未作成。次は固定R3-Gを一度だけ測定する。
 - R3-Hはcandidate mixture対joint-factor周辺化の数理診断に限定。全G候補がsingleton、または同じ照合が既に存在すれば実行せず不要と記録する。
 - G/Hを通過しても学習または日本語理解が成立したとは扱わない。次の日本語入力学習診断は、G/Hの限界を踏まえて別途設計・封印する。
 - 旧案の単一/直接/混合という学習方式比較はR3-learningで既に実施・HOLD。今回のR3-Hは別の数理oracle比較であり、R4/R5は未実行。局所パーサーの失敗を論理コアの仮説棄却と混同しない。
