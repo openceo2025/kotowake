@@ -33,7 +33,7 @@ R1/R2の設計は並行可能。学習より先にすべての周辺機能を完
 | M3-D | 機構実装済み、ランキング品質の受理はBLOCKED | 識別信号ゼロの現コーパスで継続しない |
 | R1 | [限定接続完了](tasks/R1-B-semantic-compiler-result.md) | 注入意味→因子→回答統合。日本語学習は未実装 |
 | R2 | [統制pilot整備完了](tasks/R2-contrastive-data-result.md) | 768行・64族、独立確認と比較仕様を封印 |
-| R3 | 初回HOLD。[R3-E結果](tasks/R3-E-local-facts-result.md)は文書復元FAIL | 単文224/224でも文書0/48。R3-F固定run-1は6 checkpoint後に欠落importで停止し、比較結果なし。run-1を保全して再試行しない。[失敗報告](tasks/R3-F-opaque-identifiers-result.md)。R3-G/HはFの成功と混同しない独立構造化/oracle診断のみ続行可能。 |
+| R3 | 初回HOLD。[R3-E結果](tasks/R3-E-local-facts-result.md)は文書復元FAIL | 単文224/224でも文書0/48。R3-F固定run-1は6 checkpoint後に欠落importで停止し、比較結果なし。run-1を保全して再試行しない。[失敗報告](tasks/R3-F-opaque-identifiers-result.md)。[R3-G/H設計](tasks/R3-G-structured-query-oracle.md)は独立レビュー済み。train/dev_tuneの構造化/oracle診断に限定し、日本語/学習成功とは主張しない。 |
 | R4/R5 | 未着手 | 計算拡張・対話へ自動進行しない |
 
 M3-Cの32行・38候補は全候補が受理goldで、ランキングを評価する信号がなかった。テストの合格は学習や一般日本語の成功を示さない。R3-E実装時の正式全体テストは2398件通過したが、文書復元の成立条件は満たしていない。R3-Fは事前検証後に固定run-1を一度実行したが、文書復元開始時の実装エラーで完了していない。詳細と測定可能範囲は結果報告を参照。

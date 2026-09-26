@@ -11,7 +11,7 @@
 | 計画の切替 | 文書整備済み | 研究計画と入口文書を使う | 古い工程順と区別できる |
 | R1 接続実験 | [限定接続完了](tasks/R1-B-semantic-compiler-result.md) | R3から再利用 | 注入意味から回答までC1〜C8と独立参照に一致 |
 | R2 対照データ | [統制pilot整備完了](tasks/R2-contrastive-data-result.md) | 64族の封印済み比較SPECをR3へ渡す | 識別可能/不能を区別、越境0、独立確認 |
-| R3 学習比較 | 初回HOLD。R3-Eは単文成立・文書復元FAIL | [R3-E結果](tasks/R3-E-local-facts-result.md)を保存し、[R3-F設計](tasks/R3-F-opaque-identifiers.md)を次の実装単位とする | 引用値の見た目を分離し、改名不変性・名前/所有種別・出典付き復元を固定条件で確認 |
+| R3 学習比較 | 初回HOLD。R3-E文書復元FAIL、R3-Fは実装エラーで未測定 | [R3-G設計](tasks/R3-G-structured-query-oracle.md)に基づき、構造化oracle bundleを作成・独立封印 | R3-Gの到達先・回答分布が参照器/R1に一致。R3-Hは同時因子との独立な周辺化差分があり、停止条件を通る場合のみ |
 | R4 計算拡張 | 計算量が障害になった場合のみ | 変数消去など最も効く一手を選ぶ | 小問題の基準器一致と規模/速度の改善 |
 | R5 ローカル対話 | 学習経路の確認後 | 事実入力・質問・明示訂正を薄いUIでつなぐ | 固定例以外の新規対話を独立試験 |
 
@@ -26,10 +26,13 @@ R1の小さな表示デモは早期に出すが、自由な日本語理解とは
 - [R3-Fカード](tasks/R3-F-opaque-identifiers.md)に入力変換、改名介入、同条件学習、SHA、予算、gate、許可パスを固定。データ生成と実装を完了し、独立コード/実行前レビューで承認。対象58件・全体2434件のテスト通過。
 - 固定run-1は6 checkpointを保存後、RAW seed 0の文書復元で欠落module importにより停止。部分予測と失敗証跡は保持し、再実行しない。詳細は[R3-F結果](tasks/R3-F-opaque-identifiers-result.md)。精度・比較・文書復元・gate・仮説の成否は未測定。
 - R3-Fを根拠にする自然文end-to-end主張は保留。所有者が以前承認したR3-G/Hは、カード§7の範囲に限り入力を独立封印した構造化/oracle診断として設計・実行可能。R3-F成功の代用にはしない。
-- RAW/OPAQUE双方を左からの引用出現順maskで、同じ初期state・batch順・固定予算から各3seed再学習。E旧checkpointは参考記録のみで主比較に使わない。
-- OPAQUEが通らなくてもgateを変更せず結果を記録する。R3-G/Hは独立した設計判断後に続け、Fの失敗を成功扱いしない。
-- 成立時はR3-G（質問の起点/限定対象/回数とコア接続）の設計へ。不成立時は局所パーサーを見直し、訓練を自動追加しない。
-- R3-Hの三方式回答比較・R4/R5は未実行。局所パーサーの失敗を、論理コアの仮説棄却と混同しない。
+- [R3-G設計](tasks/R3-G-structured-query-oracle.md)と[R3-H設計](tasks/R3-H-oracle-route-comparison.md)は独立設計レビュー済み。Gはtrain/dev_tuneの構造化入力だけで質問到達先→R1を照合する。HはGの封印bundle上で独立world reference・一つのjoint factor・R1候補混合の一致を確認する。どちらも日本語/学習能力の測定ではない。
+- Gの実行前に、派生bundle manifest digestをcaller-pinnedにし、独立コード/データbundleレビューを通す。HはG候補が全てsingleton、または既存同等照合が確認された場合は実行せず不要と記録する。
+- Fの欠落importは実装欠陥で、仮説の支持/棄却を示さない。R3-F run-1を再試行せず、checkpoint・部分予測・失敗証跡は変更しない。
+- R3-G/Hの契約は独立設計レビュー済み。Gでは予測保存前にgoldを読まず、caller-pinned bundle manifestで全入力を認証する。Gのbundle/コード独立実装レビューを通すまでは推論しない。
+- R3-Hはcandidate mixture対joint-factor周辺化の数理診断に限定。全G候補がsingleton、または同じ照合が既に存在すれば実行せず不要と記録する。
+- G/Hを通過しても学習または日本語理解が成立したとは扱わない。次の日本語入力学習診断は、G/Hの限界を踏まえて別途設計・封印する。
+- 旧案の単一/直接/混合という学習方式比較はR3-learningで既に実施・HOLD。今回のR3-Hは別の数理oracle比較であり、R4/R5は未実行。局所パーサーの失敗を論理コアの仮説棄却と混同しない。
 
 ### R1: 意味コンパイラまで接続済み
 
