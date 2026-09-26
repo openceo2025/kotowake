@@ -1,16 +1,18 @@
 # R3-F — 不透明な引用値の分離と改名不変性
 
 契約: `r3f-opaque-identifiers.2` / 設計日2026-09-27。
-状態: **RUN_READY / 実装済み・独立レビュー承認済み・実験未実施**。
+状態: **FAILED_ONE_SHOT / 1回限りrun失敗・再実行禁止**。
 起点HEAD `116cb41`、R3-E実装・報告commit `c4e9a71`を下記SHAで参照する。
 本版はv1の独立レビュー後に判明した候補順リークとarm間不整合を修正した設計版。
-v2設計は独立承認済み。実装とcorpus-1生成は完了したが、学習・推論・予測測定はまだ行っていない。
+v2設計は独立承認済み。実装とcorpus-1生成は完了。固定run-1は全学習完了後、最初のRAW文書復元時にimport errorで停止した。測定不成立であり、再実行しない。
 
 独立設計レビュー: **v2設計 APPROVED**（別レビューagent、2026-09-27）。RAW/OPAQUEの同一初期state・batch列・出現順mask、tieのgate分離、実行順・資源計測、F失敗後のG/H oracle診断境界を確認済み。実装後の独立コード/結果レビューは別途必須。
 
 実装前の実行条件明確化（2026-09-27）: 実装レビューで計測時計の境界とtie gateの対象に曖昧さが指摘された。数値・データ・合否閾値は変えず、下記§5・§6を明確化した。この明確化を含む最新実装は独立再レビューで **APPROVED**。レビュー担当は時間計測、tie範囲、GPU前の拒否テスト、予測保存順を確認し、学習・推論・測定は行っていない。
 
-検証: 対象テスト58 passed、公式WSL2全体テスト2434 passed / 2 third-party warnings、`git diff --cached --check` 合格。実験runは未作成。commit後にsource/corpus SHAを`data/v3/r3f/review.json`へ結び付け、固定条件で一度だけrunする。
+事前検証: 対象テスト58 passed、公式WSL2全体テスト2434 passed / 2 third-party warnings、`git diff --cached --check` 合格。
+
+run-1結果は[R3-F結果報告](R3-F-opaque-identifiers-result.md)。6件の学習とcheckpoint保存は完了したが、文書復元に入るところで`ModuleNotFoundError: kotowake.v3.r3f.worlds`により停止。最終評価/summary/gateは未完了。run-1・review.json・checkpoint・部分予測は変更せず保全し、このカードの§7に従い再試行しない。修正を含む新runには新しい版・新しい独立レビュー・所有者の別承認が必要。
 
 ## 1. 判断と仮説
 
