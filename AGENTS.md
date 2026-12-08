@@ -1786,3 +1786,60 @@ Report fixtures, learned performance, semantic review, calibration, and product
 readiness separately. A scripted meaning-input demo is not Japanese parsing.
 R3 must report coverage, selective error, clarification, unseen-family metrics,
 and compute alongside accuracy. Passing local tests is not release authority.
+
+---
+
+## 21. Hybrid Directive (2026-11-17)
+
+On 2026-11-17 the owner stated the goal as a system one can converse with
+normally, and approved a hybrid: a pretrained local LLM carries the
+conversation, and the KOTOWAKE logic core is the verified memory and reasoning
+component. This section supersedes the conflicting parts of §15 and §20 for new
+work. Earlier sections remain as history and keep their safety and custody
+rules. The direction document is
+[docs/v3/hybrid-direction.md](docs/v3/hybrid-direction.md).
+
+### 21.1 What was approved
+
+- Conversation quality equal to the base LLM. It is not claimed to exceed it.
+- Logical accuracy aimed at the best of the class that runs on a 12 GB GPU:
+  multi-step inference, consistency with taught facts, and asking for missing
+  premises instead of guessing. This is a target to be measured, not a result.
+- Not approved by this directive: claiming best-in-class general conversation,
+  paid API runs, publication, model or dataset downloads, opening sealed
+  evaluations. These stay owner decisions.
+
+### 21.2 What this supersedes
+
+- §15 "Do not build a general Japanese chatbot": general conversation is now
+  in scope, delivered by the pretrained LLM.
+- §15 "Do not let the model answer directly without JIR/AST/Trace": this now
+  binds answers about taught facts and rules only. Small talk and general
+  topics may be answered by the LLM directly, and such replies must be
+  distinguishable from core-verified answers.
+- The 0.1B-0.3B from-scratch limit: pretrained local LLMs that fit in 12 GB may
+  be used for conversation and for rewriting text into typed meaning.
+- The self-trained reader line (R3 through R3-K) leaves the critical path and
+  is kept as a comparison. R3-K stays DRAFT and on hold; do not consume
+  `dev_eval` for it without a new owner decision.
+
+### 21.3 What stays in force
+
+- The logic core is not learned, is deterministic, and returns a trace.
+  Unknown, contradiction and estimates are not collapsed into one label.
+- Answers about taught facts and rules go through the core and state nothing
+  that is absent from the trace.
+- Custody rules (§20.2), WSL2 verification (§20.5), review independent of the
+  implementer, and no silent change of contracts, thresholds or expected values.
+
+### 21.4 Current work
+
+The first unit is [H1](docs/v3/tasks/H1-llm-alone-vs-hybrid.md): the same local
+LLM answering alone versus rewriting into typed meaning for the core. It ran
+on 2026-12-06 as an exploratory pilot (one model, gemma-4-E4B; 200 synthetic
+small-world questions): the per-sentence hybrid behaved correctly on 191, the
+best LLM-alone condition on 159, and the pre-fixed rule says continue. See the
+[result](docs/v3/tasks/H1-llm-alone-vs-hybrid-result.md) for its limits; it has
+no independent review. What to measure next is the owner's decision. Sending
+load to locally running LLM servers, and stopping or starting them, still
+needs the owner's go-ahead each time.
