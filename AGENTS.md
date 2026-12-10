@@ -1840,6 +1840,20 @@ on 2026-12-06 as an exploratory pilot (one model, gemma-4-E4B; 200 synthetic
 small-world questions): the per-sentence hybrid behaved correctly on 191, the
 best LLM-alone condition on 159, and the pre-fixed rule says continue. See the
 [result](docs/v3/tasks/H1-llm-alone-vs-hybrid-result.md) for its limits; it has
-no independent review. What to measure next is the owner's decision. Sending
-load to locally running LLM servers, and stopping or starting them, still
-needs the owner's go-ahead each time.
+no independent review.
+
+On 2026-12-08 the owner allowed a second reader from another model family, the
+JFLD download, the dialogue evaluation as proposed, and a commit of the work.
+[H1-C](docs/v3/tasks/H1-C-cross-model-check-result.md) (Qwen3-8B as the second
+reader) caught 2 of the 15 ownership reversals where 8 were needed: revisit.
+[H3](docs/v3/tasks/H3-dialogue-result.md) (80 scripted dialogues with facts,
+corrections and follow-up questions; 120 checkpoints) scored 120 for the hybrid
+against 63 for the stronger LLM-alone arm, with 0 against 17 silent wrong
+answers: continue. [H2](docs/v3/tasks/H2-jfld-external-result.md) measured
+300 problems of the public JFLD test once: on D3 the hybrid scored 45.8%
+against 64.2% for the same LLM reasoning alone, so the pre-fixed rule says
+revisit; with the gold formulas the core answers 290 of 300, so the gap comes
+from the rewriting. All three are exploratory, use one base model
+(gemma-4-E4B) and have no independent review. What to measure next is the
+owner's decision. Sending load to locally running LLM servers, and stopping or
+starting them, still needs the owner's go-ahead each time.
