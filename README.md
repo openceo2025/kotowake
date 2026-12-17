@@ -25,6 +25,15 @@
 - Git運用: [docs/git-workflow.md](docs/git-workflow.md)
 - JIRテキスト形式の文法: [docs/jir-format.md](docs/jir-format.md)
 
+## ライセンスと公開版について
+
+- コードと文書は [MIT License](LICENSE)。
+- 一部の実験は日本語形式論理演繹ベンチマーク JFLD（Hitachi, Ltd. の `hitachi-nlp/JFLD`、CC BY 4.0）を使う。
+  データは同梱せず、各自で取得する（[docs/limited-domain-benchmark.md](docs/limited-domain-benchmark.md)）。
+  文書中の短い例文には JFLD の validation の文を含む。
+- 公開リポジトリでは、未見のまま保つ必要がある評価用データ（ブラインド評価・内部テスト・holdout・凍結評価・`data/` 以下の生成物）を
+  履歴ごと除いている。それらを読むテストは、ファイルが無いときは理由を示してスキップする（`tests/conftest.py`）。それらを作る・読むスクリプトは公開版では動かない。
+
 ## 現在の二つの系統
 
 ```text

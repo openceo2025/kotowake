@@ -1,0 +1,6 @@
+# These artifacts were hashed with Windows line endings when they were pinned
+# (boundary manifests and policies record those bytes). Keep the same bytes on
+# every checkout so the pinned SHA-256 values stay valid.
+examples/v2_corpus_train_rolecov_v2.jsonl text eol=crlf
+examples/v2_corpus_train_v7_rolecov.jsonl text eol=crlf
+docs/evaluation/v2-boundaries/train-active-v7-rolecov.boundary.json text eol=crlf
