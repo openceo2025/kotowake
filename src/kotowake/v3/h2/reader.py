@@ -134,7 +134,12 @@ _READ_V2 = (
 # ``checks.check_reading`` before the solver uses it.
 PROMPTS = {1: SYSTEM, 2: {**SYSTEM, "vocab": _VOCAB_V2, "read": _READ_V2}}
 PROMPTS[3] = PROMPTS[2]
-READER_VERSION = 3
+# Version 4 does not ask the LLM for words at all: ``marks`` reads the predicates, their
+# own negations and their subjects from the text, and the LLM only puts the pieces
+# together (``frames``). The prompts of the LLM-alone conditions stay the same.
+PROMPTS[4] = {k: v for k, v in PROMPTS[3].items() if k in ("direct", "reasoned")}
+READER_VERSION = 4
+WORD_LIST_VERSION = 3  # the last version whose LLM reads words from a list (``vocab``, ``read``)
 
 
 def split_facts(text: str) -> list[tuple[str, str]]:
@@ -206,7 +211,7 @@ def problem_text(facts: list[tuple[str, str]], hypothesis: str) -> str:
     return "事実:\n" + "\n".join(f"{fid}: {sentence}" for fid, sentence in facts) + f"\n仮説: {hypothesis}"
 
 
-def _body(stage: str, user: str, grammar: str | None, version: int = READER_VERSION) -> dict:
+def _body(stage: str, user: str, grammar: str | None, version: int = WORD_LIST_VERSION) -> dict:
     body = {"messages": [{"role": "system", "content": PROMPTS[version][stage]}, {"role": "user", "content": user}],
             "temperature": 0, "seed": 0, "max_tokens": MAX_TOKENS[stage],
             "chat_template_kwargs": {"enable_thinking": False}}
@@ -215,7 +220,7 @@ def _body(stage: str, user: str, grammar: str | None, version: int = READER_VERS
     return body
 
 
-def problem_body(stage: str, facts, hypothesis, version: int = READER_VERSION) -> dict:
+def problem_body(stage: str, facts, hypothesis, version: int = WORD_LIST_VERSION) -> dict:
     grammar = {"direct": label_grammar(), "reasoned": None, "vocab": vocab_grammar()}[stage]
     return _body(stage, problem_text(facts, hypothesis), grammar, version)
 
@@ -232,7 +237,7 @@ def parse_vocab(content: str | None) -> tuple[list[str], list[str]] | None:
     return (predicates, constants) if predicates else None
 
 
-def read_body(sentence: str, predicates, constants, version: int = READER_VERSION) -> dict:
+def read_body(sentence: str, predicates, constants, version: int = WORD_LIST_VERSION) -> dict:
     user = ("語の一覧: 個体 " + (", ".join(constants) if constants else "（なし）") + " / 述語 " + ", ".join(predicates)
             + "\n文: " + sentence)
     return _body("read", user, formula_grammar(predicates, constants, closed=version >= 2), version)

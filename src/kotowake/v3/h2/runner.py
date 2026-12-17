@@ -23,6 +23,7 @@ from ...v2.fld.formula import (Formula, FormulaAnd, FormulaAtom, FormulaImplies,
 from ..research_data.seal import write_new
 from .reader import LABELS, PROMPTS, READER_VERSION, parse_vocab, problem_body, read_body, split_facts
 from .checks import canonical, check_reading
+from .framed import CONDITIONS as FRAME_STAGES, SURFACE, answer_framed, frame_requests, retry_requests
 from .solver import Unsupported, decide
 from .vocab import fill_predicates, normalize_vocab, text_mentions
 
@@ -31,6 +32,8 @@ CONTRACT = "h2-jfld-external.1"
 CONFIGS = ("D1_minus", "D1", "D3", "D8")
 SETS = {
     "dev": {"split": "validation", "seed": 20261208, "per_config": {"D1_minus": 10, "D1": 10, "D3": 20, "D8": 10}},
+    # Development round 4: problems that no earlier step looked at (``exclude``).
+    "check": {"split": "validation", "seed": 20261212, "per_config": {"D1_minus": 30, "D1": 30, "D3": 120, "D8": 40}},
     "test": {"split": "test", "seed": 20261209, "per_config": {"D1_minus": 60, "D1": 60, "D3": 120, "D8": 60}},
 }
 _OBJECT = re.compile(r"\{[^{}]*\}")
@@ -54,7 +57,7 @@ def _parquet(root: Path, split: str, config: str) -> Path:
     return root / "data/benchmarks/jfld/files" / config / f"{split}-00000-of-00001.parquet"
 
 
-def select(root: Path, which: str, per_config=None, seed=None) -> tuple[list[dict], list[dict], dict]:
+def select(root: Path, which: str, per_config=None, seed=None, exclude=None) -> tuple[list[dict], list[dict], dict]:
     import pyarrow.parquet as pq
     spec = SETS[which]
     per_config = per_config or spec["per_config"]
@@ -68,7 +71,9 @@ def select(root: Path, which: str, per_config=None, seed=None) -> tuple[list[dic
         files[f"{config}/{path.name}"] = _sha(path)
         table = pq.read_table(path, columns=["facts", "hypothesis", "facts_formula", "hypothesis_formula",
                                              "world_assump_label", "depth"])
-        indices = sorted(random.Random(f"{seed}:{config}").sample(range(table.num_rows), count))
+        seen = set((exclude or {}).get(config, ()))
+        pool = range(table.num_rows) if not seen else [i for i in range(table.num_rows) if i not in seen]
+        indices = sorted(random.Random(f"{seed}:{config}").sample(pool, count))
         rows = table.take(indices).to_pylist()
         for index, row in zip(indices, rows):
             identifier = f"{config}-{index:05d}"
@@ -81,18 +86,18 @@ def select(root: Path, which: str, per_config=None, seed=None) -> tuple[list[dic
 
 
 def prepare(root: Path, output: Path, which: str = "dev", allow_test: bool = False, per_config=None,
-            version: int = READER_VERSION) -> dict:
+            version: int = READER_VERSION, exclude=None) -> dict:
     root, output = Path(root).resolve(), Path(output).resolve()
     if which == "test" and not allow_test:
         raise PermissionError("the JFLD test is measured once; pass allow_test explicitly")
     output.mkdir(parents=True, exist_ok=False)
-    questions, gold, files = select(root, which, per_config)
+    questions, gold, files = select(root, which, per_config, exclude=exclude)
     counts = Counter()
     for config in CONFIGS:
         selected = [q for q in questions if q["config"] == config]
         if not selected:
             continue
-        for stage in ("direct", "reasoned", "vocab"):
+        for stage in (s for s in ("direct", "reasoned", "vocab") if s in PROMPTS[version]):
             lines = [{"id": q["id"], "payload": problem_body(stage, q["facts"], q["hypothesis"], version)} for q in selected]
             write_new(output / f"requests-{stage}-{config}.jsonl", b"".join(_line(line) for line in lines))
             counts[stage] += len(lines)
@@ -101,6 +106,7 @@ def prepare(root: Path, output: Path, which: str = "dev", allow_test: bool = Fal
                                                                                        key=CONFIGS.index),
                 "source_sha256": files, "reader_version": version, "system_prompts": PROMPTS[version],
                 "questions": len(questions),
+                **({"excluded": {config: len(indices) for config, indices in exclude.items()}} if exclude else {}),
                 "requests": dict(counts)}
     write_new(output / "settings.json", (json.dumps(settings, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
     write_new(output / "questions.jsonl", b"".join(_line(q) for q in questions))
@@ -170,6 +176,24 @@ def prepare_read(output: Path, model: str) -> dict:
                 "vocab_sha256": {c: _sha(output / "responses" / model / f"vocab-{c}.jsonl") for c in settings["configs"]}}
     write_new(output / "read.json", (json.dumps(manifest, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
     return manifest
+
+
+def prepare_frames(output: Path) -> dict:
+    """Version 4, stage 1: one request per distinct sentence frame (no earlier reply is needed)."""
+    output = Path(output).resolve()
+    sentences, requests = frame_requests(_read(output / "questions.jsonl"))
+    write_new(output / "frames.jsonl", b"".join(_line(s) for s in sentences))
+    write_new(output / f"requests-frame-{SURFACE}.jsonl", b"".join(_line(r) for r in requests))
+    return {"sentences": len(sentences), "without_llm": sum(s["request"] is None for s in sentences), "requests": len(requests)}
+
+
+def prepare_retry(output: Path, model: str) -> dict:
+    """Version 4, stage 2: ask again, sampled, where the first reply failed a check."""
+    output = Path(output).resolve()
+    first = {k: _content(r) for k, r in _stored(output, model, "frame", [SURFACE]).items()}
+    requests, failed = retry_requests(_read(output / "questions.jsonl"), first)
+    write_new(output / f"requests-reframe-{SURFACE}.jsonl", b"".join(_line(r) for r in requests))
+    return {"failed_first": failed, "requests": len(requests)}
 
 
 def _label(content: str | None, condition: str) -> str | None:
@@ -285,13 +309,19 @@ def score(output: Path, result_name: str = "result.json") -> dict:
                   for stage in ("direct", "reasoned", "vocab", "read")}
         per_question, reading, dropped = {}, Counter(), Counter()
         checked = settings.get("reader_version", 1) >= 3
+        framed = settings.get("reader_version", 1) >= 4
+        if framed:
+            replies = [{k: _content(r) for k, r in _stored(output, model, stage, [SURFACE]).items()}
+                       for stage in FRAME_STAGES]
         for qid, q in questions.items():
             g = gold[qid]
             entry = {"config": q["config"], "gold": g["label"]}
             for condition in ("direct", "reasoned"):
                 record = stored[condition].get(qid)
                 entry[condition] = None if record is None else _label(_content(record), condition)
-            if not stored["read"]:
+            if framed:
+                hybrid, formulas = answer_framed(q, *replies) if replies[0] else ({"label": None, "reason": "not read"}, [])
+            elif not stored["read"]:
                 hybrid, formulas = {"label": None, "reason": "not read"}, []
             else:
                 hybrid, formulas = (_hybrid_checked if checked else _hybrid)(q, stored["read"])
@@ -337,4 +367,4 @@ def score(output: Path, result_name: str = "result.json") -> dict:
     return report
 
 
-__all__ = ["CONFIGS", "CONTRACT", "SETS", "prepare", "prepare_read", "score", "select"]
+__all__ = ["CONFIGS", "CONTRACT", "SETS", "prepare", "prepare_frames", "prepare_read", "prepare_retry", "score", "select"]
